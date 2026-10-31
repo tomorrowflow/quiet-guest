@@ -13,6 +13,7 @@ import (
 	"github.com/rs/zerolog/log"
 
 	"codeberg.org/pluja/whishper/models"
+	"codeberg.org/pluja/whishper/utils"
 )
 
 func (s *Server) handleGetAllTranscriptions(c *fiber.Ctx) error {
@@ -147,6 +148,11 @@ func (s *Server) handlePostTranscription(c *fiber.Ctx) error {
 		err = c.SaveFile(file, fmt.Sprintf("%v/%v", os.Getenv("UPLOAD_DIR"), filename))
 		if err != nil {
 			log.Error().Err(err).Msgf("Error saving the form file to disk into %v", os.Getenv("UPLOAD_DIR"))
+			return fiber.NewError(fiber.StatusInternalServerError, "Internal server error")
+		}
+		filename, err = utils.MakeBrowserPlayable(os.Getenv("UPLOAD_DIR"), filename)
+		if err != nil {
+			log.Error().Err(err).Msg("Error converting the upload to a browser-playable format")
 			return fiber.NewError(fiber.StatusInternalServerError, "Internal server error")
 		}
 	}
