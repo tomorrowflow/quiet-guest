@@ -34,8 +34,9 @@ if [ ! -d /Applications/Ollama.app ] && ! command -v ollama > /dev/null; then
     need "Ollama, for the summaries. Get it from https://ollama.com/download"
 fi
 [ -d ../backend/cmd/summarize ] || need "the whole Whishper Reloaded repository, not only this folder. Get it with git clone."
-if [ ! -e work/ready ] && [ "$(df -g . | awk 'NR==2 {print $4}')" -lt 18 ]; then
-    need "18 GB of free disk space"
+free_gb=$(df -g . | awk 'NR==2 {print $4}')
+if [ ! -e work/ready ] && [ "$free_gb" -lt 18 ]; then
+    need "18 GB of free disk space. df reports $free_gb GB; Finder can show more, because it counts space that macOS can clear."
 fi
 if [ ${#missing[@]} -gt 0 ]; then
     echo "Before this can start, the Mac needs:" >&2
