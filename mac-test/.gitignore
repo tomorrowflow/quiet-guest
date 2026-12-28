@@ -1,0 +1,4 @@
+work/
+# Built from backend/cmd/summarize:
+# GOOS=darwin GOARCH=arm64 CGO_ENABLED=0 go build -o ../mac-test/summarize ./cmd/summarize
+summarize
