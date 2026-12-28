@@ -316,7 +316,37 @@
 		},
 		"renameSpeakers": "Nomear os oradores",
 		"renameSpeaker": "Renomear {name}",
-		"correctSpeaker": "Corrigir o orador…"
+		"correctSpeaker": "Corrigir o orador…",
+		"summary": {
+			"title": "Resumo",
+			"create": "Criar resumo",
+			"running": "A criar o resumo. Pode demorar um ou dois minutos…",
+			"nameFirst": "Nomeie primeiro os oradores para atribuir as tarefas às pessoas certas. Sem nome: {names}",
+			"nameSpeakers": "Nomear os oradores",
+			"anyway": "Resumir mesmo assim",
+			"noSpeakers": "Esta gravação não tem oradores, por isso as tarefas só podem ser atribuídas a pessoas mencionadas pelo nome.",
+			"stale": "O texto ou os oradores mudaram depois de este resumo ter sido criado.",
+			"again": "Criar novamente",
+			"confirmAgain": "Isto substitui o resumo e todas as tarefas, incluindo as suas alterações. Continuar?",
+			"copy": "Copiar como Markdown",
+			"copied": "Resumo copiado",
+			"failed": "Não foi possível criar o resumo",
+			"saveFailed": "Não foi possível guardar a alteração",
+			"actionItems": "Tarefas",
+			"noActionItems": "Nenhuma tarefa encontrada.",
+			"decisions": "Decisões",
+			"topics": "Temas",
+			"openQuestions": "Questões em aberto",
+			"task": "Tarefa",
+			"owner": "Quem",
+			"due": "Até quando",
+			"edit": "Editar",
+			"remove": "Remover",
+			"unverified": "Fonte não encontrada na transcrição, verifique",
+			"jump": "Ir para esta passagem",
+			"hide": "Ocultar resumo",
+			"show": "Mostrar resumo"
+		}
 	},
 	"layout": {
 		"serviceErrors": {

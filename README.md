@@ -170,6 +170,17 @@ PUBLIC_INTERNAL_API_HOST=http://whishper-backend:8080
 PUBLIC_WHISHPER_PROFILE=gpu # or cpu
 ```
 
+### Summaries and action items
+
+The reading view can summarize a conversation and list its decisions, open questions and action items, using a language model served by [Ollama](https://ollama.com). Add this to `.backend.env`:
+
+```env
+OLLAMA_ENDPOINT=<ollama-host:11434>
+SUMMARY_MODEL=qwen3.8:27b # any model that runs on your hardware
+```
+
+The order matters: transcribe with speaker detection, name the speakers in the reading view, then create the summary. Tasks can only be assigned to the right people once everybody has a name. Every point links to the passage it comes from.
+
 ### Start the stack
 
 Once your env files are in place, bring everything up with:

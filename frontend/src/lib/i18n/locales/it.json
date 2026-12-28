@@ -316,7 +316,37 @@
 		},
 		"renameSpeakers": "Dai un nome ai parlanti",
 		"renameSpeaker": "Rinomina {name}",
-		"correctSpeaker": "Correggi il parlante…"
+		"correctSpeaker": "Correggi il parlante…",
+		"summary": {
+			"title": "Riepilogo",
+			"create": "Crea riepilogo",
+			"running": "Creazione del riepilogo. Può richiedere un minuto o due…",
+			"nameFirst": "Dai prima un nome ai parlanti, così le attività vanno alle persone giuste. Senza nome: {names}",
+			"nameSpeakers": "Dai un nome ai parlanti",
+			"anyway": "Riassumi comunque",
+			"noSpeakers": "Questa registrazione non ha parlanti, quindi le attività possono essere assegnate solo a persone citate per nome.",
+			"stale": "Il testo o i parlanti sono cambiati dopo la creazione di questo riepilogo.",
+			"again": "Crea di nuovo",
+			"confirmAgain": "Il riepilogo e tutte le attività verranno sostituiti, comprese le tue modifiche. Continuare?",
+			"copy": "Copia come Markdown",
+			"copied": "Riepilogo copiato",
+			"failed": "Impossibile creare il riepilogo",
+			"saveFailed": "Impossibile salvare la modifica",
+			"actionItems": "Attività",
+			"noActionItems": "Nessuna attività trovata.",
+			"decisions": "Decisioni",
+			"topics": "Argomenti",
+			"openQuestions": "Domande aperte",
+			"task": "Attività",
+			"owner": "Chi",
+			"due": "Entro quando",
+			"edit": "Modifica",
+			"remove": "Rimuovi",
+			"unverified": "Fonte non trovata nella trascrizione, da verificare",
+			"jump": "Vai a questo passaggio",
+			"hide": "Nascondi riepilogo",
+			"show": "Mostra riepilogo"
+		}
 	},
 	"layout": {
 		"serviceErrors": {

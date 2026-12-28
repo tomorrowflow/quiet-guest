@@ -7,6 +7,7 @@
 	import { isWaitingForAudio, resilientMedia } from '$lib/resilientMedia';
 	import MediaStatus from './MediaStatus.svelte';
 	import ReaderTurn from './ReaderTurn.svelte';
+	import SummaryPanel from './SummaryPanel.svelte';
 	import GoToSegment from './GoToSegment.svelte';
 	import ModalDownloadOptions from './ModalDownloadOptions.svelte';
 	import ModalSpeakerNames from './ModalSpeakerNames.svelte';
@@ -188,6 +189,12 @@
 	function seekTo(time) {
 		engaged = true;
 		$currentVideoPlayerTime = time;
+	}
+
+	// Jumps to where a summary point was said: the player and the page together.
+	function jumpTo(time) {
+		seekTo(time);
+		scrollToTurn(turnIndexAt(time));
 	}
 
 	// Dragging the slider moves the reading position along with the audio. Scrolling
@@ -399,6 +406,7 @@
 		{#if turns.length === 0}
 			<p class="py-16 text-center text-[0.85rem] text-muted-foreground">{$_('reader.empty')}</p>
 		{:else}
+			<SummaryPanel title={displayName} onSeek={jumpTo} onNameSpeakers={() => openSpeakers()} />
 			<div class="space-y-1">
 				{#each turns.slice(0, turnsToShow) as turn, index (turn.start + '-' + index)}
 					<ReaderTurn

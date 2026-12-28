@@ -316,7 +316,37 @@
 		},
 		"renameSpeakers": "Name the speakers",
 		"renameSpeaker": "Rename {name}",
-		"correctSpeaker": "Correct the speaker…"
+		"correctSpeaker": "Correct the speaker…",
+		"summary": {
+			"title": "Summary",
+			"create": "Create summary",
+			"running": "Creating the summary. This can take a minute or two…",
+			"nameFirst": "Name the speakers first, so that tasks go to the right people. Still unnamed: {names}",
+			"nameSpeakers": "Name the speakers",
+			"anyway": "Summarize anyway",
+			"noSpeakers": "This recording has no speakers, so tasks can only be assigned to people who are mentioned by name.",
+			"stale": "The text or the speakers changed after this summary was created.",
+			"again": "Create again",
+			"confirmAgain": "This replaces the summary and all action items, including your changes. Continue?",
+			"copy": "Copy as Markdown",
+			"copied": "Summary copied",
+			"failed": "The summary could not be created",
+			"saveFailed": "The change could not be saved",
+			"actionItems": "Action items",
+			"noActionItems": "No action items found.",
+			"decisions": "Decisions",
+			"topics": "Topics",
+			"openQuestions": "Open questions",
+			"task": "Task",
+			"owner": "Who",
+			"due": "Until when",
+			"edit": "Edit",
+			"remove": "Remove",
+			"unverified": "Source not found in the transcript, please check",
+			"jump": "Jump to this passage",
+			"hide": "Hide summary",
+			"show": "Show summary"
+		}
 	},
 	"layout": {
 		"serviceErrors": {

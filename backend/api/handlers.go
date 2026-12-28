@@ -313,6 +313,11 @@ func (s *Server) handlePatchTranscription(c *fiber.Ctx) error {
 		return fiber.NewError(fiber.StatusInternalServerError, "Internal server error")
 	}
 
+	// Reload: the summary is not part of the update, and may be outdated by it.
+	if fresh := s.Db.GetTranscription(ut.ID.Hex()); fresh != nil {
+		ut = fresh
+	}
+
 	// Write the JSON to the response body.
 	s.BroadcastTranscription(ut)
 

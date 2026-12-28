@@ -21,6 +21,7 @@ type Server struct {
 	Db                 database.Db
 	NewTranscriptionCh chan bool
 	clients            []*websocket.Conn
+	summaries          *summaryJobs
 }
 
 func NewServer(listenAddr string, db database.Db) *Server {
@@ -35,6 +36,7 @@ func NewServer(listenAddr string, db database.Db) *Server {
 		Db:                 db,
 		clients:            make([]*websocket.Conn, 0),
 		NewTranscriptionCh: make(chan bool, 100),
+		summaries:          newSummaryJobs(),
 	}
 }
 
@@ -201,6 +203,9 @@ func (s *Server) RegisterRoutes() {
 		}
 		return err
 	})
+
+	// Summary and action items, see summary.go.
+	s.registerSummaryRoutes()
 
 	// Register HTTP route for receiving the form data and creating new transcription job.
 	s.Router.Delete("/api/transcriptions/:id", func(c *fiber.Ctx) error {

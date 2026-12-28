@@ -316,7 +316,37 @@
 		},
 		"renameSpeakers": "Nommer les intervenants",
 		"renameSpeaker": "Renommer {name}",
-		"correctSpeaker": "Corriger l’intervenant…"
+		"correctSpeaker": "Corriger l’intervenant…",
+		"summary": {
+			"title": "Résumé",
+			"create": "Créer le résumé",
+			"running": "Création du résumé. Cela peut prendre une ou deux minutes…",
+			"nameFirst": "Nommez d’abord les intervenants pour attribuer les tâches aux bonnes personnes. Sans nom : {names}",
+			"nameSpeakers": "Nommer les intervenants",
+			"anyway": "Résumer quand même",
+			"noSpeakers": "Cet enregistrement n’a pas d’intervenants, les tâches ne peuvent donc être attribuées qu’aux personnes citées par leur nom.",
+			"stale": "Le texte ou les intervenants ont changé depuis la création de ce résumé.",
+			"again": "Créer à nouveau",
+			"confirmAgain": "Le résumé et toutes les tâches seront remplacés, y compris vos modifications. Continuer ?",
+			"copy": "Copier en Markdown",
+			"copied": "Résumé copié",
+			"failed": "Le résumé n’a pas pu être créé",
+			"saveFailed": "La modification n’a pas pu être enregistrée",
+			"actionItems": "Tâches",
+			"noActionItems": "Aucune tâche trouvée.",
+			"decisions": "Décisions",
+			"topics": "Sujets",
+			"openQuestions": "Questions ouvertes",
+			"task": "Tâche",
+			"owner": "Qui",
+			"due": "Pour quand",
+			"edit": "Modifier",
+			"remove": "Supprimer",
+			"unverified": "Source introuvable dans la transcription, à vérifier",
+			"jump": "Aller à ce passage",
+			"hide": "Masquer le résumé",
+			"show": "Afficher le résumé"
+		}
 	},
 	"layout": {
 		"serviceErrors": {

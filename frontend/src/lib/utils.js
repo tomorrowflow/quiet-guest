@@ -5,6 +5,69 @@ import { env } from '$env/dynamic/public';
 
 export let CLIENT_API_HOST = `${env.PUBLIC_API_HOST}`;
 
+// The state of a transcription's summary: {enabled, running, error, summary}.
+export const getSummary = async function (id) {
+    const res = await fetch(`${CLIENT_API_HOST}/api/transcriptions/${id}/summary`);
+    if (!res.ok) throw new Error(`Error: ${res.status} ${await res.text()}`);
+    return res.json();
+}
+
+// Starts generating a summary; getSummary tells when it is done. The backend refuses
+// while speakers have no name, unless allowUnnamed is set.
+export const createSummary = async function (id, allowUnnamed = false) {
+    const res = await fetch(`${CLIENT_API_HOST}/api/transcriptions/${id}/summary`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ allowUnnamed })
+    });
+    if (!res.ok) throw new Error(`Error: ${res.status} ${await res.text()}`);
+}
+
+// Replaces the action items of the summary with id `summaryId`.
+export const saveActionItems = async function (id, summaryId, items) {
+    const res = await fetch(`${CLIENT_API_HOST}/api/transcriptions/${id}/action-items`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ summaryId, items })
+    });
+    if (!res.ok) throw new Error(`Error: ${res.status} ${await res.text()}`);
+}
+
+// Renders a summary as Markdown. `labels` are the translated section headings.
+export const buildSummaryMarkdown = function (summary, title, labels) {
+    const at = (p) => (p.start === undefined ? '' : ` [${formatClockTime(p.start)}]`);
+    const section = (heading, points, render) =>
+        points?.length ? [`## ${heading}`, points.map(render).join('\n')] : [];
+    return [
+        `# ${title}`,
+        summary.overview,
+        ...section(
+            labels.actionItems,
+            summary.actionItems,
+            (a) =>
+                `- [${a.done ? 'x' : ' '}] ${a.owner ? `**${a.owner}**: ` : ''}${a.task}${a.due ? ` (${a.due})` : ''}${at(a)}`
+        ),
+        ...section(labels.decisions, summary.decisions, (p) => `- ${p.text}${at(p)}`),
+        ...section(labels.topics, summary.topics, (p) => `- **${p.title}**: ${p.text}${at(p)}`),
+        ...section(labels.openQuestions, summary.openQuestions, (p) => `- ${p.text}${at(p)}`)
+    ].join('\n\n') + '\n';
+}
+
+// Copies text to the clipboard. The clipboard API only exists on https and localhost,
+// but the app is commonly opened over plain http in the local network.
+export const copyText = async function (text) {
+    if (navigator.clipboard) return navigator.clipboard.writeText(text);
+    const area = document.createElement('textarea');
+    area.value = text;
+    area.style.position = 'fixed';
+    area.style.opacity = '0';
+    document.body.appendChild(area);
+    area.select();
+    const copied = document.execCommand('copy');
+    area.remove();
+    if (!copied) throw new Error('Copying is not supported');
+}
+
 // Fetches the full transcription (including the heavy WhisperResult payload) on demand.
 // The list endpoint only returns a lightweight object, so actions that need segments,
 // text or translations must load the complete record first.

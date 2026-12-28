@@ -33,6 +33,7 @@ type Transcription struct {
 	// Display names chosen by the user for diarization labels ("SPEAKER_00" -> "Alice").
 	// Segments keep their raw labels; the names are applied when rendering and exporting.
 	SpeakerNames            map[string]string  `bson:"speaker_names,omitempty" json:"speakerNames,omitempty"`
+	Summary                 *Summary           `bson:"summary,omitempty" json:"summary,omitempty"`
 	WordsCount              int                `bson:"words_count,omitempty" json:"words_count,omitempty"`
 	Progress                float64            `bson:"progress,omitempty" json:"progress,omitempty"`
 	DownloadingModel        bool               `bson:"downloading_model,omitempty" json:"downloadingModel,omitempty"`

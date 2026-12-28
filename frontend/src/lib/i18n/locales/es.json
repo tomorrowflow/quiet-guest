@@ -316,7 +316,37 @@
 		},
 		"renameSpeakers": "Nombrar a los hablantes",
 		"renameSpeaker": "Renombrar a {name}",
-		"correctSpeaker": "Corregir el hablante…"
+		"correctSpeaker": "Corregir el hablante…",
+		"summary": {
+			"title": "Resumen",
+			"create": "Crear resumen",
+			"running": "Creando el resumen. Puede tardar uno o dos minutos…",
+			"nameFirst": "Nombra primero a los hablantes para asignar las tareas a las personas correctas. Sin nombre: {names}",
+			"nameSpeakers": "Nombrar a los hablantes",
+			"anyway": "Resumir de todos modos",
+			"noSpeakers": "Esta grabación no tiene hablantes, así que las tareas solo se pueden asignar a personas mencionadas por su nombre.",
+			"stale": "El texto o los hablantes cambiaron después de crear este resumen.",
+			"again": "Crear de nuevo",
+			"confirmAgain": "Esto reemplaza el resumen y todas las tareas, incluidos tus cambios. ¿Continuar?",
+			"copy": "Copiar como Markdown",
+			"copied": "Resumen copiado",
+			"failed": "No se pudo crear el resumen",
+			"saveFailed": "No se pudo guardar el cambio",
+			"actionItems": "Tareas",
+			"noActionItems": "No se encontraron tareas.",
+			"decisions": "Decisiones",
+			"topics": "Temas",
+			"openQuestions": "Preguntas abiertas",
+			"task": "Tarea",
+			"owner": "Quién",
+			"due": "Hasta cuándo",
+			"edit": "Editar",
+			"remove": "Eliminar",
+			"unverified": "No se encontró la fuente en la transcripción, compruébalo",
+			"jump": "Ir a este pasaje",
+			"hide": "Ocultar resumen",
+			"show": "Mostrar resumen"
+		}
 	},
 	"layout": {
 		"serviceErrors": {

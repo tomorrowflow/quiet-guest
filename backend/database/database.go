@@ -9,6 +9,8 @@ type Db interface {
 	UpdateTranscription(*models.Transcription) (*models.Transcription, error)
 	UpdateSpeakerNames(string, map[string]string) (*models.Transcription, error)
 	UpdateSegmentSpeakers(string, map[string]string) (*models.Transcription, error)
+	UpdateSummary(string, *models.Summary) error
+	UpdateActionItems(string, string, []models.ActionItem) (bool, error)
 	DeleteTranscription(string) error
 	GetTranscription(string) *models.Transcription
 	GetAllTranscriptions() []*models.Transcription

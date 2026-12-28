@@ -63,6 +63,9 @@ func (m *MongoDb) GetTranscription(id string) *models.Transcription {
 		log.Printf("Error getting transcription: %v", err)
 		return nil
 	}
+	if result.Summary != nil {
+		result.Summary.Stale = result.Summary.SourceHash != result.SummarySourceHash()
+	}
 	return &result
 }
 
@@ -188,7 +191,11 @@ func (m *MongoDb) UpdateTranscription(t *models.Transcription) (*models.Transcri
 	defer cancel()
 
 	filter := bson.D{primitive.E{Key: "_id", Value: t.ID}}
-	updateQuery := bson.D{primitive.E{Key: "$set", Value: t}}
+	// The summary has its own updates below. Leaving it out keeps a full-document save
+	// (editor, translation) from bringing back an older one.
+	doc := *t
+	doc.Summary = nil
+	updateQuery := bson.D{primitive.E{Key: "$set", Value: &doc}}
 	updateResult, err := collection.UpdateOne(ctx, filter, updateQuery)
 	if err != nil {
 		return nil, err
@@ -265,4 +272,39 @@ func (m *MongoDb) UpdateSegmentSpeakers(id string, paths map[string]string) (*mo
 	}
 
 	return m.GetTranscription(id), nil
+}
+
+// UpdateSummary replaces only the summary of a transcription.
+func (m *MongoDb) UpdateSummary(id string, summary *models.Summary) error {
+	matched, err := m.setFields(id, nil, bson.D{primitive.E{Key: "summary", Value: summary}})
+	if err == nil && !matched {
+		return errors.New("no documents matched the filter")
+	}
+	return err
+}
+
+// UpdateActionItems replaces the action items, provided summaryID is still the
+// current summary. It reports whether it was.
+func (m *MongoDb) UpdateActionItems(id string, summaryID string, items []models.ActionItem) (bool, error) {
+	return m.setFields(id,
+		bson.D{primitive.E{Key: "summary.id", Value: summaryID}},
+		bson.D{primitive.E{Key: "summary.action_items", Value: items}})
+}
+
+// setFields sets single fields of a transcription that also matches `where`.
+func (m *MongoDb) setFields(id string, where bson.D, fields bson.D) (bool, error) {
+	collection := m.client.Database("whishper").Collection("transcriptions")
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+
+	oid, err := primitive.ObjectIDFromHex(id)
+	if err != nil {
+		return false, err
+	}
+	filter := append(bson.D{primitive.E{Key: "_id", Value: oid}}, where...)
+	result, err := collection.UpdateOne(ctx, filter, bson.D{primitive.E{Key: "$set", Value: fields}})
+	if err != nil {
+		return false, err
+	}
+	return result.MatchedCount > 0, nil
 }
