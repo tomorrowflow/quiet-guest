@@ -1,9 +1,9 @@
 <script>
 	/** @type {import('./$types').PageData} */
 	import { onMount } from 'svelte';
-	import { Toaster } from 'svelte-french-toast';
+	import toast, { Toaster } from 'svelte-french-toast';
 	import Editor from '$lib/components/Editor.svelte';
-	import { currentVideoPlayerTime, currentTranscription, audioMode } from '$lib/stores';
+	import { currentVideoPlayerTime, currentTranscription, audioMode, mediaFailed } from '$lib/stores';
 	import { CLIENT_API_HOST } from '$lib/utils';
 	import { isWaitingForAudio, resilientMedia } from '$lib/resilientMedia';
 	import MediaStatus from '$lib/components/MediaStatus.svelte';
@@ -12,7 +12,7 @@
 	import Spinner from '$lib/components/ui/Spinner.svelte';
 	import IconButton from '$lib/components/ui/IconButton.svelte';
 	import Select from '$lib/components/ui/Select.svelte';
-	import { Play, Pause, LocateFixed, AlertTriangle } from 'lucide-svelte';
+	import { CircleAlert, Play, Pause, LocateFixed } from 'lucide-svelte';
 
 	let language = writable('original');
 	let segmentsToShow = writable(20);
@@ -22,7 +22,6 @@
 	// `video.paused` is a plain DOM property, so Svelte cannot react to it.
 	// Mirror it into local state via the play/pause events instead.
 	let paused = true;
-	let mediaError = '';
 	// True while the source is being swapped; the element's time reads 0 meanwhile.
 	let reloading = false;
 	let mediaStatus = null;
@@ -31,20 +30,53 @@
 		? `${CLIENT_API_HOST}/api/video/${encodeURIComponent($currentTranscription.fileName)}`
 		: '';
 
-	const MEDIA_ERROR_LABELS = {
-		1: 'Loading aborted',
-		2: 'Network error',
-		3: 'Decode error',
-		4: 'Source not supported'
-	};
+	let mediaErrorDetail = '';
+	let trackedMediaFile = '';
 
-	function handleMediaError() {
-		const err = video?.error;
-		mediaError = err
-			? `${MEDIA_ERROR_LABELS[err.code] ?? 'Unknown error'}${err.message ? `: ${err.message}` : ''}`
-			: 'Failed to load media';
+	$: if ($currentTranscription?.fileName && $currentTranscription.fileName !== trackedMediaFile) {
+		trackedMediaFile = $currentTranscription.fileName;
+		$mediaFailed = false;
+		mediaErrorDetail = '';
 		canPlay = false;
-		console.error('Media element error:', err);
+	}
+
+	$: mediaFailedMessage = $_('editor.toasts.mediaFailed', {
+		values: { detail: mediaErrorDetail || trackedMediaFile }
+	});
+
+	// Both handlers run on `fatalerror`, not `error`: resilientMedia retries plain
+	// errors itself and only reports the ones it gave up on.
+	function handleVideoError() {
+		canPlay = false;
+		// The audio player replaces the video element, so start from a clean state.
+		reloading = false;
+		paused = true;
+		$audioMode = true;
+	}
+
+	async function handleAudioError() {
+		if ($mediaFailed) return;
+		$mediaFailed = true;
+		canPlay = false;
+		const failedFile = trackedMediaFile;
+		const detail = await describeMediaFailure();
+		if (failedFile !== trackedMediaFile) return;
+		mediaErrorDetail = detail;
+		toast.error($_('editor.toasts.mediaFailed', { values: { detail } }));
+	}
+
+	async function describeMediaFailure() {
+		const fileName = $currentTranscription?.fileName || 'unknown';
+		try {
+			const res = await fetch(mediaSrc, { method: 'HEAD' });
+			if (!res.ok && res.status !== 405 && res.status !== 501) {
+				const status = [res.status, res.statusText].filter(Boolean).join(' ');
+				return `${fileName} (${status})`;
+			}
+		} catch (err) {
+			if (err?.message) return `${fileName} (${err.message})`;
+		}
+		return fileName;
 	}
 
 	// play() returns a promise that rejects when the source never loaded.
@@ -123,6 +155,18 @@
 
 	onMount(() => {
 		const handleKeyDown = (e) => {
+			const mediaKey =
+				e.code === 'F7' ||
+				e.key === 'F7' ||
+				e.code === 'F8' ||
+				e.key === 'F8' ||
+				e.code === 'F9' ||
+				e.key === 'F9';
+			if ($mediaFailed && mediaKey) {
+				e.preventDefault();
+				return;
+			}
+
 			// F7: Backward 10s
 			if (e.code === 'F7' || e.key === 'F7') {
 				e.preventDefault();
@@ -191,22 +235,22 @@
 						on:loadedmetadata={() => (canPlay = true)}
 						on:play={() => (paused = false)}
 						on:pause={() => (paused = true)}
-						on:fatalerror={handleMediaError}
+						on:fatalerror={handleAudioError}
 						on:reloading={(e) => (reloading = e.detail)}
 						on:mediastatus={(e) => (mediaStatus = e.detail)}
 						class="hidden"
 					/>
 
 					<button
-						class="w-10 h-10 rounded-full flex items-center justify-center shadow-lg transition-all shrink-0 {mediaError
-							? 'bg-red-500/20 text-red-400 border border-red-500/40'
-							: 'bg-primary text-primary-foreground shadow-primary/20 hover:bg-primary/90'}"
-						title={mediaError || undefined}
-						disabled={!!mediaError}
+						class="w-10 h-10 rounded-full flex items-center justify-center shrink-0 transition-all {$mediaFailed
+							? 'bg-destructive text-destructive-foreground cursor-default'
+							: 'bg-primary text-primary-foreground shadow-lg shadow-primary/20 hover:bg-primary/90'}"
+						title={$mediaFailed ? mediaFailedMessage : undefined}
+						disabled={$mediaFailed}
 						on:click={togglePlay}
 					>
-						{#if mediaError}
-							<AlertTriangle size={18} />
+						{#if $mediaFailed}
+							<CircleAlert size={18} />
 						{:else if !canPlay || reloading || (!paused && isWaitingForAudio(mediaStatus))}
 							<Spinner size={18} />
 						{:else if !paused}
@@ -217,18 +261,20 @@
 					</button>
 
 					<button
-						class="px-3 py-2 rounded-lg border border-border bg-muted text-muted-foreground hover:text-foreground hover:bg-secondary transition-all text-[0.78rem] font-mono shrink-0"
+						class="px-3 py-2 rounded-lg border border-border bg-muted text-muted-foreground hover:text-foreground hover:bg-secondary transition-all text-[0.78rem] font-mono shrink-0 disabled:opacity-40 disabled:pointer-events-none"
+						disabled={$mediaFailed}
 						on:click={() => ($currentVideoPlayerTime = Math.max(0, $currentVideoPlayerTime - 10))}>-10s</button
 					>
 					<button
-						class="px-3 py-2 rounded-lg border border-border bg-muted text-muted-foreground hover:text-foreground hover:bg-secondary transition-all text-[0.78rem] font-mono shrink-0"
+						class="px-3 py-2 rounded-lg border border-border bg-muted text-muted-foreground hover:text-foreground hover:bg-secondary transition-all text-[0.78rem] font-mono shrink-0 disabled:opacity-40 disabled:pointer-events-none"
+						disabled={$mediaFailed}
 						on:click={() => video && video.duration && ($currentVideoPlayerTime = Math.min(video.duration, $currentVideoPlayerTime + 10))}>+10s</button
 					>
 
 					<div class="flex-1 min-w-0">
-						{#if mediaError}
-							<p class="text-[0.75rem] font-mono text-red-400 truncate" title={mediaError}>
-								Could not load audio — {mediaError}
+						{#if $mediaFailed}
+							<p class="text-[0.75rem] font-mono text-red-400 truncate" title={mediaFailedMessage}>
+								{mediaFailedMessage}
 							</p>
 						{:else}
 							<input
@@ -247,12 +293,18 @@
 						{/if}
 					</div>
 
-					<IconButton variant="primary" title={$_('editor.goToCurrentSegment')} on:click={goToCurrentTimeSegment}>
+					<IconButton
+						variant="primary"
+						title={$_('editor.goToCurrentSegment')}
+						disabled={$mediaFailed}
+						on:click={goToCurrentTimeSegment}
+					>
 						<LocateFixed size={16} />
 					</IconButton>
 
 					<Select
 						class="w-auto !py-2"
+						disabled={$mediaFailed}
 						on:change={(e) => video && (video.playbackRate = e.target.value)}
 					>
 						<option value={0.5}>0.5x</option>
@@ -280,7 +332,7 @@
 						on:loadedmetadata={() => (canPlay = true)}
 						on:play={() => (paused = false)}
 						on:pause={() => (paused = true)}
-						on:fatalerror={handleMediaError}
+						on:fatalerror={handleVideoError}
 						on:reloading={(e) => (reloading = e.detail)}
 						on:mediastatus={(e) => (mediaStatus = e.detail)}
 						class="absolute top-0 left-0 w-full h-full"

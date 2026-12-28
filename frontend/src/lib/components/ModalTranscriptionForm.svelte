@@ -1,7 +1,7 @@
 <script>
 	import { validateURL, CLIENT_API_HOST } from '$lib/utils.js';
 	import { env } from '$env/dynamic/public';
-	import { DEFAULT_MODEL, MODEL_GROUPS, isParakeet, languagesFor, modelLabel } from '$lib/models';
+	import { DEFAULT_MODEL, MODEL_GROUPS, isEnglishOnly, isParakeet, languagesFor, modelLabel } from '$lib/models';
 	import { uploadProgress } from '$lib/stores';
 	import { _ } from 'svelte-i18n';
 	import toast from 'svelte-french-toast';
@@ -11,7 +11,7 @@
 	import Textarea from './ui/Textarea.svelte';
 	import Select from './ui/Select.svelte';
 	import Switch from './ui/Switch.svelte';
-	import { Sparkles, X, Upload, FileAudio, Mic } from 'lucide-svelte';
+	import { Sparkles, X, Upload, FileHeadphone, Mic } from 'lucide-svelte';
 
 	export let open = false;
 
@@ -26,8 +26,24 @@
 	let submitting = false;
 	let device = env.PUBLIC_WHISHPER_PROFILE == 'gpu' ? 'cuda' : 'cpu';
 
+	const modelHintKey = (m) => m.replace(/[.-](\w)/g, (_, c) => c.toUpperCase());
+	let languageBeforeLock = null;
+
+	// English-only models lock the language; the earlier choice returns afterwards.
+	function syncLanguage(model) {
+		if (isEnglishOnly(model)) {
+			languageBeforeLock ??= language;
+			language = 'en';
+			return;
+		}
+		language = languageBeforeLock ?? language;
+		languageBeforeLock = null;
+		if (!languagesFor(model).includes(language)) language = 'auto';
+	}
+
 	$: languages = languagesFor(modelSize);
-	$: if (!languages.includes(language)) language = 'auto';
+	$: englishOnly = isEnglishOnly(modelSize);
+	$: syncLanguage(modelSize);
 
 	// New parameters
 	let beamSize = 5;
@@ -207,7 +223,7 @@
 			<input bind:this={fileInput} type="file" class="hidden" accept="audio/*,video/*" on:change={handleFileSelect} />
 			{#if selectedFile}
 				<div class="w-12 h-12 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center">
-					<FileAudio size={22} class="text-emerald-400" />
+					<FileHeadphone size={22} class="text-emerald-400" />
 				</div>
 				<div class="text-center">
 					<p class="text-foreground text-[0.85rem] font-medium">{selectedFile.name}</p>
@@ -242,17 +258,26 @@
 		<div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
 			<div class="space-y-1.5">
 				<label for="modelSize" class="text-muted-foreground text-[0.75rem]">{$_('modals.transcription.whisperModel')}</label>
-				<Select id="modelSize" bind:value={modelSize}>
-					{#each MODEL_GROUPS as group}
-						<optgroup label={group.name}>
-							{#each group.models as m}<option value={m}>{modelLabel(m)}</option>{/each}
-						</optgroup>
-					{/each}
-				</Select>
+				<div class="relative">
+					<Select id="modelSize" bind:value={modelSize} class="text-transparent">
+						{#each MODEL_GROUPS as group}
+							<optgroup label={group.name} class="text-foreground bg-card">
+								{#each group.models as m}
+									<option value={m} class="text-foreground bg-card">
+										{isParakeet(m) ? modelLabel(m) : `${m} — ${$_(`modals.transcription.modelHints.${modelHintKey(m)}`)}`}
+									</option>
+								{/each}
+							</optgroup>
+						{/each}
+					</Select>
+					<span class="absolute inset-y-0 left-3 right-9 flex items-center pointer-events-none text-foreground text-[0.82rem] truncate">
+						{modelLabel(modelSize)}
+					</span>
+				</div>
 			</div>
 			<div class="space-y-1.5">
 				<label for="language" class="text-muted-foreground text-[0.75rem]">{$_('modals.transcription.language')}</label>
-				<Select id="language" bind:value={language}>
+				<Select id="language" bind:value={language} disabled={englishOnly}>
 					{#each languages as l}<option value={l}>{l}</option>{/each}
 				</Select>
 			</div>

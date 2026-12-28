@@ -17,6 +17,8 @@ class ModelSize(str, Enum):
     large_v2 = "large-v2"
     large_v3 = "large-v3"
     large_v3_turbo = "large-v3-turbo"
+    distil_large_v3 = "distil-large-v3"
+    distil_large_v2 = "distil-large-v2"
     parakeet_v3 = "parakeet-tdt-0.6b-v3"
     parakeet_v2 = "parakeet-tdt-0.6b-v2"
     parakeet_primeline = "parakeet-primeline"

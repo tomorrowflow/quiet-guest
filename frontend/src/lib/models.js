@@ -21,7 +21,7 @@ export const MODEL_GROUPS = [
 		name: 'Whisper',
 		models: [
 			'tiny', 'tiny.en', 'base', 'base.en', 'small', 'small.en', 'medium', 'medium.en',
-			'large-v2', 'large-v3', 'large-v3-turbo'
+			'large-v2', 'large-v3', 'large-v3-turbo', 'distil-large-v3', 'distil-large-v2'
 		]
 	},
 	{ name: 'Parakeet', models: Object.keys(PARAKEET_LANGUAGES) }
@@ -29,7 +29,11 @@ export const MODEL_GROUPS = [
 
 export const isParakeet = (model) => model in PARAKEET_LANGUAGES;
 
-export const languagesFor = (model) => ['auto', ...(PARAKEET_LANGUAGES[model] ?? WHISPER_LANGUAGES)];
+// Whisper models trained on English alone. The distil ones do not say so in their name.
+export const isEnglishOnly = (model) => model.endsWith('.en') || model.startsWith('distil-');
+
+export const languagesFor = (model) =>
+	isEnglishOnly(model) ? ['en'] : ['auto', ...(PARAKEET_LANGUAGES[model] ?? WHISPER_LANGUAGES)];
 
 // Models for a single language say so in the list.
 export function modelLabel(model) {

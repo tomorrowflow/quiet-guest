@@ -25,7 +25,7 @@
 	let language = 'auto';
 	let modelSize = DEFAULT_MODEL;
 	$: languages = LANGUAGES.filter((l) => languagesFor(modelSize).includes(l));
-	$: if (!languages.includes(language)) language = 'auto';
+	$: if (!languages.includes(language)) language = languages[0];
 	let sending = false;
 	let busy = {}; // meetings being stopped, by id
 	let timer;
