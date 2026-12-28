@@ -286,6 +286,36 @@
 		"saved": "Audio guardado. Se reproduce sin conexión",
 		"streaming": "En streaming. Este archivo es demasiado grande para guardarlo sin conexión"
 	},
+	"meetings": {
+		"record": "Grabar una reunión",
+		"link": "Enlace de la reunión",
+		"linkPlaceholder": "https://teams.microsoft.com/…",
+		"title": "Título",
+		"titlePlaceholder": "p. ej. Reunión semanal",
+		"joinAt": "Unirse a las",
+		"joinNow": "Déjalo vacío para unirse ahora",
+		"botName": "Nombre visible en la reunión",
+		"language": "Idioma",
+		"send": "Enviar el bot",
+		"notice": "El bot es visible para todos en la reunión. Asegúrate de que todos los participantes aceptan ser grabados.",
+		"sendFailed": "No se pudo enviar el bot",
+		"untitled": "Reunión",
+		"stop": "Detener grabación",
+		"cancel": "Cancelar",
+		"dismiss": "Quitar",
+		"stopFailed": "No ha funcionado",
+		"confirmStop": "¿Detener la grabación y hacer salir al bot? Lo grabado hasta ahora se transcribirá.",
+		"suggested": "Algunos nombres proceden de la reunión grabada. Compruébalos antes de guardar.",
+		"scheduledFor": "Programada para {time}",
+		"phase": {
+			"scheduled": "Programada",
+			"joining": "Uniéndose…",
+			"waiting": "Esperando a ser admitido",
+			"recording": "Grabando",
+			"finishing": "Obteniendo la grabación…",
+			"failed": "Error"
+		}
+	},
 	"reader": {
 		"back": "Volver a la lista",
 		"openEditor": "Abrir en el editor",

@@ -207,6 +207,9 @@ func (s *Server) RegisterRoutes() {
 	// Summary and action items, see summary.go.
 	s.registerSummaryRoutes()
 
+	// Recording online meetings, see meetings.go.
+	s.registerMeetingRoutes()
+
 	// Register HTTP route for receiving the form data and creating new transcription job.
 	s.Router.Delete("/api/transcriptions/:id", func(c *fiber.Ctx) error {
 		log.Debug().Msgf("DELETE /api/transcriptions/%v", c.Params("id"))

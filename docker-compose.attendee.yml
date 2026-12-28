@@ -1,0 +1,110 @@
+# Attendee override: record online meetings (Teams, Zoom, Google Meet, Webex) with a bot.
+#
+# Runs Attendee (https://github.com/attendee-labs/attendee, Elastic License 2.0) next to
+# Whishper. Everything stays on this machine: the recordings go to a local S3 storage and
+# are deleted from there once Whishper has imported them.
+#
+# First time: ./attendee-setup.sh  (creates .attendee.env and starts the services)
+# The image is built from a clone of https://github.com/tomorrowflow/attendee next to this
+# folder. After changing it: add --build to the command below.
+# Afterwards: docker compose -f docker-compose.local.yml -f docker-compose.attendee.yml up -d
+#
+# Always pass both files. With the first one alone, the backend loses the connection to
+# Attendee and the button for recording a meeting disappears.
+
+x-attendee: &attendee
+  image: attendee-local:latest
+  restart: unless-stopped
+  env_file: .attendee.env
+  environment: &attendee-env
+    DJANGO_SETTINGS_MODULE: attendee.settings.production
+    DJANGO_SSL_REQUIRE: "false" # only reachable from this machine
+    POSTGRES_SSL_REQUIRE: "false"
+    DISABLE_EMAIL: "true"
+    SITE_DOMAIN: localhost:8002
+    POSTGRES_HOST: attendee-postgres
+    POSTGRES_DB: attendee
+    POSTGRES_USER: attendee
+    REDIS_URL: redis://attendee-redis:6379/5
+    AWS_ENDPOINT_URL: http://attendee-storage:8333
+    AWS_DEFAULT_REGION: us-east-1
+    AWS_RECORDING_STORAGE_BUCKET_NAME: attendee-recordings
+    ENABLE_CHROME_SANDBOX: "false"
+    # Show when the bot waits in the lobby, and let several bots run at once.
+    ENABLE_WAITING_ROOM_STATE_FOR_WEB_BOTS: "true"
+    ENABLE_BOT_WEBSOCKET_PORT_SELECTION_BY_OS: "true"
+  networks:
+    - whishper
+  depends_on:
+    - attendee-postgres
+    - attendee-redis
+    - attendee-storage
+
+services:
+  attendee:
+    <<: *attendee
+    build:
+      context: ${ATTENDEE_SOURCE:-../attendee}
+    container_name: whishper-attendee
+    entrypoint: []
+    command: sh -c "python manage.py migrate --noinput && python manage.py collectstatic --noinput && exec gunicorn attendee.wsgi --bind 0.0.0.0:8000 --workers 2"
+    ports:
+      - "127.0.0.1:8002:8000"
+
+  # Runs the bots: every meeting is a Chrome in this container. Restarting it ends the
+  # recordings in progress.
+  attendee-worker:
+    <<: *attendee
+    container_name: whishper-attendee-worker
+    command: celery -A attendee worker -l INFO --concurrency 4
+    shm_size: 2gb
+    stop_grace_period: 1m
+
+  attendee-scheduler:
+    <<: *attendee
+    container_name: whishper-attendee-scheduler
+    entrypoint: []
+    command: python manage.py run_scheduler
+
+  attendee-postgres:
+    image: postgres:16-alpine
+    container_name: whishper-attendee-postgres
+    restart: unless-stopped
+    env_file: .attendee.env
+    environment:
+      POSTGRES_DB: attendee
+      POSTGRES_USER: attendee
+    volumes:
+      - attendee-postgres:/var/lib/postgresql/data
+    networks:
+      - whishper
+
+  attendee-redis:
+    image: redis:7-alpine
+    container_name: whishper-attendee-redis
+    restart: unless-stopped
+    volumes:
+      - attendee-redis:/data
+    networks:
+      - whishper
+
+  attendee-storage:
+    image: chrislusf/seaweedfs:4.59
+    container_name: whishper-attendee-storage
+    restart: unless-stopped
+    env_file: .attendee.env
+    command: server -dir=/data -s3 -s3.port=8333 -ip=attendee-storage -ip.bind=0.0.0.0 -master.volumeSizeLimitMB=1024
+    volumes:
+      - attendee-storage:/data
+    networks:
+      - whishper
+
+  whishper-backend:
+    env_file: .attendee.env
+    environment:
+      ATTENDEE_URL: http://attendee:8000
+
+volumes:
+  attendee-postgres:
+  attendee-redis:
+  attendee-storage:

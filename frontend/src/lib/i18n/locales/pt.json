@@ -286,6 +286,36 @@
 		"saved": "Áudio salvo. Toca sem conexão",
 		"streaming": "Em streaming. Este arquivo é grande demais para salvar offline"
 	},
+	"meetings": {
+		"record": "Gravar uma reunião",
+		"link": "Link da reunião",
+		"linkPlaceholder": "https://teams.microsoft.com/…",
+		"title": "Título",
+		"titlePlaceholder": "p. ex. Reunião semanal",
+		"joinAt": "Entrar às",
+		"joinNow": "Deixe vazio para entrar agora",
+		"botName": "Nome mostrado na reunião",
+		"language": "Idioma",
+		"send": "Enviar o bot",
+		"notice": "O bot é visível para todos na reunião. Certifique-se de que todos os participantes aceitam ser gravados.",
+		"sendFailed": "Não foi possível enviar o bot",
+		"untitled": "Reunião",
+		"stop": "Parar gravação",
+		"cancel": "Cancelar",
+		"dismiss": "Remover",
+		"stopFailed": "Não funcionou",
+		"confirmStop": "Parar a gravação e fazer o bot sair? O que foi gravado até agora será transcrito.",
+		"suggested": "Alguns nomes vêm da reunião gravada. Verifique-os antes de guardar.",
+		"scheduledFor": "Agendada para {time}",
+		"phase": {
+			"scheduled": "Agendada",
+			"joining": "A entrar…",
+			"waiting": "À espera de admissão",
+			"recording": "A gravar",
+			"finishing": "A obter a gravação…",
+			"failed": "Falhou"
+		}
+	},
 	"reader": {
 		"back": "Voltar para a lista",
 		"openEditor": "Abrir no editor",

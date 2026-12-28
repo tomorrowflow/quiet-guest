@@ -9,6 +9,7 @@
 	import ModalTranslationForm from '$lib/components/ModalTranslationForm.svelte';
 	import ModalRenameFile from '$lib/components/ModalRenameFile.svelte';
 	import ModalUploadJSON from '$lib/components/ModalUploadJSON.svelte';
+	import Meetings from '$lib/components/Meetings.svelte';
 	import ModalConfirmDelete from '$lib/components/ModalConfirmDelete.svelte';
 	import SuccessTranscription from '$lib/components/SuccessTranscription.svelte';
 	import RunningTranscription from '$lib/components/RunningTranscription.svelte';
@@ -21,7 +22,7 @@
 	import Pagination from '$lib/components/ui/Pagination.svelte';
 	import Spinner from '$lib/components/ui/Spinner.svelte';
 	import ThemeToggle from '$lib/components/ui/ThemeToggle.svelte';
-	import { Plus, Layers, Search } from 'lucide-svelte';
+	import { Plus, Layers, Search, Video } from 'lucide-svelte';
 	import { _ } from 'svelte-i18n';
 	import { env } from '$env/dynamic/public';
 
@@ -207,6 +208,8 @@
 
 	// --- Modal state ---
 	let newTranscriptionOpen = false;
+	let meetingOpen = false;
+	let meetingsEnabled = false;
 	let downloadOpen = false;
 	let translateOpen = false;
 	let renameOpen = false;
@@ -308,6 +311,12 @@
 					<Plus size={16} />
 					{$_('home.newTranscription')}
 				</Button>
+				{#if meetingsEnabled}
+					<Button variant="secondary" on:click={() => (meetingOpen = true)}>
+						<Video size={16} />
+						{$_('meetings.record')}
+					</Button>
+				{/if}
 
 				<SearchField
 					class="flex-1"
@@ -323,6 +332,8 @@
 				</div>
 			</div>
 		{/if}
+
+		<Meetings bind:open={meetingOpen} bind:enabled={meetingsEnabled} />
 
 		<!-- Search hints -->
 		{#if searchText.length >= 4 && searching}

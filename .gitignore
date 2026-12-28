@@ -20,3 +20,4 @@ package.json
 # local deployment env files (contain credentials); see example.*.env
 .backend.env
 .frontend.env
+.attendee.env

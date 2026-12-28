@@ -286,6 +286,36 @@
 		"saved": "Audio saved. Plays without a connection",
 		"streaming": "Streaming. This file is too large to save for offline playback"
 	},
+	"meetings": {
+		"record": "Record a meeting",
+		"link": "Meeting link",
+		"linkPlaceholder": "https://teams.microsoft.com/…",
+		"title": "Title",
+		"titlePlaceholder": "e.g. Weekly team meeting",
+		"joinAt": "Join at",
+		"joinNow": "Leave empty to join now",
+		"botName": "Name shown in the meeting",
+		"language": "Language",
+		"send": "Send the bot",
+		"notice": "The bot is visible to everyone in the meeting. Make sure that all participants agree to being recorded.",
+		"sendFailed": "The bot could not be sent",
+		"untitled": "Meeting",
+		"stop": "Stop recording",
+		"cancel": "Cancel",
+		"dismiss": "Remove",
+		"stopFailed": "That did not work",
+		"confirmStop": "Stop recording and make the bot leave? What was recorded so far will be transcribed.",
+		"suggested": "Some names come from the recorded meeting. Please check them before saving.",
+		"scheduledFor": "Scheduled for {time}",
+		"phase": {
+			"scheduled": "Scheduled",
+			"joining": "Joining…",
+			"waiting": "Waiting to be let in",
+			"recording": "Recording",
+			"finishing": "Fetching the recording…",
+			"failed": "Failed"
+		}
+	},
 	"reader": {
 		"back": "Back to the list",
 		"openEditor": "Open in the editor",

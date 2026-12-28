@@ -181,6 +181,23 @@ SUMMARY_MODEL=qwen3.8:27b # any model that runs on your hardware
 
 The order matters: transcribe with speaker detection, name the speakers in the reading view, then create the summary. Tasks can only be assigned to the right people once everybody has a name. Every point links to the passage it comes from.
 
+### Recording online meetings
+
+Whishper can send a bot to Teams, Zoom, Google Meet and Webex meetings. When the meeting is over, the recording is transcribed with speaker detection, and the "Name the speakers" dialog proposes names based on who the meeting platform saw speaking.
+
+This uses [Attendee](https://github.com/attendee-labs/attendee), which runs next to Whishper:
+
+```bash
+./attendee-setup.sh # builds and starts Attendee, creates its API key
+docker compose -f docker-compose.local.yml -f docker-compose.attendee.yml up -d
+```
+
+To use an existing Attendee server instead, set `ATTENDEE_URL` and `ATTENDEE_API_KEY` in `.backend.env`.
+
+- The bot joins as a guest. Meetings that do not admit guests need a [signed-in bot](https://docs.attendee.dev/guides/signedinbots), and Zoom needs credentials. Both are set up in Attendee's own interface at `http://localhost:8002`.
+- The bot is visible to everyone. Make sure that all participants agree to being recorded.
+- Each running bot is a Chrome browser. Attendee suggests up to 4 CPU cores per bot.
+
 ### Start the stack
 
 Once your env files are in place, bring everything up with:

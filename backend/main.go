@@ -72,6 +72,7 @@ func main() {
 	dabs := database.NewMongoDb()
 	server := api.NewServer(*listenAddr, dabs)
 	go monitor.StartMonitor(server)
+	go server.WatchMeetings()
 	server.NewTranscriptionCh <- true
 	server.Run()
 }

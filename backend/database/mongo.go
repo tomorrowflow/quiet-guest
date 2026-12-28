@@ -66,6 +66,7 @@ func (m *MongoDb) GetTranscription(id string) *models.Transcription {
 	if result.Summary != nil {
 		result.Summary.Stale = result.Summary.SourceHash != result.SummarySourceHash()
 	}
+	result.SuggestedNames = result.SuggestSpeakerNames()
 	return &result
 }
 

@@ -106,11 +106,14 @@
 	}
 
 	async function reset() {
-		drafts = Object.fromEntries(speakers.map((s) => [s.label, tr?.speakerNames?.[s.label] ?? '']));
+		drafts = Object.fromEntries(speakers.map((s) => [s.label, tr?.speakerNames?.[s.label] ?? tr?.suggestedNames?.[s.label] ?? '']));
 		await tick();
 		const target = focusLabel ?? speakers[0]?.label;
 		document.getElementById(inputId(target))?.focus();
 	}
+
+	// Names taken from the recorded meeting are only proposals until they are saved.
+	$: hasSuggestions = speakers.some((s) => !tr?.speakerNames?.[s.label] && tr?.suggestedNames?.[s.label]);
 
 	const inputId = (label) => `speaker-name-${label}`;
 
@@ -164,6 +167,11 @@
 		{#if onListen}<MediaStatus status={mediaStatus} class="mb-4" />{/if}
 
 		<form class="space-y-2.5" on:submit|preventDefault={save}>
+			{#if hasSuggestions}
+				<p class="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-[0.78rem] text-foreground">
+					{$_('meetings.suggested')}
+				</p>
+			{/if}
 			{#each speakers as speaker (speaker.label)}
 				{@const palette = speakerPalette(speaker.label, draftNames)}
 				<div class="rounded-xl border border-border bg-muted/30 py-3 pl-3 pr-3 {palette?.box ?? ''}">

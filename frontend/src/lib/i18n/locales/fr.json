@@ -286,6 +286,36 @@
 		"saved": "Audio enregistré. Lecture possible sans connexion",
 		"streaming": "Lecture en streaming. Ce fichier est trop volumineux pour être enregistré hors ligne"
 	},
+	"meetings": {
+		"record": "Enregistrer une réunion",
+		"link": "Lien de la réunion",
+		"linkPlaceholder": "https://teams.microsoft.com/…",
+		"title": "Titre",
+		"titlePlaceholder": "p. ex. Réunion hebdomadaire",
+		"joinAt": "Rejoindre à",
+		"joinNow": "Laisser vide pour rejoindre maintenant",
+		"botName": "Nom affiché dans la réunion",
+		"language": "Langue",
+		"send": "Envoyer le bot",
+		"notice": "Le bot est visible par tous dans la réunion. Assurez-vous que tous les participants acceptent d’être enregistrés.",
+		"sendFailed": "Le bot n’a pas pu être envoyé",
+		"untitled": "Réunion",
+		"stop": "Arrêter l’enregistrement",
+		"cancel": "Annuler",
+		"dismiss": "Retirer",
+		"stopFailed": "Cela n’a pas fonctionné",
+		"confirmStop": "Arrêter l’enregistrement et faire sortir le bot ? Ce qui a été enregistré sera transcrit.",
+		"suggested": "Certains noms proviennent de la réunion enregistrée. Vérifiez-les avant d’enregistrer.",
+		"scheduledFor": "Prévue pour {time}",
+		"phase": {
+			"scheduled": "Prévue",
+			"joining": "Connexion…",
+			"waiting": "En attente d’admission",
+			"recording": "Enregistrement en cours",
+			"finishing": "Récupération de l’enregistrement…",
+			"failed": "Échec"
+		}
+	},
 	"reader": {
 		"back": "Retour à la liste",
 		"openEditor": "Ouvrir dans l'éditeur",
