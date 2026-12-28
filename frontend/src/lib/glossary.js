@@ -36,3 +36,30 @@ export const deleteTerm = (id) => request(`/${id}`, { method: 'DELETE' });
 // Adds the terms of a CSV file. Returns {imported, terms}.
 export const importGlossary = (file) =>
 	request('/import', { method: 'POST', headers: { 'Content-Type': 'text/csv' }, body: file });
+
+// Adds a misspelling to a term, and the term itself if it is new. Returns the term.
+export const learnTerm = (heard, term) => post('/learn', { heard, term });
+
+// Stops a word from being suggested in any transcription, or undoes that.
+export const ignoreWord = (word) => post('/ignore', { word });
+export const unignoreWord = (word) => post('/unignore', { word });
+
+const post = (path, body) =>
+	request(path, {
+		method: 'POST',
+		headers: { 'Content-Type': 'application/json' },
+		body: JSON.stringify(body)
+	});
+
+// The unusual words of a transcription: {enabled, supported, running, error, suggestions}.
+export async function getTermSuggestions(id) {
+	const res = await fetch(`${CLIENT_API_HOST}/api/transcriptions/${id}/terms`);
+	if (!res.ok) throw new Error(`Error: ${res.status} ${await res.text()}`);
+	return res.json();
+}
+
+// Has the language model look at them, in the background.
+export async function checkTermSuggestions(id) {
+	const res = await fetch(`${CLIENT_API_HOST}/api/transcriptions/${id}/terms/check`, { method: 'POST' });
+	if (!res.ok) throw new Error(`Error: ${res.status} ${await res.text()}`);
+}

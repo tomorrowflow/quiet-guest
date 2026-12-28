@@ -8,6 +8,7 @@
 	import MediaStatus from './MediaStatus.svelte';
 	import ReaderTurn from './ReaderTurn.svelte';
 	import SummaryPanel from './SummaryPanel.svelte';
+	import TermSuggestions from './TermSuggestions.svelte';
 	import GoToSegment from './GoToSegment.svelte';
 	import ModalDownloadOptions from './ModalDownloadOptions.svelte';
 	import ModalSpeakerNames from './ModalSpeakerNames.svelte';
@@ -420,6 +421,7 @@
 			<p class="py-16 text-center text-[0.85rem] text-muted-foreground">{$_('reader.empty')}</p>
 		{:else}
 			<SummaryPanel title={displayName} onSeek={jumpTo} onNameSpeakers={() => openSpeakers()} />
+			<TermSuggestions onListen={listenAt} />
 			<div class="space-y-1">
 				{#each turns.slice(0, turnsToShow) as turn, index (turn.start + '-' + index)}
 					<ReaderTurn

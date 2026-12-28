@@ -394,6 +394,24 @@
 			"hide": "Hide summary",
 			"show": "Show summary"
 		},
+		"terms": {
+			"title": "Suggested terms",
+			"intro": "Unusual words that may be misheard names or terms. Correct the spelling if needed and add them to the glossary, so that the next transcriptions are corrected. This transcription is not changed. From then on, the added misspelling is always replaced, so do not add words that also have their own meaning.",
+			"running": "Looking for the correct spellings. This can take a minute or two…",
+			"failed": "The spellings could not be checked",
+			"retry": "Try again",
+			"correct": "Correct spelling of “{word}”",
+			"add": "Add",
+			"ignore": "Ignore",
+			"ignored": "“{word}” will not be suggested again",
+			"undo": "Undo",
+			"added": "“{term}” saved in the glossary",
+			"listen": "Listen at {time}",
+			"show": "Show suggested terms",
+			"hide": "Hide suggested terms",
+			"showOrdinary": "{count, plural, one {Show # more, probably an ordinary word} other {Show # more, probably ordinary words}}",
+			"hideOrdinary": "Hide ordinary words"
+		},
 		"corrections": "{count, plural, one {# term corrected} other {# terms corrected}}",
 		"correctionsHint": "Corrected with the glossary, underlined in the text",
 		"corrected": "Transcribed as “{from}”"

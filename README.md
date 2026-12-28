@@ -190,6 +190,8 @@ Speech recognition often misspells names and terms it does not know. List them o
 - A term written with other capitals or an extra hyphen is corrected, too ("Cloud-IT" becomes "CloudIT"), unless it is all lower case.
 - Existing transcriptions are not changed.
 
+**Suggested terms** in the reading view helps to extend the glossary. It lists the words of a transcription that are capitalized and not common in its language or in English. With a language model set up for summaries, opening the list also asks it for the correct spellings and moves ordinary words out of the way. Each word can be played, added to the glossary or ignored for good; nothing is added without your confirmation, and the transcription itself is not changed. This works for German, English, Spanish, French, Italian and Portuguese.
+
 The glossary can be exported and imported as a CSV file with the columns `Term`, `Sounds like` and `Context`. Importing adds to the glossary and never deletes from it.
 
 ```csv

@@ -394,6 +394,24 @@
 			"hide": "Masquer le résumé",
 			"show": "Afficher le résumé"
 		},
+		"terms": {
+			"title": "Termes suggérés",
+			"intro": "Mots inhabituels qui peuvent être des noms ou des termes mal compris. Corrigez l’orthographe si besoin et ajoutez-les au glossaire pour que les prochaines transcriptions soient corrigées. Cette transcription n’est pas modifiée. La faute ajoutée est ensuite toujours remplacée : n’ajoutez donc pas de mots qui ont aussi leur propre sens.",
+			"running": "Recherche des orthographes correctes. Cela peut prendre une minute ou deux…",
+			"failed": "Les orthographes n’ont pas pu être vérifiées",
+			"retry": "Réessayer",
+			"correct": "Orthographe correcte de « {word} »",
+			"add": "Ajouter",
+			"ignore": "Ignorer",
+			"ignored": "« {word} » ne sera plus suggéré",
+			"undo": "Annuler",
+			"added": "« {term} » enregistré dans le glossaire",
+			"listen": "Écouter à {time}",
+			"show": "Afficher les termes suggérés",
+			"hide": "Masquer les termes suggérés",
+			"showOrdinary": "{count, plural, one {Afficher # autre, sans doute un mot courant} other {Afficher # autres, sans doute des mots courants}}",
+			"hideOrdinary": "Masquer les mots courants"
+		},
 		"corrections": "{count, plural, one {# terme corrigé} other {# termes corrigés}}",
 		"correctionsHint": "Corrigés avec le glossaire, soulignés dans le texte",
 		"corrected": "Transcrit « {from} »"

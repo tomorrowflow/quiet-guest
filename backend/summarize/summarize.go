@@ -116,13 +116,7 @@ func Summarize(t *models.Transcription) (*models.Summary, error) {
 	if language == "" {
 		language = t.Result.Language
 	}
-	maxContext := defaultMaxContext
-	if n, err := strconv.Atoi(os.Getenv("SUMMARY_MAX_CONTEXT")); err == nil {
-		maxContext = n
-		if maxContext < minContext {
-			maxContext = minContext
-		}
-	}
+	maxContext := contextLimit()
 
 	var all extracted
 	parts := split(paragraphs, (maxContext-reservedTokens)*bytesPerToken)
@@ -204,6 +198,14 @@ func Summarize(t *models.Transcription) (*models.Summary, error) {
 	return summary, nil
 }
 
+// contextLimit is the largest context to request from the model, in tokens.
+func contextLimit() int {
+	if n, err := strconv.Atoi(os.Getenv("SUMMARY_MAX_CONTEXT")); err == nil {
+		return max(n, minContext)
+	}
+	return defaultMaxContext
+}
+
 // split renders the paragraphs, numbered from 1, into texts of at most maxBytes.
 func split(paragraphs []models.Paragraph, maxBytes int) []string {
 	var parts []string
@@ -223,10 +225,15 @@ func split(paragraphs []models.Paragraph, maxBytes int) []string {
 	return append(parts, b.String())
 }
 
-// chat sends one request and decodes the JSON the model answers with into out. The
+// chat asks about a transcript, see ask.
+func chat(text, instructions, schema string, maxContext int, out any) error {
+	return ask(systemPrompt, text, instructions, schema, maxContext, out)
+}
+
+// ask sends one request and decodes the JSON the model answers with into out. The
 // text goes before the instructions, so that Ollama can reuse its work on the text
 // when the next request is about the same one.
-func chat(text, instructions, schema string, maxContext int, out any) error {
+func ask(system, text, instructions, schema string, maxContext int, out any) error {
 	// Ollama cuts off input beyond the context, so it is always sized explicitly.
 	size := (len(text)/bytesPerToken + reservedTokens + 4095) / 4096 * 4096
 	if size > maxContext {
@@ -238,7 +245,7 @@ func chat(text, instructions, schema string, maxContext int, out any) error {
 		"think":    false,
 		"format":   json.RawMessage(schema),
 		"options":  object{"temperature": 0.1, "num_ctx": size, "num_predict": outputTokens},
-		"messages": []object{{"role": "system", "content": systemPrompt}, {"role": "user", "content": text + "\n" + instructions}},
+		"messages": []object{{"role": "system", "content": system}, {"role": "user", "content": text + "\n" + instructions}},
 	})
 	if err != nil {
 		return err

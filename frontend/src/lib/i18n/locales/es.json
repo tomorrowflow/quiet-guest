@@ -394,6 +394,24 @@
 			"hide": "Ocultar resumen",
 			"show": "Mostrar resumen"
 		},
+		"terms": {
+			"title": "Términos sugeridos",
+			"intro": "Palabras inusuales que pueden ser nombres o términos mal entendidos. Corrige la grafía si hace falta y añádelas al glosario para que se corrijan las próximas transcripciones. Esta transcripción no se modifica. A partir de entonces, la grafía errónea añadida se reemplaza siempre, así que no añadas palabras que también tengan un significado propio.",
+			"running": "Buscando las grafías correctas. Puede tardar uno o dos minutos…",
+			"failed": "No se pudieron comprobar las grafías",
+			"retry": "Reintentar",
+			"correct": "Grafía correcta de «{word}»",
+			"add": "Añadir",
+			"ignore": "Ignorar",
+			"ignored": "«{word}» no se volverá a sugerir",
+			"undo": "Deshacer",
+			"added": "«{term}» guardado en el glosario",
+			"listen": "Escuchar en {time}",
+			"show": "Mostrar los términos sugeridos",
+			"hide": "Ocultar los términos sugeridos",
+			"showOrdinary": "{count, plural, one {Mostrar # más, probablemente una palabra común} other {Mostrar # más, probablemente palabras comunes}}",
+			"hideOrdinary": "Ocultar las palabras comunes"
+		},
 		"corrections": "{count, plural, one {# término corregido} other {# términos corregidos}}",
 		"correctionsHint": "Corregidos con el glosario, subrayados en el texto",
 		"corrected": "Transcrito como «{from}»"

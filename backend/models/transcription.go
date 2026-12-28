@@ -34,6 +34,8 @@ type Transcription struct {
 	// Segments keep their raw labels; the names are applied when rendering and exporting.
 	SpeakerNames            map[string]string  `bson:"speaker_names,omitempty" json:"speakerNames,omitempty"`
 	Summary                 *Summary           `bson:"summary,omitempty" json:"summary,omitempty"`
+	// What the language model said about unusual words, see TermSuggestion.
+	TermAdvice              []TermAdvice       `bson:"term_advice,omitempty" json:"-"`
 	// Set for recorded meetings: who the meeting platform saw speaking, and the names
 	// this suggests for the diarized speakers. The latter is computed on load.
 	SpeechIntervals         []SpeechInterval   `bson:"speech_intervals,omitempty" json:"-"`

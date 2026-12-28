@@ -19,3 +19,37 @@ type Correction struct {
 	// JavaScript. Edits made later can move it.
 	Start int `json:"start"`
 }
+
+// What the language model takes an unusual word for.
+const (
+	TermMisheard = "misheard" // a name or term in a wrong spelling
+	TermName     = "name"     // a name or term that may well be right
+	TermOrdinary = "ordinary" // no name or term
+)
+
+// TermAdvice is what the language model said about an unusual word of a transcription.
+type TermAdvice struct {
+	Word    string `bson:"word"`
+	Kind    string `bson:"kind"`
+	Heard   string `bson:"heard,omitempty"`   // the misspelling, if it is longer than Word
+	Correct string `bson:"correct,omitempty"` // the spelling it proposes
+}
+
+// TermSuggestion is an unusual word the user may want to add to the glossary.
+type TermSuggestion struct {
+	Word     string   `json:"word"`
+	Count    int      `json:"count"`
+	Start    float64  `json:"start"` // where it is said first, in seconds
+	Excerpts []string `json:"excerpts"`
+	Kind     string   `json:"kind"` // empty until the language model was asked
+	Heard    string   `json:"heard"`
+	Correct  string   `json:"correct,omitempty"`
+}
+
+// SpokenLanguage is the ISO code of the language the transcription is written in.
+func (t *Transcription) SpokenLanguage() string {
+	if t.Result.Language != "" {
+		return t.Result.Language
+	}
+	return t.Language
+}

@@ -23,6 +23,7 @@ type Server struct {
 	NewTranscriptionCh chan bool
 	clients            []*websocket.Conn
 	summaries          *summaryJobs
+	termChecks         *summaryJobs
 	glossary           sync.Mutex // held while the glossary is checked and changed
 }
 
@@ -39,6 +40,7 @@ func NewServer(listenAddr string, db database.Db) *Server {
 		clients:            make([]*websocket.Conn, 0),
 		NewTranscriptionCh: make(chan bool, 100),
 		summaries:          newSummaryJobs(),
+		termChecks:         newSummaryJobs(),
 	}
 }
 
@@ -211,6 +213,7 @@ func (s *Server) RegisterRoutes() {
 
 	// Names and terms that are corrected in transcriptions, see glossary.go.
 	s.registerGlossaryRoutes()
+	s.registerTermRoutes()
 
 	// Recording online meetings, see meetings.go.
 	s.registerMeetingRoutes()

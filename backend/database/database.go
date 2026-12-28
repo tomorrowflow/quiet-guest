@@ -21,6 +21,10 @@ type Db interface {
 	GetGlossary() ([]models.GlossaryTerm, error)
 	SaveGlossaryTerm(models.GlossaryTerm) error
 	DeleteGlossaryTerm(primitive.ObjectID) error
+	GetIgnoredWords() ([]string, error)
+	IgnoreWord(string) error
+	UnignoreWord(string) error
+	UpdateTermAdvice(string, []models.TermAdvice) error
 	DeleteTranscription(string) error
 	GetTranscription(string) *models.Transcription
 	GetAllTranscriptions() []*models.Transcription

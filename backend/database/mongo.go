@@ -192,10 +192,11 @@ func (m *MongoDb) UpdateTranscription(t *models.Transcription) (*models.Transcri
 	defer cancel()
 
 	filter := bson.D{primitive.E{Key: "_id", Value: t.ID}}
-	// The summary has its own updates below. Leaving it out keeps a full-document save
-	// (editor, translation) from bringing back an older one.
+	// The summary and the advice on terms have their own updates. Leaving them out keeps
+	// a full-document save (editor, translation) from bringing back older ones.
 	doc := *t
 	doc.Summary = nil
+	doc.TermAdvice = nil
 	updateQuery := bson.D{primitive.E{Key: "$set", Value: &doc}}
 	updateResult, err := collection.UpdateOne(ctx, filter, updateQuery)
 	if err != nil {

@@ -394,6 +394,24 @@
 			"hide": "Nascondi riepilogo",
 			"show": "Mostra riepilogo"
 		},
+		"terms": {
+			"title": "Termini suggeriti",
+			"intro": "Parole insolite che potrebbero essere nomi o termini capiti male. Correggi la grafia se serve e aggiungile al glossario, così le prossime trascrizioni verranno corrette. Questa trascrizione non viene modificata. Da quel momento la grafia errata aggiunta viene sempre sostituita, quindi non aggiungere parole che hanno anche un significato proprio.",
+			"running": "Ricerca delle grafie corrette. Può richiedere uno o due minuti…",
+			"failed": "Non è stato possibile controllare le grafie",
+			"retry": "Riprova",
+			"correct": "Grafia corretta di “{word}”",
+			"add": "Aggiungi",
+			"ignore": "Ignora",
+			"ignored": "“{word}” non verrà più suggerito",
+			"undo": "Annulla",
+			"added": "“{term}” salvato nel glossario",
+			"listen": "Ascolta a {time}",
+			"show": "Mostra i termini suggeriti",
+			"hide": "Nascondi i termini suggeriti",
+			"showOrdinary": "{count, plural, one {Mostra # altra, probabilmente una parola comune} other {Mostra altre #, probabilmente parole comuni}}",
+			"hideOrdinary": "Nascondi le parole comuni"
+		},
 		"corrections": "{count, plural, one {# termine corretto} other {# termini corretti}}",
 		"correctionsHint": "Corretti con il glossario, sottolineati nel testo",
 		"corrected": "Trascritto come «{from}»"
