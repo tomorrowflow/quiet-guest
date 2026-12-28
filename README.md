@@ -199,6 +199,10 @@ To use an existing Attendee server instead, set `ATTENDEE_URL` and `ATTENDEE_API
 - The bot is visible to everyone. Make sure that all participants agree to being recorded.
 - Each running bot is a Chrome browser. Attendee suggests up to 4 CPU cores per bot.
 
+### Trying it on a Mac
+
+Docker cannot use the graphics chip of a Mac. The [`mac-test`](mac-test/README.md) folder tests how well transcription, speaker detection and summaries run directly on Apple silicon.
+
 ### Start the stack
 
 Once your env files are in place, bring everything up with:
