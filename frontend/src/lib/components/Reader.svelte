@@ -20,6 +20,7 @@
 	import {
 		AlertTriangle,
 		ArrowLeft,
+		BookA,
 		ChevronDown,
 		ChevronUp,
 		LocateFixed,
@@ -54,6 +55,7 @@
 					?.segments ?? [];
 	$: turns = buildSpeakerTurns(segments, $currentTranscription?.speakerNames);
 	$: speakerCount = new Set(turns.map((turn) => turn.speaker).filter(Boolean)).size;
+	$: correctionCount = turns.reduce((sum, turn) => sum + turn.corrections.length, 0);
 	$: displayName = $currentTranscription?.fileName?.split('_WHSHPR_')[1] ?? '';
 
 	// --- Search -------------------------------------------------------------
@@ -309,6 +311,17 @@
 									{$_('reader.speakers', { values: { count: speakerCount } })}
 									<Pencil size={10} />
 								</button>
+							{/if}
+							{#if correctionCount > 0}
+								<span class="text-border">·</span>
+								<a
+									href="/glossary"
+									class="flex items-center gap-1 rounded underline-offset-2 transition-colors hover:text-foreground hover:underline"
+									title={$_('reader.correctionsHint')}
+								>
+									<BookA size={11} />
+									{$_('reader.corrections', { values: { count: correctionCount } })}
+								</a>
 							{/if}
 						</p>
 					</div>

@@ -18,6 +18,9 @@ type Db interface {
 	GetMeetings() ([]*models.Meeting, error)
 	UpdateMeeting(*models.Meeting) error
 	DeleteMeeting(primitive.ObjectID) error
+	GetGlossary() ([]models.GlossaryTerm, error)
+	SaveGlossaryTerm(models.GlossaryTerm) error
+	DeleteGlossaryTerm(primitive.ObjectID) error
 	DeleteTranscription(string) error
 	GetTranscription(string) *models.Transcription
 	GetAllTranscriptions() []*models.Transcription

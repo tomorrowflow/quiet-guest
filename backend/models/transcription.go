@@ -110,6 +110,7 @@ func (t *Transcription) Translate(target string) error {
 		// Word-level data is lost, since we can't make sure that words will be in the same order and number as the final translation.
 		// For example, if we translate "The big home" to Spanish, we could get "La casa grande", thus words changed order.
 		translatedSegments[i].Words = []Word{}
+		translatedSegments[i].Corrections = nil
 	}
 
 	translation.Result.Text = translatedText

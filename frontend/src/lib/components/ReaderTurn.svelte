@@ -24,29 +24,27 @@
 		if (window.getSelection()?.toString()) return;
 		onSeek(turn.start);
 	}
-	$: parts = splitOnQuery(turn.text, query);
+	$: parts = splitText(turn.text, query, turn.corrections);
 
-	// Splits the text around every occurrence of the needle so matches can be marked
-	// up without handing raw transcript text to the DOM as HTML.
-	function splitOnQuery(text, needle) {
-		if (!needle) return [{ text, hit: false }];
-
-		const parts = [];
-		const haystack = text.toLowerCase();
-		let from = 0;
-
-		while (from <= text.length) {
-			const at = haystack.indexOf(needle, from);
-			if (at === -1) {
-				if (from < text.length) parts.push({ text: text.slice(from), hit: false });
-				break;
+	// Splits the text around every occurrence of the needle and every corrected term, so
+	// both can be marked up without handing raw transcript text to the DOM as HTML.
+	function splitText(text, needle, corrections) {
+		const hits = [];
+		if (needle) {
+			const haystack = text.toLowerCase();
+			for (let at = haystack.indexOf(needle); at !== -1; at = haystack.indexOf(needle, at + needle.length)) {
+				hits.push({ start: at, end: at + needle.length });
 			}
-			if (at > from) parts.push({ text: text.slice(from, at), hit: false });
-			parts.push({ text: text.slice(at, at + needle.length), hit: true });
-			from = at + needle.length;
 		}
-
-		return parts;
+		const cuts = new Set([0, text.length]);
+		for (const { start, end } of [...hits, ...corrections]) cuts.add(start).add(end);
+		const edges = [...cuts].sort((a, b) => a - b);
+		const covering = (ranges, at) => ranges.find((r) => r.start <= at && at < r.end);
+		return edges.slice(0, -1).map((start, i) => ({
+			text: text.slice(start, edges[i + 1]),
+			hit: !!covering(hits, start),
+			from: covering(corrections, start)?.from
+		}));
 	}
 </script>
 
@@ -118,8 +116,14 @@
 
 	<p class="text-[0.95rem] leading-7 text-foreground/90">
 		{#each parts as part}
-			{#if part.hit}
-				<mark class="rounded bg-amber-400/30 px-0.5 text-foreground">{part.text}</mark>
+			{#if part.hit || part.from}
+				<mark
+					class="text-foreground {part.hit ? 'rounded bg-amber-400/30' : 'bg-transparent'} {part.from
+						? 'cursor-help underline decoration-primary/60 decoration-dotted underline-offset-4'
+						: 'px-0.5'}"
+					title={part.from ? $_('reader.corrected', { values: { from: part.from } }) : undefined}
+					>{part.text}</mark
+				>
 			{:else}
 				{part.text}
 			{/if}

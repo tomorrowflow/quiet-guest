@@ -377,13 +377,49 @@
 			"jump": "Ir para esta passagem",
 			"hide": "Ocultar resumo",
 			"show": "Mostrar resumo"
-		}
+		},
+		"corrections": "{count, plural, one {# termo corrigido} other {# termos corrigidos}}",
+		"correctionsHint": "Corrigidos com o glossário, sublinhados no texto",
+		"corrected": "Transcrito como “{from}”"
 	},
 	"layout": {
 		"serviceErrors": {
 			"languagesFetch": "Não foi possível obter os idiomas disponíveis.",
 			"serviceReporting": "O serviço de transcrição está relatando um erro. Novas transcrições estão indisponíveis.",
 			"serviceUnreachable": "Não foi possível contatar o serviço de transcrição. Não é possível criar novas transcrições."
+		}
+	},
+	"glossary": {
+		"title": "Glossário",
+		"intro": "Nomes e termos com a grafia correta. Cada nova transcrição é corrigida com eles, e a vista de leitura assinala o que foi alterado.",
+		"add": "Adicionar termo",
+		"import": "Importar CSV",
+		"export": "Exportar CSV",
+		"search": "Pesquisar no glossário",
+		"term": "Grafia correta",
+		"context": "Nota",
+		"contextPlaceholder": "Empresa, pessoa, produto…",
+		"soundsLike": "Erros conhecidos",
+		"soundsLikePlaceholder": "Tal como a transcrição os escreveu, separados por vírgulas",
+		"soundsLikeHint": "Cada um é sempre substituído, em maiúsculas e minúsculas. Não inclua palavras que tenham um significado próprio.",
+		"noSoundsLike": "Ainda sem erros conhecidos: só se corrigem maiúsculas e minúsculas",
+		"save": "Guardar",
+		"edit": "Editar {term}",
+		"delete": "Eliminar {term}",
+		"noMatches": "Nenhum termo corresponde",
+		"empty": "O glossário está vazio. Adicione o primeiro termo ou importe um ficheiro CSV com as colunas Term, Sounds like e Context. Separe vários erros com |.",
+		"imported": "{count, plural, one {# termo importado} other {# termos importados}}",
+		"loadFailed": "Não foi possível carregar o glossário",
+		"saveFailed": "Não foi possível guardar o termo",
+		"deleteFailed": "Não foi possível eliminar o termo",
+		"importFailed": "Não foi possível importar o ficheiro",
+		"problems": {
+			"empty": "Falta um termo",
+			"length": "“{value}” é demasiado curto ou demasiado longo",
+			"pipe": "“{value}” não pode conter o carácter |",
+			"taken": "“{value}” já pertence ao termo “{term}”",
+			"encoding": "O ficheiro não está em UTF-8. No Excel, guarde-o como “CSV UTF-8”.",
+			"file": "A primeira linha do ficheiro precisa da coluna Term"
 		}
 	}
 }

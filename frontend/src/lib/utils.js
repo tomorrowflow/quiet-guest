@@ -307,12 +307,32 @@ export const speakerPalette = function (label, names = null) {
     return SPEAKER_PALETTES[idx];
 }
 
+// Where the terms corrected by the glossary are in a segment's trimmed text. Editing
+// can move or remove them, so each is looked up nearest to its original position.
+const findCorrections = function (text, segment) {
+    let shift = (segment.text ?? '').length - (segment.text ?? '').trimStart().length;
+    let found = [];
+    let from = 0;
+    for (const correction of segment.corrections ?? []) {
+        let expected = correction.start - shift;
+        let best = -1;
+        for (let at = text.indexOf(correction.to, from); at !== -1; at = text.indexOf(correction.to, at + 1)) {
+            if (best === -1 || Math.abs(at - expected) < Math.abs(best - expected)) best = at;
+        }
+        if (best === -1) continue;
+        from = best + correction.to.length;
+        found.push({ start: best, end: from, from: correction.from });
+    }
+    return found;
+}
+
 // Groups consecutive segments spoken by the same person into a single turn.
 // A conversation transcript reads by turn, not by subtitle cue: one speaker label
 // followed by everything they said before somebody else took over. Unlabeled
 // segments are never merged — without a speaker there is nothing to say they
 // belong together, and merging them would collapse an undiarized transcript into
 // a single block. Labels that share a custom name count as the same speaker.
+// `corrections` are the places the glossary changed: [{start, end, from}] in the text.
 export const buildSpeakerTurns = function (segments, names = null) {
     let turns = [];
 
@@ -323,14 +343,17 @@ export const buildSpeakerTurns = function (segments, names = null) {
         let label = segment.speaker ? speakerColorKey(segment.speaker, names) : null;
         let speaker = speakerName(segment.speaker, names);
         let last = turns[turns.length - 1];
+        let corrections = findCorrections(text, segment);
 
         if (last && speaker !== null && last.speaker === speaker) {
+            let offset = last.text.length + 1;
+            last.corrections.push(...corrections.map((c) => ({ ...c, start: c.start + offset, end: c.end + offset })));
             last.text += ` ${text}`;
             last.end = segment.end;
             last.indices.push(index);
         } else {
             // indices: positions of the turn's segments, for correcting their speaker
-            turns.push({ label, speaker, text, start: segment.start, end: segment.end, indices: [index] });
+            turns.push({ label, speaker, text, start: segment.start, end: segment.end, indices: [index], corrections });
         }
     });
 

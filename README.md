@@ -182,6 +182,21 @@ SUMMARY_MODEL=qwen3.8:27b # any model that runs on your hardware
 
 The order matters: transcribe with speaker detection, name the speakers in the reading view, then create the summary. Tasks can only be assigned to the right people once everybody has a name. Every point links to the passage it comes from.
 
+### Glossary
+
+Speech recognition often misspells names and terms it does not know. List them on the **Glossary** page with their known misspellings, and every new transcription is corrected before it is saved. The reading view underlines each corrected term and shows what was transcribed instead.
+
+- Only the listed misspellings are replaced, regardless of case, and whether their words are joined by a space, a hyphen or not at all. A word that also has its own meaning should not be listed.
+- A term written with other capitals or an extra hyphen is corrected, too ("Cloud-IT" becomes "CloudIT"), unless it is all lower case.
+- Existing transcriptions are not changed.
+
+The glossary can be exported and imported as a CSV file with the columns `Term`, `Sounds like` and `Context`. Importing adds to the glossary and never deletes from it.
+
+```csv
+Term,Sounds like,Context
+Nordwind AG,Nord Wint|Nordwint,Customer
+```
+
 ### Recording online meetings
 
 Whishper can send a bot to Teams, Zoom, Google Meet and Webex meetings. When the meeting is over, the recording is transcribed with speaker detection, and the "Name the speakers" dialog proposes names based on who the meeting platform saw speaking.

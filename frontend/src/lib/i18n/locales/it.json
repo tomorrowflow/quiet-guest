@@ -377,13 +377,49 @@
 			"jump": "Vai a questo passaggio",
 			"hide": "Nascondi riepilogo",
 			"show": "Mostra riepilogo"
-		}
+		},
+		"corrections": "{count, plural, one {# termine corretto} other {# termini corretti}}",
+		"correctionsHint": "Corretti con il glossario, sottolineati nel testo",
+		"corrected": "Trascritto come «{from}»"
 	},
 	"layout": {
 		"serviceErrors": {
 			"languagesFetch": "Impossibile recuperare le lingue disponibili.",
 			"serviceReporting": "Il servizio di trascrizione sta segnalando un errore. Le nuove trascrizioni non sono disponibili.",
 			"serviceUnreachable": "Impossibile raggiungere il servizio di trascrizione. Impossibile creare nuove trascrizioni."
+		}
+	},
+	"glossary": {
+		"title": "Glossario",
+		"intro": "Nomi e termini con la grafia corretta. Ogni nuova trascrizione viene corretta con essi, e la vista di lettura segnala cosa è cambiato.",
+		"add": "Aggiungi termine",
+		"import": "Importa CSV",
+		"export": "Esporta CSV",
+		"search": "Cerca nel glossario",
+		"term": "Grafia corretta",
+		"context": "Nota",
+		"contextPlaceholder": "Azienda, persona, prodotto…",
+		"soundsLike": "Errori noti",
+		"soundsLikePlaceholder": "Come li ha scritti la trascrizione, separati da virgole",
+		"soundsLikeHint": "Ognuno viene sempre sostituito, in maiuscolo e minuscolo. Non inserire parole che hanno un significato proprio.",
+		"noSoundsLike": "Nessun errore noto: vengono corrette solo maiuscole e minuscole",
+		"save": "Salva",
+		"edit": "Modifica {term}",
+		"delete": "Elimina {term}",
+		"noMatches": "Nessun termine corrispondente",
+		"empty": "Il glossario è vuoto. Aggiungi il primo termine o importa un file CSV con le colonne Term, Sounds like e Context. Separa più errori con |.",
+		"imported": "{count, plural, one {# termine importato} other {# termini importati}}",
+		"loadFailed": "Impossibile caricare il glossario",
+		"saveFailed": "Impossibile salvare il termine",
+		"deleteFailed": "Impossibile eliminare il termine",
+		"importFailed": "Impossibile importare il file",
+		"problems": {
+			"empty": "Manca un termine",
+			"length": "«{value}» è troppo corto o troppo lungo",
+			"pipe": "«{value}» non può contenere il carattere |",
+			"taken": "«{value}» appartiene già al termine «{term}»",
+			"encoding": "Il file non è in UTF-8. In Excel, salvalo come «CSV UTF-8».",
+			"file": "La prima riga del file deve contenere la colonna Term"
 		}
 	}
 }

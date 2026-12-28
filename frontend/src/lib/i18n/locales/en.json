@@ -377,13 +377,49 @@
 			"jump": "Jump to this passage",
 			"hide": "Hide summary",
 			"show": "Show summary"
-		}
+		},
+		"corrections": "{count, plural, one {# term corrected} other {# terms corrected}}",
+		"correctionsHint": "Corrected with the glossary, underlined in the text",
+		"corrected": "Transcribed as “{from}”"
 	},
 	"layout": {
 		"serviceErrors": {
 			"languagesFetch": "Could not fetch available languages.",
 			"serviceReporting": "Transcription service is reporting an error. New transcriptions are unavailable.",
 			"serviceUnreachable": "Could not reach transcription service. Cannot create new transcriptions."
+		}
+	},
+	"glossary": {
+		"title": "Glossary",
+		"intro": "Names and terms in their correct spelling. Every new transcription is corrected with them, and the reading view marks what was changed.",
+		"add": "Add term",
+		"import": "Import CSV",
+		"export": "Export CSV",
+		"search": "Search the glossary",
+		"term": "Correct spelling",
+		"context": "Note",
+		"contextPlaceholder": "Company, person, product…",
+		"soundsLike": "Known misspellings",
+		"soundsLikePlaceholder": "As the transcription wrote them, separated by commas",
+		"soundsLikeHint": "Each of these is always replaced, in upper and lower case. Do not list words that also have their own meaning.",
+		"noSoundsLike": "No misspellings yet, so only its upper and lower case is corrected",
+		"save": "Save",
+		"edit": "Edit {term}",
+		"delete": "Delete {term}",
+		"noMatches": "No matching terms",
+		"empty": "The glossary is empty. Add the first term, or import a CSV file with the columns Term, Sounds like and Context. Separate several misspellings with |.",
+		"imported": "{count, plural, one {# term imported} other {# terms imported}}",
+		"loadFailed": "The glossary could not be loaded",
+		"saveFailed": "The term could not be saved",
+		"deleteFailed": "The term could not be deleted",
+		"importFailed": "The file could not be imported",
+		"problems": {
+			"empty": "A term is missing",
+			"length": "“{value}” is too short or too long",
+			"pipe": "“{value}” must not contain the character |",
+			"taken": "“{value}” already belongs to the term “{term}”",
+			"encoding": "The file is not in UTF-8. In Excel, save it as “CSV UTF-8”.",
+			"file": "The file needs a first row with the column Term"
 		}
 	}
 }

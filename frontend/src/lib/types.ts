@@ -23,6 +23,21 @@ export type Segment = {
     uuid: string;
     words?: WordData[];
     speaker?: string;
+    corrections?: Correction[];
+};
+
+// A place the glossary changed: `from` is what the speech recognition wrote.
+export type Correction = {
+    from: string;
+    to: string;
+    start: number;
+};
+
+export type GlossaryTerm = {
+    id: string;
+    term: string;
+    soundsLike: string[];
+    context: string;
 };
 
 type WordData = {

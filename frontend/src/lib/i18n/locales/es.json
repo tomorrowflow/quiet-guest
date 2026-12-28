@@ -377,13 +377,49 @@
 			"jump": "Ir a este pasaje",
 			"hide": "Ocultar resumen",
 			"show": "Mostrar resumen"
-		}
+		},
+		"corrections": "{count, plural, one {# término corregido} other {# términos corregidos}}",
+		"correctionsHint": "Corregidos con el glosario, subrayados en el texto",
+		"corrected": "Transcrito como «{from}»"
 	},
 	"layout": {
 		"serviceErrors": {
 			"languagesFetch": "No se pudieron obtener los idiomas disponibles.",
 			"serviceReporting": "El servicio de transcripción está informando de un error. Las nuevas transcripciones no están disponibles.",
 			"serviceUnreachable": "No se pudo contactar con el servicio de transcripción. No se pueden crear nuevas transcripciones."
+		}
+	},
+	"glossary": {
+		"title": "Glosario",
+		"intro": "Nombres y términos con su grafía correcta. Cada transcripción nueva se corrige con ellos, y la vista de lectura marca lo que se cambió.",
+		"add": "Añadir término",
+		"import": "Importar CSV",
+		"export": "Exportar CSV",
+		"search": "Buscar en el glosario",
+		"term": "Grafía correcta",
+		"context": "Nota",
+		"contextPlaceholder": "Empresa, persona, producto…",
+		"soundsLike": "Errores conocidos",
+		"soundsLikePlaceholder": "Tal como los escribió la transcripción, separados por comas",
+		"soundsLikeHint": "Cada uno se reemplaza siempre, en mayúsculas y minúsculas. No incluyas palabras que tengan un significado propio.",
+		"noSoundsLike": "Aún sin errores conocidos: solo se corrigen mayúsculas y minúsculas",
+		"save": "Guardar",
+		"edit": "Editar {term}",
+		"delete": "Eliminar {term}",
+		"noMatches": "No hay términos que coincidan",
+		"empty": "El glosario está vacío. Añade el primer término o importa un archivo CSV con las columnas Term, Sounds like y Context. Separa varios errores con |.",
+		"imported": "{count, plural, one {# término importado} other {# términos importados}}",
+		"loadFailed": "No se pudo cargar el glosario",
+		"saveFailed": "No se pudo guardar el término",
+		"deleteFailed": "No se pudo eliminar el término",
+		"importFailed": "No se pudo importar el archivo",
+		"problems": {
+			"empty": "Falta un término",
+			"length": "«{value}» es demasiado corto o demasiado largo",
+			"pipe": "«{value}» no puede contener el carácter |",
+			"taken": "«{value}» ya pertenece al término «{term}»",
+			"encoding": "El archivo no está en UTF-8. En Excel, guárdalo como «CSV UTF-8».",
+			"file": "El archivo necesita una primera fila con la columna Term"
 		}
 	}
 }

@@ -2,6 +2,7 @@ package api
 
 import (
 	"os"
+	"sync"
 
 	"github.com/goccy/go-json"
 	"github.com/gofiber/contrib/websocket"
@@ -22,6 +23,7 @@ type Server struct {
 	NewTranscriptionCh chan bool
 	clients            []*websocket.Conn
 	summaries          *summaryJobs
+	glossary           sync.Mutex // held while the glossary is checked and changed
 }
 
 func NewServer(listenAddr string, db database.Db) *Server {
@@ -206,6 +208,9 @@ func (s *Server) RegisterRoutes() {
 
 	// Summary and action items, see summary.go.
 	s.registerSummaryRoutes()
+
+	// Names and terms that are corrected in transcriptions, see glossary.go.
+	s.registerGlossaryRoutes()
 
 	// Recording online meetings, see meetings.go.
 	s.registerMeetingRoutes()

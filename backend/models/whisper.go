@@ -15,6 +15,8 @@ type Segment struct {
 	Text    string  `json:"text"`
 	Words   []Word  `json:"words"`
 	Speaker string  `json:"speaker,omitempty"`
+	// What the glossary replaced in Text. Words keep what the speech recognition wrote.
+	Corrections []Correction `bson:"corrections,omitempty" json:"corrections,omitempty"`
 }
 
 type Word struct {

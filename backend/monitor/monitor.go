@@ -10,6 +10,7 @@ import (
 	"github.com/rs/zerolog/log"
 
 	"codeberg.org/pluja/whishper/api"
+	"codeberg.org/pluja/whishper/glossary"
 	"codeberg.org/pluja/whishper/models"
 	"codeberg.org/pluja/whishper/utils"
 )
@@ -116,6 +117,7 @@ func transcribe(s *api.Server, t *models.Transcription) error {
 	}
 
 	t.Result = *res
+	correctTerms(s, t)
 	t.Translations = []models.Translation{}
 	t.Status = models.TranscriptionStatusDone
 	t.Progress = 1.0
@@ -128,6 +130,18 @@ func transcribe(s *api.Server, t *models.Transcription) error {
 	}
 	s.BroadcastTranscription(t)
 	return nil
+}
+
+// correctTerms replaces known misspellings with the terms of the glossary. Without a
+// readable glossary the transcription is kept as it is.
+func correctTerms(s *api.Server, t *models.Transcription) {
+	terms, err := s.Db.GetGlossary()
+	if err != nil {
+		log.Error().Err(err).Msg("Error reading the glossary, terms are not corrected")
+		return
+	}
+	count := glossary.NewCorrector(terms).Apply(&t.Result)
+	log.Info().Msgf("Corrected %d terms in transcription %v", count, t.ID.Hex())
 }
 
 func prepareMultipartFormData(t *models.Transcription) (*bytes.Buffer, *multipart.Writer, error) {

@@ -377,13 +377,49 @@
 			"jump": "Aller à ce passage",
 			"hide": "Masquer le résumé",
 			"show": "Afficher le résumé"
-		}
+		},
+		"corrections": "{count, plural, one {# terme corrigé} other {# termes corrigés}}",
+		"correctionsHint": "Corrigés avec le glossaire, soulignés dans le texte",
+		"corrected": "Transcrit « {from} »"
 	},
 	"layout": {
 		"serviceErrors": {
 			"languagesFetch": "Impossible de récupérer les langues disponibles.",
 			"serviceReporting": "Le service de transcription signale une erreur. Les nouvelles transcriptions sont indisponibles.",
 			"serviceUnreachable": "Impossible de joindre le service de transcription. Impossible de créer de nouvelles transcriptions."
+		}
+	},
+	"glossary": {
+		"title": "Glossaire",
+		"intro": "Noms et termes avec leur orthographe correcte. Chaque nouvelle transcription est corrigée avec eux, et la vue de lecture signale ce qui a été modifié.",
+		"add": "Ajouter un terme",
+		"import": "Importer un CSV",
+		"export": "Exporter en CSV",
+		"search": "Rechercher dans le glossaire",
+		"term": "Orthographe correcte",
+		"context": "Note",
+		"contextPlaceholder": "Entreprise, personne, produit…",
+		"soundsLike": "Erreurs connues",
+		"soundsLikePlaceholder": "Telles que la transcription les a écrites, séparées par des virgules",
+		"soundsLikeHint": "Chacune est toujours remplacée, en majuscules comme en minuscules. N’indiquez pas de mots qui ont leur propre sens.",
+		"noSoundsLike": "Aucune erreur connue : seules les majuscules et minuscules sont corrigées",
+		"save": "Enregistrer",
+		"edit": "Modifier {term}",
+		"delete": "Supprimer {term}",
+		"noMatches": "Aucun terme correspondant",
+		"empty": "Le glossaire est vide. Ajoutez le premier terme ou importez un fichier CSV avec les colonnes Term, Sounds like et Context. Séparez plusieurs erreurs par |.",
+		"imported": "{count, plural, one {# terme importé} other {# termes importés}}",
+		"loadFailed": "Impossible de charger le glossaire",
+		"saveFailed": "Impossible d’enregistrer le terme",
+		"deleteFailed": "Impossible de supprimer le terme",
+		"importFailed": "Impossible d’importer le fichier",
+		"problems": {
+			"empty": "Il manque un terme",
+			"length": "« {value} » est trop court ou trop long",
+			"pipe": "« {value} » ne doit pas contenir le caractère |",
+			"taken": "« {value} » appartient déjà au terme « {term} »",
+			"encoding": "Le fichier n’est pas en UTF-8. Dans Excel, enregistrez-le au format « CSV UTF-8 ».",
+			"file": "La première ligne du fichier doit contenir la colonne Term"
 		}
 	}
 }
