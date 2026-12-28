@@ -43,6 +43,7 @@ Everything from the original Whishper, plus a set of improvements added in this 
   - Segment insertion.
   - Subtitle language selection.
 - [x] 🏠 **100% Local**: transcription, translation and subtitle edition happen 100% on your machine (can even work offline!).
+- [x] 🦜 **NVIDIA Parakeet**: choose a Parakeet model instead of Whisper, per transcription: `parakeet-tdt-0.6b-v3` (25 European languages), `parakeet-primeline` (German) or `parakeet-tdt-0.6b-v2` (English). They are downloaded on first use (about 2.5 GB each for the GPU) and take no prompt or hotwords.
 - [x] 🚀 **Fast**: uses FasterWhisper as the Whisper backend: get much faster transcription times on CPU!
 - [x] 👍 **Quick and easy setup**: use the quick start script, or run through a few steps!
 - [x] 🔥 **GPU support**: use your NVIDIA GPU to get even faster transcription times!
@@ -83,7 +84,7 @@ The web UI will then be available at `http://localhost:3000`.
 
 Whishper is a collection of pieces that work together. The main pieces are:
 
-- **Transcription-API**: the API that runs Faster-Whisper. Found in the `transcription-api` folder.
+- **Transcription-API**: the API that runs Faster-Whisper and NVIDIA Parakeet. Found in the `transcription-api` folder.
 - **Whishper-Backend**: the backend that coordinates frontend calls, database, and tasks. Found in the `backend` folder.
 - **Whishper-Frontend**: the frontend (web UI) of the application. Found in the `frontend` folder.
 - **Translation (3rd party)**: the LibreTranslate container used for translating subtitles.

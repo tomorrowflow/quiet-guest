@@ -1,4 +1,4 @@
-from backends.fasterwhisper import FasterWhisperBackend
+from backends.factory import create_backend
 from backends.model_lease import lease
 from backends.backend import Transcription
 from faster_whisper import decode_audio
@@ -199,7 +199,7 @@ def transcribe_audio_stream(
 
     # If the model weights are not cached yet, let the consumer know that we
     # are about to download them (this can take a while for large models).
-    if not FasterWhisperBackend(model_size=model_size, device=device).is_model_cached():
+    if not create_backend(model_size, device).is_model_cached():
         yield json.dumps({"type": "model_download", "model": model_size}) + "\n"
 
     with lease(model_size, device) as model:

@@ -3,6 +3,7 @@
 	import toast from 'svelte-french-toast';
 	import { _ } from 'svelte-i18n';
 	import { env } from '$env/dynamic/public';
+	import { DEFAULT_MODEL, MODEL_GROUPS, languagesFor, modelLabel } from '$lib/models';
 	import { CLIENT_API_HOST } from '$lib/utils';
 	import Button from './ui/Button.svelte';
 	import Input from './ui/Input.svelte';
@@ -22,6 +23,9 @@
 	let joinAt = '';
 	let botName = 'Whishper (recording)';
 	let language = 'auto';
+	let modelSize = DEFAULT_MODEL;
+	$: languages = LANGUAGES.filter((l) => languagesFor(modelSize).includes(l));
+	$: if (!languages.includes(language)) language = 'auto';
 	let sending = false;
 	let busy = {}; // meetings being stopped, by id
 	let timer;
@@ -62,7 +66,7 @@
 					botName,
 					joinAt: joinAt ? new Date(joinAt).toISOString() : null,
 					language,
-					modelSize: 'large-v3',
+					modelSize,
 					device: env.PUBLIC_WHISHPER_PROFILE == 'gpu' ? 'cuda' : 'cpu'
 				})
 			});
@@ -156,9 +160,19 @@
 			<div class="space-y-1.5">
 				<label for="meeting-language">{$_('meetings.language')}</label>
 				<Select id="meeting-language" bind:value={language}>
-					{#each LANGUAGES as l}<option value={l}>{l}</option>{/each}
+					{#each languages as l}<option value={l}>{l}</option>{/each}
 				</Select>
 			</div>
+		</div>
+		<div class="space-y-1.5">
+			<label for="meeting-model">{$_('modals.transcription.whisperModel')}</label>
+			<Select id="meeting-model" bind:value={modelSize}>
+				{#each MODEL_GROUPS as group}
+					<optgroup label={group.name}>
+						{#each group.models as m}<option value={m}>{modelLabel(m)}</option>{/each}
+					</optgroup>
+				{/each}
+			</Select>
 		</div>
 		<div class="space-y-1.5">
 			<label for="meeting-bot">{$_('meetings.botName')}</label>

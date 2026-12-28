@@ -12,7 +12,7 @@ import uvicorn
 import os
 from enum import Enum
 from typing import Annotated
-from backends.fasterwhisper import FasterWhisperBackend
+from backends.factory import create_backend
 
 app = FastAPI()
     
@@ -175,6 +175,6 @@ if __name__ == "__main__":
     model_list = os.environ.get("WHISPER_MODELS", "tiny,base,small")
     model_list = model_list.split(",")
     for model in model_list:
-        m = FasterWhisperBackend(model_size=model)
+        m = create_backend(model)
         m.get_model()
     uvicorn.run(app, host="0.0.0.0", port=8000)

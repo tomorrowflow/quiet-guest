@@ -60,8 +60,8 @@ def assign_speakers(
     try:
         import torch
         from pyannote.audio import Pipeline
-    except ImportError:
-        print("pyannote.audio not installed — skipping diarization")
+    except ImportError as exc:
+        print(f"pyannote.audio not available, skipping diarization: {exc}", flush=True)
         return segments
 
     if not hf_token:
@@ -99,7 +99,7 @@ def assign_speakers(
         segments = labelled
 
     except Exception as exc:
-        print(f"Diarization failed: {exc}")
+        print(f"Diarization failed: {exc}", flush=True)
 
     return segments
 

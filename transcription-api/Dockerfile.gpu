@@ -48,6 +48,10 @@ RUN python3 -m pip install --upgrade pip \
         && pip3 install "huggingface_hub<1.0"; \
     fi
 
+# Parakeet runs on ONNX Runtime. faster-whisper pulls in the CPU build, which shares its
+# folder with the GPU build, so it has to go first. 1.23.2 is the last one for Python 3.10.
+RUN pip3 uninstall -y onnxruntime && pip3 install --no-deps "onnxruntime-gpu==1.23.2"
+
 WORKDIR /app
 
 COPY . .

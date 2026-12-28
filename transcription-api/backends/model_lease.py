@@ -1,4 +1,4 @@
-"""Keep one Whisper model resident between transcriptions and unload it when idle.
+"""Keep one speech model resident between transcriptions and unload it when idle.
 
 One slot holds one model, rather than a dict of every model ever asked for,
 because the Go backend runs transcriptions in one sequential loop. A second
@@ -12,13 +12,14 @@ import os
 import threading
 import time
 
-from .fasterwhisper import FasterWhisperBackend
+from .backend import Backend
+from .factory import create_backend
 
 DEFAULT_IDLE_TIMEOUT = 300.0
 
 _lock = threading.Lock()
 _key: tuple[str, str] | None = None
-_backend: FasterWhisperBackend | None = None
+_backend: Backend | None = None
 _leases: int = 0
 _idle_since: float | None = None
 _reaper: threading.Thread | None = None
@@ -35,7 +36,7 @@ def _idle_timeout() -> float:
         return DEFAULT_IDLE_TIMEOUT
 
 
-def _release(backend: FasterWhisperBackend) -> None:
+def _release(backend: Backend) -> None:
     backend.model = None
     gc.collect()
     if backend.device == "cuda":
@@ -48,9 +49,9 @@ def _release(backend: FasterWhisperBackend) -> None:
             pass
 
 
-def _load(model_size: str, device: str) -> FasterWhisperBackend:
+def _load(model_size: str, device: str) -> Backend:
     print(f"Loading model {model_size} on {device}...", flush=True)
-    backend = FasterWhisperBackend(model_size=model_size, device=device)
+    backend = create_backend(model_size, device)
     backend.get_model()
     backend.load()
     return backend
@@ -89,7 +90,7 @@ def _ensure_reaper() -> None:
 
 
 @contextmanager
-def lease(model_size: str, device: str) -> Iterator[FasterWhisperBackend]:
+def lease(model_size: str, device: str) -> Iterator[Backend]:
     """Yield a loaded backend, reusing the resident model when it is the right one."""
     global _key, _backend, _leases, _idle_since
 

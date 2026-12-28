@@ -7,3 +7,7 @@ python-multipart
 ffmpeg-python
 soundfile
 requests==2.31.0
+# Parakeet models. 0.9.1 is the last version for Python 3.10. onnxruntime comes with
+# faster-whisper; Dockerfile.gpu replaces it with the GPU build.
+onnx-asr==0.9.1
+py3langid==0.3.0

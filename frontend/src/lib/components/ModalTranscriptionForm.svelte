@@ -1,6 +1,7 @@
 <script>
 	import { validateURL, CLIENT_API_HOST } from '$lib/utils.js';
 	import { env } from '$env/dynamic/public';
+	import { DEFAULT_MODEL, MODEL_GROUPS, isParakeet, languagesFor, modelLabel } from '$lib/models';
 	import { uploadProgress } from '$lib/stores';
 	import { _ } from 'svelte-i18n';
 	import toast from 'svelte-french-toast';
@@ -16,7 +17,7 @@
 
 	let errorMessage = '';
 	let disableSubmit = true;
-	let modelSize = 'large-v3';
+	let modelSize = DEFAULT_MODEL;
 	let language = 'auto';
 	let sourceUrl = '';
 	let fileInput;
@@ -25,18 +26,8 @@
 	let submitting = false;
 	let device = env.PUBLIC_WHISHPER_PROFILE == 'gpu' ? 'cuda' : 'cpu';
 
-	let languages = [
-		'auto', 'ar', 'be', 'bg', 'bn', 'ca', 'cs', 'cy', 'da', 'de', 'el', 'en', 'es', 'fr', 'it',
-		'ja', 'nl', 'pl', 'pt', 'ru', 'sk', 'sl', 'sv', 'tk', 'tr', 'zh'
-	];
-	let models = [
-		'tiny', 'tiny.en', 'base', 'base.en', 'small', 'small.en', 'medium', 'medium.en', 'large-v2', 'large-v3', 'large-v3-turbo'
-	];
-	languages.sort((a, b) => {
-		if (a == 'auto') return -1;
-		if (b == 'auto') return 1;
-		return a.localeCompare(b);
-	});
+	$: languages = languagesFor(modelSize);
+	$: if (!languages.includes(language)) language = 'auto';
 
 	// New parameters
 	let beamSize = 5;
@@ -98,11 +89,11 @@
 		if (sourceUrl == '') {
 			formData.append('file', selectedFile);
 		}
-		formData.append('beam_size', beamSize);
-		if (initialPrompt && initialPrompt.trim() !== '') {
+		if (!isParakeet(modelSize)) formData.append('beam_size', beamSize);
+		if (!isParakeet(modelSize) && initialPrompt && initialPrompt.trim() !== '') {
 			formData.append('initial_prompt', initialPrompt);
 		}
-		if (hotwords && hotwords.trim() !== '') {
+		if (!isParakeet(modelSize) && hotwords && hotwords.trim() !== '') {
 			formData.append('hotwords', hotwords);
 		}
 		if (enableVad) {
@@ -252,7 +243,11 @@
 			<div class="space-y-1.5">
 				<label for="modelSize" class="text-muted-foreground text-[0.75rem]">{$_('modals.transcription.whisperModel')}</label>
 				<Select id="modelSize" bind:value={modelSize}>
-					{#each models as m}<option value={m}>{m}</option>{/each}
+					{#each MODEL_GROUPS as group}
+						<optgroup label={group.name}>
+							{#each group.models as m}<option value={m}>{modelLabel(m)}</option>{/each}
+						</optgroup>
+					{/each}
 				</Select>
 			</div>
 			<div class="space-y-1.5">
@@ -275,21 +270,25 @@
 			</div>
 		</div>
 
-		<!-- Advanced -->
-		<div class="grid grid-cols-1 gap-3">
-			<div class="space-y-1.5">
-				<label for="beamSize" class="text-muted-foreground text-[0.75rem]">{$_('modals.transcription.beamSize')}</label>
-				<Input id="beamSize" type="number" min="1" max="20" bind:value={beamSize} />
+		{#if isParakeet(modelSize)}
+			<p class="text-[0.72rem] text-muted-foreground">{$_('modals.transcription.parakeetHint')}</p>
+		{:else}
+			<!-- Advanced -->
+			<div class="grid grid-cols-1 gap-3">
+				<div class="space-y-1.5">
+					<label for="beamSize" class="text-muted-foreground text-[0.75rem]">{$_('modals.transcription.beamSize')}</label>
+					<Input id="beamSize" type="number" min="1" max="20" bind:value={beamSize} />
+				</div>
+				<div class="space-y-1.5">
+					<label for="initialPrompt" class="text-muted-foreground text-[0.75rem]">{$_('modals.transcription.initialPrompt')}</label>
+					<Textarea id="initialPrompt" rows="3" bind:value={initialPrompt} placeholder={$_('modals.transcription.initialPromptPlaceholder')} />
+				</div>
+				<div class="space-y-1.5">
+					<label for="hotwords" class="text-muted-foreground text-[0.75rem]">{$_('modals.transcription.hotwords')}</label>
+					<Input id="hotwords" bind:value={hotwords} placeholder={$_('modals.transcription.hotwordsPlaceholder')} />
+				</div>
 			</div>
-			<div class="space-y-1.5">
-				<label for="initialPrompt" class="text-muted-foreground text-[0.75rem]">{$_('modals.transcription.initialPrompt')}</label>
-				<Textarea id="initialPrompt" rows="3" bind:value={initialPrompt} placeholder={$_('modals.transcription.initialPromptPlaceholder')} />
-			</div>
-			<div class="space-y-1.5">
-				<label for="hotwords" class="text-muted-foreground text-[0.75rem]">{$_('modals.transcription.hotwords')}</label>
-				<Input id="hotwords" bind:value={hotwords} placeholder={$_('modals.transcription.hotwordsPlaceholder')} />
-			</div>
-		</div>
+		{/if}
 
 		<!-- VAD -->
 		<div class="rounded-xl border border-border bg-muted/40 p-4 space-y-3">
