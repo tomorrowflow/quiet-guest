@@ -28,6 +28,10 @@ const (
 	reservedTokens    = outputTokens + 1500 // output plus instructions
 	bytesPerToken     = 3                   // cautious: German measures about 4
 	requestTimeout    = 15 * time.Minute
+	// Tasks are searched in sections of this size. Over a long meeting at once, the
+	// model starts to repeat one passage and never gets to the rest.
+	defaultTaskSection = 24000
+	minTaskSection     = 4000
 )
 
 // Enabled reports whether a language model is configured.
@@ -39,15 +43,17 @@ type object = map[string]any
 
 // The schemas are written out because the model answers in the order the fields are
 // listed here (a Go map would sort them): the quote comes before what is made of it.
+// The lists are limited because a model can go on adding ever weaker points until its
+// answer is cut off, which makes all of it unusable.
 const (
 	summarySchema = `{"type":"object","properties":{
 "overview":{"type":"string"},
-"topics":{"type":"array","items":{"type":"object","properties":{"title":{"type":"string"},"text":{"type":"string"},"quote":{"type":"string"},"paragraph":{"type":"integer"}},"required":["title","text","quote","paragraph"]}},
-"decisions":{"type":"array","items":{"type":"object","properties":{"quote":{"type":"string"},"paragraph":{"type":"integer"},"text":{"type":"string"}},"required":["quote","paragraph","text"]}},
-"openQuestions":{"type":"array","items":{"type":"object","properties":{"quote":{"type":"string"},"paragraph":{"type":"integer"},"text":{"type":"string"}},"required":["quote","paragraph","text"]}}
+"topics":{"type":"array","maxItems":20,"items":{"type":"object","properties":{"title":{"type":"string"},"text":{"type":"string"},"quote":{"type":"string"},"paragraph":{"type":"integer"}},"required":["title","text","quote","paragraph"]}},
+"decisions":{"type":"array","maxItems":15,"items":{"type":"object","properties":{"quote":{"type":"string"},"paragraph":{"type":"integer"},"text":{"type":"string"}},"required":["quote","paragraph","text"]}},
+"openQuestions":{"type":"array","maxItems":15,"items":{"type":"object","properties":{"quote":{"type":"string"},"paragraph":{"type":"integer"},"text":{"type":"string"}},"required":["quote","paragraph","text"]}}
 },"required":["overview","topics","decisions","openQuestions"]}`
 	actionsSchema = `{"type":"object","properties":{
-"actionItems":{"type":"array","items":{"type":"object","properties":{"quote":{"type":"string"},"paragraph":{"type":"integer"},"kind":{"type":"string","enum":["promise","request","proposal","topic"]},"task":{"type":"string"},"owner":{"type":"string"},"due":{"type":"string"}},"required":["quote","paragraph","kind","task","owner","due"]}}
+"actionItems":{"type":"array","maxItems":30,"items":{"type":"object","properties":{"quote":{"type":"string"},"paragraph":{"type":"integer"},"kind":{"type":"string","enum":["promise","request","proposal","topic"]},"task":{"type":"string"},"owner":{"type":"string"},"due":{"type":"string"}},"required":["quote","paragraph","kind","task","owner","due"]}}
 },"required":["actionItems"]}`
 	overviewSchema = `{"type":"object","properties":{"overview":{"type":"string"}},"required":["overview"]}`
 )
@@ -125,14 +131,23 @@ func Summarize(t *models.Transcription) (*models.Summary, error) {
 		if err := chat(part, fmt.Sprintf(summaryPrompt, language), summarySchema, maxContext, &e); err != nil {
 			return nil, err
 		}
-		var a extracted
-		if err := chat(part, fmt.Sprintf(actionsPrompt, language), actionsSchema, maxContext, &a); err != nil {
-			return nil, err
-		}
 		all.Overview = e.Overview
 		all.Topics = append(all.Topics, e.Topics...)
 		all.Decisions = append(all.Decisions, e.Decisions...)
 		all.OpenQuestions = append(all.OpenQuestions, e.OpenQuestions...)
+	}
+	taskSection := defaultTaskSection
+	if n, err := strconv.Atoi(os.Getenv("SUMMARY_TASK_SECTION")); err == nil {
+		taskSection = n
+		if taskSection < minTaskSection {
+			taskSection = minTaskSection
+		}
+	}
+	for _, section := range split(paragraphs, taskSection) {
+		var a extracted
+		if err := chat(section, fmt.Sprintf(actionsPrompt, language), actionsSchema, maxContext, &a); err != nil {
+			return nil, err
+		}
 		all.ActionItems = append(all.ActionItems, a.ActionItems...)
 	}
 	if len(parts) > 1 {
@@ -169,8 +184,14 @@ func Summarize(t *models.Transcription) (*models.Summary, error) {
 		Model:         os.Getenv("SUMMARY_MODEL"),
 		SourceHash:    t.SummarySourceHash(),
 	}
+	seen := map[string]bool{}
 	for _, p := range all.ActionItems {
-		if strings.TrimSpace(p.Task) == "" || p.Kind == "proposal" || p.Kind == "topic" {
+		key := strings.Join(normalize(p.Task), " ")
+		if seen[key] {
+			continue
+		}
+		seen[key] = true
+		if key == "" || p.Kind == "proposal" || p.Kind == "topic" {
 			continue
 		}
 		start, found := loc.find(p.Quote, p.Paragraph)

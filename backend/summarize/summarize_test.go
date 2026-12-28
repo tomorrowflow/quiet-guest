@@ -118,10 +118,26 @@ func TestLongTranscriptIsSplit(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	parts := (len(*seen) - 1) / 2 // two per part, the last one writes the overview
-	joined := strings.Join((*seen)[:2*parts], "")
-	if parts < 2 || len(s.Topics) != parts || !strings.Contains(joined, "Satz 0 ") || !strings.Contains(joined, "Satz 999 ") {
-		t.Errorf("%d parts, %d topics", parts, len(s.Topics))
+	// Both the summary and the tasks must cover the whole text, in one or more requests.
+	var summaries, tasks []string
+	for _, message := range *seen {
+		if strings.Contains(message, "List the action items") {
+			tasks = append(tasks, message)
+		} else if strings.Contains(message, "Summarize the transcript") {
+			summaries = append(summaries, message)
+		}
+	}
+	for name, requests := range map[string][]string{"summary": summaries, "tasks": tasks} {
+		joined := strings.Join(requests, "")
+		if len(requests) < 2 || !strings.Contains(joined, "Satz 0 ") || !strings.Contains(joined, "Satz 999 ") {
+			t.Errorf("%s: %d requests", name, len(requests))
+		}
+	}
+	if len(s.Topics) != len(summaries) || len(*seen) != len(summaries)+len(tasks)+1 { // plus the overview
+		t.Errorf("%d topics, %d requests", len(s.Topics), len(*seen))
+	}
+	if len(s.ActionItems) != 2 {
+		t.Errorf("the same task from every section must be listed once, got %d", len(s.ActionItems))
 	}
 }
 
