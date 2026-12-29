@@ -28,6 +28,11 @@
 
 	onMount(() => {
 		loadTranscriptions(); // summaries and names may have changed
+		// The menu bar app links to the dialogs.
+		const wanted = new URLSearchParams(location.search).get('new');
+		if (wanted) history.replaceState(history.state, '', '/');
+		if (wanted === 'meeting') record();
+		if (wanted === 'file') dialog.set({ name: 'transcribe' });
 		refresh();
 		timer = setInterval(refresh, POLL_INTERVAL);
 	});

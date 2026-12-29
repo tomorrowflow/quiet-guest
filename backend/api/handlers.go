@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"math"
 	"os"
+	"path/filepath"
 	"regexp"
 	"strings"
 	"time"
@@ -11,6 +12,8 @@ import (
 	"github.com/goccy/go-json"
 	"github.com/gofiber/fiber/v2"
 	"github.com/rs/zerolog/log"
+	"go.mongodb.org/mongo-driver/bson/primitive"
+	"go.mongodb.org/mongo-driver/mongo"
 
 	"codeberg.org/pluja/whishper/models"
 	"codeberg.org/pluja/whishper/utils"
@@ -135,6 +138,26 @@ func (s *Server) handlePostTranscription(c *fiber.Ctx) error {
 	log.Debug().Msg("POST /api/transcriptions")
 	var transcription models.Transcription
 
+	// Apps that record choose the ID, so that they can safely send a recording again
+	// when they did not get an answer. They also know when it was recorded.
+	if id := c.FormValue("id"); id != "" {
+		oid, err := primitive.ObjectIDFromHex(id)
+		if err != nil {
+			return fiber.NewError(fiber.StatusBadRequest, "The id is not valid")
+		}
+		if known := s.Db.GetTranscription(id); known != nil {
+			return c.JSON(known)
+		}
+		transcription.ID = oid
+	}
+	if value := c.FormValue("recordedAt"); value != "" {
+		recordedAt, err := time.Parse(time.RFC3339, value)
+		if err != nil {
+			return fiber.NewError(fiber.StatusBadRequest, "recordedAt is not valid")
+		}
+		transcription.RecordedAt = &recordedAt
+	}
+
 	// we get the filename from the from
 	var filename string
 	if c.FormValue("sourceUrl") == "" {
@@ -144,8 +167,13 @@ func (s *Server) handlePostTranscription(c *fiber.Ctx) error {
 			log.Error().Err(err).Msg("Error getting file field from the form")
 			return fiber.NewError(fiber.StatusBadRequest, "Bad request")
 		}
-		timeid := time.Now().Format("2006_01_02-150405000")
-		filename = timeid + models.FileNameSeparator + file.Filename
+		// With milliseconds: files of the same name can arrive within one second.
+		timeid := strings.Replace(time.Now().Format("2006_01_02-150405.000"), ".", "", 1)
+		name := file.Filename
+		if title := cleanTitle(c.FormValue("title")); title != "" {
+			name = title + filepath.Ext(file.Filename)
+		}
+		filename = timeid + models.FileNameSeparator + name
 		// if it's empty and there is no sourceurl we set a timestamp-based filename
 		if filename == timeid+models.FileNameSeparator {
 			filename = timeid + models.FileNameSeparator + time.Now().Format("2006_01_02-150405")
@@ -243,6 +271,17 @@ func (s *Server) handlePostTranscription(c *fiber.Ctx) error {
 	// Save transcription to database
 	res, err := s.Db.NewTranscription(&transcription)
 	if err != nil {
+		var known *models.Transcription
+		if mongo.IsDuplicateKeyError(err) {
+			// The same recording arrived twice at the same time.
+			known = s.Db.GetTranscription(transcription.ID.Hex())
+		}
+		if filename != "" && (known == nil || known.FileName != filename) {
+			os.Remove(filepath.Join(os.Getenv("UPLOAD_DIR"), filename))
+		}
+		if known != nil {
+			return c.JSON(known)
+		}
 		log.Error().Err(err).Msg("Error saving transcription to database")
 		return fiber.NewError(fiber.StatusInternalServerError, "Internal server error")
 	}

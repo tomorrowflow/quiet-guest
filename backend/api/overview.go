@@ -48,7 +48,9 @@ func (s *Server) handleListTasks(c *fiber.Ctx) error {
 // recordings take.
 func (s *Server) handleGetSystem(c *fiber.Ctx) error {
 	return c.JSON(fiber.Map{
-		"meetings": attendee.Enabled(), "summaries": summarize.Enabled(), "bytes": folderSize(os.Getenv("UPLOAD_DIR")),
+		// Apps may send a recording again, see handlePostTranscription.
+		"recordings": true,
+		"meetings":   attendee.Enabled(), "summaries": summarize.Enabled(), "bytes": folderSize(os.Getenv("UPLOAD_DIR")),
 	})
 }
 

@@ -240,6 +240,8 @@ Whishper can read your Outlook calendar and send the bot to every meeting with a
 
 Docker cannot use the graphics chip of a Mac. The [`mac-test`](mac-test/README.md) folder tests how well transcription, speaker detection and summaries run directly on Apple silicon.
 
+The [`macos`](macos/README.md) folder contains a menu bar app that shows what is being recorded and records meetings in the room.
+
 ### Start the stack
 
 Once your env files are in place, bring everything up with:
