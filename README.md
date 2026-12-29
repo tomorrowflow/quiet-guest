@@ -52,7 +52,7 @@ Everything from the original Whishper, plus a set of improvements added in this 
 ### What's new in Whishper Reloaded
 
 - [x] **Decoupled containers**: run backend, frontend and whishper-api as separate containers ([DockerHub frontend](https://hub.docker.com/r/thespartan94/whishper-frontend), [DockerHub backend](https://hub.docker.com/r/thespartan94/whishper-backend)). Useful if your powerful transcription machine is not always on and you need the service available at all times!
-- [x] **Search bar** to find specific transcriptions.
+- [x] **Search across all transcriptions**, by file name and by what was said. A result opens the reading view at that passage.
 - [x] **Better page loading** through pagination, avoiding blocking UI threads that made browsers lag.
 - [x] **Feedback banners** on connections to available services, with a more fail-tolerant approach to translations and new transcriptions.
 - [x] **Rename transcriptions** after a successful transcription.

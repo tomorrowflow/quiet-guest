@@ -44,10 +44,14 @@
 		"serviceUnavailable": "🛑 Il servizio di trascrizione non è disponibile: {error}",
 		"languagesUnavailable": "⚠️ Le funzioni linguistiche non sono disponibili: {error}",
 		"search": {
-			"placeholder": "Cerca trascrizioni...",
+			"placeholder": "Cerca nei nomi e nelle trascrizioni...",
 			"clear": "Cancella",
-			"results": "{count, plural, one {# risultato trovato.} other {# risultati trovati.}}",
-			"minChars": "Digita almeno 4 caratteri per cercare."
+			"results": "{count, plural, one {Trovato in # trascrizione.} other {Trovato in # trascrizioni.}}",
+			"minChars": "Digita almeno 2 caratteri per cercare.",
+			"searching": "Ricerca in corso...",
+			"allPlaces": "Tutti i {count} passaggi",
+			"phraseHint": "Per una frase esatta, usa le \"virgolette\".",
+			"failed": "Impossibile cercare nelle trascrizioni. Vengono mostrati solo i nomi dei file."
 		},
 		"pagination": {
 			"first": "Primo",

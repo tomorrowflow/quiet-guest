@@ -10,6 +10,7 @@ require (
 	github.com/snakesel/libretranslate v0.0.2
 	github.com/wader/goutubedl v0.0.0-20260910181659-9d4adf0022c6
 	go.mongodb.org/mongo-driver v1.17.10
+	golang.org/x/text v0.42.0
 )
 
 require (
@@ -35,5 +36,4 @@ require (
 	golang.org/x/net v0.58.0 // indirect
 	golang.org/x/sync v0.23.0 // indirect
 	golang.org/x/sys v0.48.0 // indirect
-	golang.org/x/text v0.42.0 // indirect
 )

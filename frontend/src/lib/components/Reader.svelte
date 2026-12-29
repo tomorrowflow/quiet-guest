@@ -1,10 +1,12 @@
 <script>
 	import { onDestroy, onMount, tick } from 'svelte';
 	import { browser } from '$app/environment';
+	import { page } from '$app/stores';
 	import { _ } from 'svelte-i18n';
 	import { currentTranscription, currentVideoPlayerTime } from '$lib/stores';
 	import { buildSpeakerTurns, CLIENT_API_HOST } from '$lib/utils';
 	import { placeInTurns, wholeWords } from '$lib/corrections';
+	import { containsAll, fold, searchTerms } from '$lib/search';
 	import { isWaitingForAudio, resilientMedia } from '$lib/resilientMedia';
 	import MediaStatus from './MediaStatus.svelte';
 	import ReaderTurn from './ReaderTurn.svelte';
@@ -39,7 +41,11 @@
 
 	let language = 'original';
 	let turnsToShow = TURNS_PER_PAGE;
-	let query = '';
+	// Set when coming from the search on the home page: what was searched for, and the
+	// time of the passage that was picked.
+	const homeQuery = $page.url.searchParams.get('q') ?? '';
+	const openAt = homeQuery ? Number($page.url.searchParams.get('t') ?? NaN) : NaN;
+	let query = homeQuery;
 	let matchCursor = 0;
 	let downloadOpen = false;
 	let speakersOpen = false;
@@ -64,18 +70,15 @@
 	// --- Search -------------------------------------------------------------
 	// Two characters is enough here: unlike the file-name search on the home page this
 	// runs over already-loaded text, so there is nothing to debounce.
-	$: needle = query.trim().length >= 2 ? query.trim().toLowerCase() : '';
-	$: matches = needle
-		? turns.reduce((hits, turn, i) => {
-				if (turn.text.toLowerCase().includes(needle)) hits.push(i);
-				return hits;
-		  }, [])
-		: [];
+	$: terms = searchTerms(query);
+	$: foldedTurns = turns.map((turn) => fold(turn.text));
+	$: matches = foldedTurns.flatMap((text, i) => (containsAll(text, terms) ? [i] : []));
+	$: matching = new Set(matches);
 	$: focusedTurn = matches.length ? matches[Math.min(matchCursor, matches.length - 1)] : -1;
 
-	let lastNeedle = '';
-	$: if (needle !== lastNeedle) {
-		lastNeedle = needle;
+	let lastTerms = '';
+	$: if (terms.join('\n') !== lastTerms) {
+		lastTerms = terms.join('\n');
 		matchCursor = 0;
 	}
 
@@ -92,15 +95,41 @@
 		if (!browser) return;
 		clearTimeout(revealTimer);
 		if (!hits.length) return;
-		revealTimer = setTimeout(() => scrollToTurn(hits[Math.min(matchCursor, hits.length - 1)]), 250);
+		revealTimer = setTimeout(() => scrollToMatch(hits[Math.min(matchCursor, hits.length - 1)]), 250);
 	}
 
 	function stepMatch(delta) {
 		if (!matches.length) return;
 		clearTimeout(revealTimer); // a deliberate step wins over a pending reveal
 		matchCursor = (matchCursor + delta + matches.length) % matches.length;
-		scrollToTurn(matches[matchCursor]);
+		scrollToMatch(matches[matchCursor]);
 	}
+
+	// Long paragraphs do not fit on the screen, so this goes to the word in them.
+	async function scrollToMatch(index, from = 0) {
+		if (index >= turnsToShow) turnsToShow = index + 10;
+		await tick();
+		const row = document.querySelectorAll('[data-reader-turn]')[index];
+		const hits = [...(row?.querySelectorAll('[data-hit]') ?? [])];
+		const hit = hits.find((mark) => Number(mark.dataset.at) >= from) ?? hits[0] ?? row;
+		hit?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+	}
+
+	// Opens the passage that was picked on the home page, with the player ready there.
+	onMount(() => {
+		if (Number.isNaN(openAt) || !matches.length) return;
+		clearTimeout(revealTimer);
+		const hasStart = (i) => turns[i].parts.some((p) => segments[p.index].start === openAt);
+		const index = matches.find(hasStart) ?? turnIndexAt(openAt);
+		seekTo(openAt);
+		if (!matching.has(index)) {
+			scrollToTurn(index);
+			return;
+		}
+		matchCursor = matches.indexOf(index);
+		const part = turns[index].parts.find((p) => segments[p.index].start >= openAt);
+		scrollToMatch(index, part?.start);
+	});
 
 	function onSearchKeydown(e) {
 		if (e.key !== 'Enter') return;
@@ -421,7 +450,7 @@
 			<div class="flex items-center justify-between gap-4">
 				<div class="flex min-w-0 items-center gap-3">
 					<a
-						href="/"
+						href={homeQuery ? `/?q=${encodeURIComponent(homeQuery)}` : '/'}
 						title={$_('reader.back')}
 						aria-label={$_('reader.back')}
 						class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-border bg-muted text-muted-foreground transition-all hover:scale-105 hover:bg-secondary hover:text-foreground active:scale-95"
@@ -508,7 +537,7 @@
 					on:clear={() => (query = '')}
 				/>
 
-				{#if needle}
+				{#if terms.length}
 					<div
 						class="flex shrink-0 items-center gap-1.5 rounded-lg border border-border bg-muted/50 px-2 py-1.5"
 					>
@@ -582,7 +611,7 @@
 					<ReaderTurn
 						{turn}
 						index={index + 1}
-						query={needle}
+						terms={matching.has(index) ? terms : []}
 						focused={index === focusedTurn}
 						playing={index === playingTurn}
 						onSeek={seekTo}

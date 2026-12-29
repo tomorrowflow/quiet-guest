@@ -1,5 +1,6 @@
 <script>
 	import { speakerPalette, formatClockTime } from '$lib/utils';
+	import { findHits } from '$lib/search';
 	import { onDestroy } from 'svelte';
 	import { _ } from 'svelte-i18n';
 	import { ArrowLeftRight, Pencil } from 'lucide-svelte';
@@ -9,7 +10,7 @@
 	// statistics, nothing to edit.
 	export let turn;
 	export let index; // 1-based position, matching what the paragraph picker expects
-	export let query = ''; // lowercase search needle, '' when not searching
+	export let terms = []; // what is searched for, if this turn has all of it
 	export let focused = false; // the search match currently being stepped through
 	export let playing = false; // the turn the media is currently inside
 	export let onSeek = null;
@@ -33,18 +34,12 @@
 	}
 	let seekTimer;
 	onDestroy(() => clearTimeout(seekTimer));
-	$: parts = splitText(turn.text, query, turn.corrections, anchors);
+	$: parts = splitText(turn.text, terms, turn.corrections, anchors);
 
-	// Splits the text around every occurrence of the needle, every corrected term and every
+	// Splits the text around every occurrence of the search terms, every corrected term and every
 	// word in the correction bar, so all can be marked up without handing raw transcript text to the DOM as HTML.
-	function splitText(text, needle, corrections, anchors) {
-		const hits = [];
-		if (needle) {
-			const haystack = text.toLowerCase();
-			for (let at = haystack.indexOf(needle); at !== -1; at = haystack.indexOf(needle, at + needle.length)) {
-				hits.push({ start: at, end: at + needle.length });
-			}
-		}
+	function splitText(text, terms, corrections, anchors) {
+		const hits = findHits(text, terms);
 		const cuts = new Set([0, text.length]);
 		for (const { start, end } of [...hits, ...corrections, ...anchors]) cuts.add(start).add(end);
 		const edges = [...cuts].sort((a, b) => a - b);
@@ -147,6 +142,7 @@
 			{:else if part.hit || part.from}
 				<mark
 					data-at={part.start}
+					data-hit={part.hit || undefined}
 					class="text-foreground {part.hit ? 'rounded bg-amber-400/30' : 'bg-transparent'} {part.from
 						? 'cursor-help underline decoration-primary/60 decoration-dotted underline-offset-4'
 						: 'px-0.5'}"

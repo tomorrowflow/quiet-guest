@@ -3,7 +3,8 @@
 	import { transcriptions, uploadProgress, currentPage, loadingTranscriptions } from '$lib/stores';
 	import { browser } from '$app/environment';
 	import { CLIENT_WS_HOST } from '$lib/utils';
-	import { onMount, onDestroy, tick } from 'svelte';
+	import { containsAll, fold, searchTerms, searchTranscripts } from '$lib/search';
+	import { onMount, onDestroy } from 'svelte';
 	import ModalTranscriptionForm from '$lib/components/ModalTranscriptionForm.svelte';
 	import ModalDownloadOptions from '$lib/components/ModalDownloadOptions.svelte';
 	import ModalTranslationForm from '$lib/components/ModalTranslationForm.svelte';
@@ -17,6 +18,7 @@
 	import PendingTranslation from '$lib/components/PendingTranslation.svelte';
 	import ErrorTranscription from '$lib/components/ErrorTranscription.svelte';
 	import Button from '$lib/components/ui/Button.svelte';
+	import SearchPassages from '$lib/components/SearchPassages.svelte';
 	import SearchField from '$lib/components/ui/SearchField.svelte';
 	import Banner from '$lib/components/ui/Banner.svelte';
 	import Pagination from '$lib/components/ui/Pagination.svelte';
@@ -43,41 +45,61 @@
 		.reverse()
 		.slice(($currentPage - 1) * itemsPerPage, $currentPage * itemsPerPage);
 
+	// --- Search ---------------------------------------------------------------
+	// File names are looked through here, what was said on the server.
+	const SEARCH_DELAY = 300; // ms after the last key
+
 	let searchText = '';
 	let searchTimeout;
-	let searching = false; // active state
-	let filteredTranscriptions = [];
+	let searchRequest;
+	let searchState = 'idle'; // idle | searching | done | failed
+	let found = new Map(); // transcription id -> where the search was found in its text
 
-	// --- Debounced search logic ----
+	$: terms = searchTerms(searchText);
+	$: searching = terms.length > 0;
+	$: filteredTranscriptions = searching
+		? $transcriptions
+				.filter((tr) => found.has(tr.id) || containsAll(fold(displayName(tr)), terms))
+				.reverse()
+		: [];
 
-	function onSearchInput(event) {
-		searchText = event.target.value;
-		searching = false;
+	const displayName = (tr) => tr.fileName.split('_WHSHPR_')[1] ?? tr.fileName;
 
-		if (searchTimeout) clearTimeout(searchTimeout);
+	function onSearchInput() {
+		clearTimeout(searchTimeout);
+		searchRequest?.abort();
+		found = new Map();
+		rememberSearch();
+		if (!searchTerms(searchText).length) {
+			searchState = 'idle';
+			return;
+		}
+		searchState = 'searching';
+		searchTimeout = setTimeout(searchTexts, SEARCH_DELAY);
+	}
 
-		if (searchText.length >= 4) {
-			searchTimeout = setTimeout(async () => {
-				await tick();
-				doSearch();
-			}, 1000);
-		} else {
-			filteredTranscriptions = []; // Clear if <4 chars
+	async function searchTexts() {
+		const request = new AbortController();
+		searchRequest = request;
+		try {
+			const results = await searchTranscripts(searchText, request.signal);
+			if (request.signal.aborted) return;
+			found = new Map(results.map((result) => [result.id, result]));
+			searchState = 'done';
+		} catch (error) {
+			if (request.signal.aborted) return;
+			console.error(error);
+			searchState = 'failed';
 		}
 	}
 
-	function doSearch() {
-		const text = searchText.toLowerCase();
-		filteredTranscriptions = $transcriptions
-			.filter((tr) => tr.fileName.toLowerCase().includes(text))
-			.reverse();
-		searching = true;
-	}
-
-	function clearSearch() {
-		searchText = '';
-		filteredTranscriptions = [];
-		searching = false;
+	// Keeps the search in the address, so that it is still there when coming back from a
+	// transcript.
+	function rememberSearch() {
+		const url = new URL(window.location.href);
+		if (searchText.trim()) url.searchParams.set('q', searchText);
+		else url.searchParams.delete('q');
+		history.replaceState(history.state, '', url);
 	}
 
 	const getAvailableLangs = async () => {
@@ -144,6 +166,9 @@
 	};
 
 	onMount(async () => {
+		searchText = new URLSearchParams(window.location.search).get('q') ?? '';
+		if (searchText) onSearchInput();
+
 		if ($transcriptions.length === 0) {
 			await Promise.all([getAvailableLangs(), checkTranscriptionsAvailability(), fetchData()]);
 		} else {
@@ -156,6 +181,8 @@
 
 	onDestroy(() => {
 		clearInterval(intervalId);
+		clearTimeout(searchTimeout);
+		searchRequest?.abort();
 		if (socket) {
 			socket.close(1000);
 		}
@@ -315,7 +342,7 @@
 			</div>
 		{:else}
 			<!-- Actions row -->
-			<div class="flex items-center gap-3">
+			<div class="flex flex-wrap items-center gap-3">
 				<Button on:click={() => (newTranscriptionOpen = true)} disabled={!transcriptionServiceAvailable}>
 					<Plus size={16} />
 					{$_('home.newTranscription')}
@@ -328,11 +355,11 @@
 				{/if}
 
 				<SearchField
-					class="flex-1"
+					class="flex-1 max-sm:order-last max-sm:basis-full"
 					bind:value={searchText}
 					placeholder={$_('home.search.placeholder')}
 					on:input={onSearchInput}
-					on:clear={clearSearch}
+					on:clear={onSearchInput}
 				/>
 
 				<div class="flex items-center gap-1.5 text-muted-foreground text-[0.78rem] shrink-0">
@@ -345,11 +372,23 @@
 		<Meetings bind:open={meetingOpen} bind:enabled={meetingsEnabled} />
 
 		<!-- Search hints -->
-		{#if searchText.length >= 4 && searching}
-			<p class="text-xs text-muted-foreground -mt-3">
-				{$_('home.search.results', { values: { count: filteredTranscriptions.length } })}
+		{#if searchState === 'failed'}
+			<Banner variant="warning" retryLabel={$_('common.refresh')} on:click={onSearchInput}>
+				{$_('home.search.failed')}
+			</Banner>
+		{:else if searching}
+			<p class="-mt-3 flex items-center gap-2 text-xs text-muted-foreground" role="status">
+				{#if searchState === 'searching'}
+					<Spinner size={12} />
+					{$_('home.search.searching')}
+				{:else}
+					{$_('home.search.results', { values: { count: filteredTranscriptions.length } })}
+					{#if terms.length > 1 && !searchText.includes('"')}
+						{$_('home.search.phraseHint')}
+					{/if}
+				{/if}
 			</p>
-		{:else if searchText.length > 0 && searchText.length < 4}
+		{:else if searchText.trim()}
 			<p class="text-xs text-amber-400 -mt-3">{$_('home.search.minChars')}</p>
 		{/if}
 
@@ -358,7 +397,7 @@
 			<div class="flex justify-center items-center py-20 text-muted-foreground">
 				<Spinner size={32} />
 			</div>
-		{:else if searching && searchText.length >= 4}
+		{:else if searching}
 			{#if filteredTranscriptions.length > 0}
 				<div class="space-y-2">
 					{#each filteredTranscriptions as tr (tr.id)}
@@ -369,9 +408,12 @@
 						{#if tr.status == 0}<PendingTranscription {tr} />{/if}
 						{#if tr.status == 3}<PendingTranslation {tr} />{/if}
 						{#if tr.status < 0}<ErrorTranscription {tr} />{/if}
+						{#if found.has(tr.id)}
+							<SearchPassages result={found.get(tr.id)} query={searchText.trim()} {terms} />
+						{/if}
 					{/each}
 				</div>
-			{:else}
+			{:else if searchState === 'done'}
 				<div class="text-center py-16 text-muted-foreground">
 					<Search size={32} class="mx-auto mb-3 opacity-30" />
 					<p class="text-[0.9rem]">{$_('home.empty.noResults')}</p>
