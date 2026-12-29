@@ -337,6 +337,21 @@
 			"failed": "Falhou"
 		}
 	},
+	"settings": {
+		"title": "Definições",
+		"link": "Calendário do Outlook e aviso",
+		"announcement": "Anunciar a gravação",
+		"announcementIntro": "Quando a gravação começa, o bot di-lo uma vez e escreve-o no chat. Aplica-se a todas as reuniões que o bot grava.",
+		"announcementOff": "Sem aviso",
+		"announcementHint": "A reunião pode não permitir que os convidados falem ou escrevam. Quem entra mais tarde não o ouve, por isso mencione a gravação também no convite.",
+		"listen": "Ouvir o aviso",
+		"notAnnounced": "Não foi possível anunciar a gravação. Informe os participantes.",
+		"noAttendee": "Gravar reuniões requer o Attendee, que não está configurado.",
+		"languages": {
+			"de": "Alemão",
+			"en": "Inglês"
+		}
+	},
 	"calendar": {
 		"title": "Gravar reuniões do Outlook",
 		"intro": "Atribua uma categoria a uma reunião no Outlook e o bot entra sozinho. O Whishper apenas lê o seu calendário.",
@@ -358,6 +373,7 @@
 		"skipped": "ignorada, não será gravada",
 		"unskip": "Gravar mesmo assim",
 		"unskipped": "A reunião será gravada",
+		"notConfigured": "A ligação ao Outlook não está configurada. O README explica como fazer.",
 		"skip": "Ignorar esta"
 	},
 	"reader": {

@@ -49,6 +49,14 @@ func TestCalendar(t *testing.T) {
 		t.Errorf("got %+v, %v", got, err)
 	}
 
+	if got, err := db.GetMeetingSettings(); got.Announcement != "" || err != nil {
+		t.Errorf("got %+v, %v", got, err)
+	}
+	ok(db.SaveMeetingSettings(models.MeetingSettings{Announcement: "de"}))
+	if got, err := db.GetMeetingSettings(); got.Announcement != "de" || err != nil {
+		t.Errorf("got %+v, %v", got, err)
+	}
+
 	start := time.Date(2027, 1, 4, 9, 0, 0, 0, time.UTC)
 	meeting := &models.Meeting{ID: primitive.NewObjectID(), BotID: "bot", Title: "Old", Phase: models.MeetingScheduled}
 	ok(db.NewMeeting(meeting))
@@ -71,12 +79,12 @@ func TestCalendar(t *testing.T) {
 	// The plan and the phase are saved by different loops, neither may undo the other.
 	plan, phase := *meeting, *meeting
 	plan.Title, plan.JoinAt, plan.Calendar = "New", &start, models.CalendarKept
-	phase.Phase = models.MeetingJoining
+	phase.Phase, phase.Announced, phase.Notice = models.MeetingJoining, true, models.NoticeNotAnnounced
 	ok(db.UpdateMeetingPlan(&plan))
 	ok(db.UpdateMeetingPhase(&phase))
 	got, err := db.GetMeeting(meeting.ID.Hex())
 	ok(err)
-	if got.Title != "New" || !got.JoinAt.Equal(start) || got.Calendar != models.CalendarKept || got.Phase != models.MeetingJoining || got.BotID != "bot" {
+	if got.Title != "New" || !got.JoinAt.Equal(start) || got.Calendar != models.CalendarKept || got.Phase != models.MeetingJoining || got.BotID != "bot" || !got.Announced || got.Notice == "" {
 		t.Errorf("got %+v", got)
 	}
 	ok(db.DeleteMeeting(meeting.ID))

@@ -20,15 +20,19 @@ import (
 
 type calendarDb struct {
 	database.Db
+	general  models.MeetingSettings
 	login    string
 	settings models.CalendarSettings
 	bookings map[string]models.CalendarBooking
 	meetings map[primitive.ObjectID]models.Meeting
 }
 
-func (d *calendarDb) GetCalendarLogin() (string, error)    { return d.login, nil }
-func (d *calendarDb) SaveCalendarLogin(token string) error { d.login = token; return nil }
-func (d *calendarDb) DeleteCalendarLogin() error           { d.login = ""; return nil }
+func (d *calendarDb) GetMeetingSettings() (models.MeetingSettings, error) { return d.general, nil }
+func (d *calendarDb) SaveMeetingSettings(s models.MeetingSettings) error  { d.general = s; return nil }
+func (d *calendarDb) UpdateMeetingPhase(m *models.Meeting) error          { d.meetings[m.ID] = *m; return nil }
+func (d *calendarDb) GetCalendarLogin() (string, error)                   { return d.login, nil }
+func (d *calendarDb) SaveCalendarLogin(token string) error                { d.login = token; return nil }
+func (d *calendarDb) DeleteCalendarLogin() error                          { d.login = ""; return nil }
 func (d *calendarDb) ReplaceCalendarLogin(old, token string) error {
 	if d.login == old {
 		d.login = token

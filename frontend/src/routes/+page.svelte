@@ -24,7 +24,7 @@
 	import Pagination from '$lib/components/ui/Pagination.svelte';
 	import Spinner from '$lib/components/ui/Spinner.svelte';
 	import ThemeToggle from '$lib/components/ui/ThemeToggle.svelte';
-	import { BookA, Plus, Layers, Search, Video } from 'lucide-svelte';
+	import { BookA, Settings, Plus, Layers, Search, Video } from 'lucide-svelte';
 	import { _ } from 'svelte-i18n';
 	import { env } from '$env/dynamic/public';
 
@@ -308,6 +308,15 @@
 				>
 					<BookA size={14} />
 					<span class="hidden sm:inline">{$_('glossary.title')}</span>
+				</a>
+				<a
+					href="/settings"
+					title={$_('settings.title')}
+					aria-label={$_('settings.title')}
+					class="flex h-8 items-center gap-1.5 rounded-lg border border-border bg-muted px-2.5 text-[0.78rem] text-muted-foreground transition-all hover:bg-secondary hover:text-foreground"
+				>
+					<Settings size={14} />
+					<span class="hidden sm:inline">{$_('settings.title')}</span>
 				</a>
 				<ThemeToggle />
 				<span

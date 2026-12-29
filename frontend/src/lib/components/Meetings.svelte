@@ -3,47 +3,35 @@
 	import toast from 'svelte-french-toast';
 	import { _ } from 'svelte-i18n';
 	import { env } from '$env/dynamic/public';
-	import { DEFAULT_MODEL, MODEL_GROUPS, languagesFor, modelLabel } from '$lib/models';
+	import { DEFAULT_MODEL, MEETING_LANGUAGES, MODEL_GROUPS, languagesFor, modelLabel } from '$lib/models';
 	import { CLIENT_API_HOST } from '$lib/utils';
-	import CalendarDialog from './CalendarDialog.svelte';
 	import Button from './ui/Button.svelte';
 	import Input from './ui/Input.svelte';
 	import Modal from './ui/Modal.svelte';
 	import Select from './ui/Select.svelte';
-	import { CalendarCheck, TriangleAlert, Video, VideoOff, X } from 'lucide-svelte';
+	import { Settings, TriangleAlert, Video, VideoOff, X } from 'lucide-svelte';
 
 	export let open = false; // the dialog for sending a bot
 	export let enabled = false; // whether the backend can record meetings
 
 	const POLL_INTERVAL = 5000;
-	const LANGUAGES = ['auto', 'de', 'en', 'es', 'fr', 'it', 'nl', 'pl', 'pt'];
 
 	let meetings = [];
 	let unlinked = []; // marked in the calendar, but without a link to join
 	let skipped = []; // in the calendar, but cancelled here
-	let calendarAvailable = false;
-	let calendarOpen = false;
 	let link = '';
 	let title = '';
 	let joinAt = '';
 	let botName = 'Whishper (recording)';
 	let language = 'auto';
 	let modelSize = DEFAULT_MODEL;
-	$: languages = LANGUAGES.filter((l) => languagesFor(modelSize).includes(l));
+	$: languages = MEETING_LANGUAGES.filter((l) => languagesFor(modelSize).includes(l));
 	$: if (!languages.includes(language)) language = languages[0];
 	let sending = false;
 	let busy = {}; // meetings being stopped, by id
 	let timer;
 
 	onMount(refresh);
-	onMount(async () => {
-		try {
-			const res = await fetch(`${CLIENT_API_HOST}/api/calendar`);
-			calendarAvailable = res.ok && (await res.json()).available;
-		} catch (err) {
-			console.warn('Could not load the calendar:', err);
-		}
-	});
 	onDestroy(() => clearInterval(timer));
 
 	async function request(path = '', options = {}) {
@@ -163,6 +151,9 @@
 						{#if meeting.phase === 'scheduled' && meeting.calendar}
 							· {$_(meeting.calendar === 'kept' ? 'calendar.kept' : 'calendar.fromCalendar')}
 						{/if}
+						{#if meeting.notice === 'not_announced'}
+							<span class="text-amber-500">{$_('settings.notAnnounced')}</span>
+						{/if}
 						{#if meeting.error}<span class="text-red-400">{meeting.error}</span>{/if}
 					</p>
 				</div>
@@ -257,21 +248,10 @@
 			{$_('meetings.send')}
 		</Button>
 	</form>
-	{#if calendarAvailable}
-		<div class="border-t border-border px-6 py-4">
-			<Button
-				size="sm"
-				variant="ghost"
-				on:click={() => {
-					close();
-					calendarOpen = true;
-				}}
-			>
-				<CalendarCheck size={15} />
-				{$_('calendar.title')}
-			</Button>
-		</div>
-	{/if}
+	<div class="border-t border-border px-6 py-4 text-[0.8rem]">
+		<a href="/settings" class="inline-flex items-center gap-2 text-muted-foreground hover:text-foreground">
+			<Settings size={15} />
+			{$_('settings.link')}
+		</a>
+	</div>
 </Modal>
-
-<CalendarDialog bind:open={calendarOpen} languages={LANGUAGES} />

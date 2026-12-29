@@ -46,10 +46,12 @@ func (m *MongoDb) GetMeetings() ([]*models.Meeting, error) {
 	return meetings, cursor.All(ctx, &meetings)
 }
 
-// UpdateMeetingPhase saves the phase and the error. It does nothing when the meeting was
+// UpdateMeetingPhase saves the phase, the error and the announcement. It does nothing when the meeting was
 // deleted in the meantime.
 func (m *MongoDb) UpdateMeetingPhase(meeting *models.Meeting) error {
-	return m.setMeeting(meeting.ID, bson.M{"phase": meeting.Phase, "error": meeting.Error})
+	return m.setMeeting(meeting.ID, bson.M{
+		"phase": meeting.Phase, "error": meeting.Error, "announced": meeting.Announced, "notice": meeting.Notice,
+	})
 }
 
 // UpdateMeetingPlan saves everything that can change before the bot joins, but not the

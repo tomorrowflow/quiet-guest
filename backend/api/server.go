@@ -223,6 +223,7 @@ func (s *Server) RegisterRoutes() {
 	// Recording online meetings, see meetings.go.
 	s.registerMeetingRoutes()
 	s.registerCalendarRoutes()
+	s.registerAnnouncementRoutes()
 
 	// Register HTTP route for receiving the form data and creating new transcription job.
 	s.Router.Delete("/api/transcriptions/:id", func(c *fiber.Ctx) error {

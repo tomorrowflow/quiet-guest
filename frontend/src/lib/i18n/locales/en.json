@@ -337,6 +337,21 @@
 			"failed": "Failed"
 		}
 	},
+	"settings": {
+		"title": "Settings",
+		"link": "Outlook calendar and announcement",
+		"announcement": "Announce the recording",
+		"announcementIntro": "When the recording starts, the bot says this once and writes it in the chat. It applies to every meeting the bot records.",
+		"announcementOff": "No announcement",
+		"announcementHint": "The meeting may not allow guests to speak or write. People who join later do not hear it, so also mention the recording in the invitation.",
+		"listen": "Listen to the announcement",
+		"notAnnounced": "The recording could not be announced. Please tell the participants yourself.",
+		"noAttendee": "Recording meetings needs Attendee, which is not set up.",
+		"languages": {
+			"de": "German",
+			"en": "English"
+		}
+	},
 	"calendar": {
 		"title": "Record meetings from Outlook",
 		"intro": "Give a meeting a category in Outlook, and the bot joins it by itself. Whishper only reads your calendar.",
@@ -358,6 +373,7 @@
 		"skipped": "skipped, will not be recorded",
 		"unskip": "Record after all",
 		"unskipped": "The meeting will be recorded",
+		"notConfigured": "The connection to Outlook is not set up. The README explains how.",
 		"skip": "Skip this one"
 	},
 	"reader": {

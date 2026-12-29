@@ -31,6 +31,19 @@ type Meeting struct {
 	Device    string             `bson:"device" json:"device"`
 	// Calendar is empty for meetings that were not found in the calendar.
 	Calendar string `bson:"calendar,omitempty" json:"calendar,omitempty"`
+	// Announced is set once the bot was told to announce the recording.
+	Announced bool   `bson:"announced,omitempty" json:"-"`
+	Notice    string `bson:"notice,omitempty" json:"notice,omitempty"`
+}
+
+// NoticeNotAnnounced is a Meeting.Notice: the participants may not know of the recording.
+const NoticeNotAnnounced = "not_announced"
+
+// MeetingSettings apply to all recorded meetings.
+type MeetingSettings struct {
+	// Announcement is the language in which the bot announces the recording. It says
+	// nothing if this is empty.
+	Announcement string `bson:"announcement" json:"announcement"`
 }
 
 // SpeechInterval is a time, in seconds from the start of the recording, at which the

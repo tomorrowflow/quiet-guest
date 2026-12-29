@@ -218,6 +218,7 @@ To use an existing Attendee server instead, set `ATTENDEE_URL` and `ATTENDEE_API
 
 - The bot joins as a guest. Meetings that do not admit guests need a [signed-in bot](https://docs.attendee.dev/guides/signedinbots), and Zoom needs credentials. Both are set up in Attendee's own interface at `http://localhost:8002`.
 - The bot shows the picture `backend/attendee/avatar.png`. To use your own, replace it with a PNG of 1280x640 pixels and rebuild the backend.
+- The bot can announce the recording, spoken and in the chat, in German or English. Choose the language under "Settings".
 - The bot is visible to everyone. Make sure that all participants agree to being recorded.
 - Each running bot is a Chrome browser. Attendee suggests up to 4 CPU cores per bot.
 
@@ -227,7 +228,7 @@ Whishper can read your Outlook calendar and send the bot to every meeting with a
 
 1. Register an app in the [Entra admin center](https://entra.microsoft.com). Add the delegated Microsoft Graph permission `Calendars.Read`, and turn on "Allow public client flows" under Authentication. No client secret is needed, and several people can use the same app, each with their own Whishper.
 2. Set `OUTLOOK_CLIENT_ID`, `OUTLOOK_TENANT_ID` and `CALENDAR_KEY` in `.backend.env`, see `example.backend.env`.
-3. Restart the backend, choose "Record a meeting" > "Record meetings from Outlook", connect Outlook and enter the category.
+3. Restart the backend, open "Settings", connect Outlook and enter the category.
 
 - In a recurring meeting, the category applies to every date. Use "Skip this one" in Whishper to leave out a single one. It stays skipped when it is moved, until you choose "Record after all".
 - A marked meeting without a Teams, Zoom, Google Meet or Webex link is shown as a warning, because the bot cannot join it.

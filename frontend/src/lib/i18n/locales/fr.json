@@ -337,6 +337,21 @@
 			"failed": "Échec"
 		}
 	},
+	"settings": {
+		"title": "Paramètres",
+		"link": "Calendrier Outlook et annonce",
+		"announcement": "Annoncer l’enregistrement",
+		"announcementIntro": "Au début de l’enregistrement, le bot le dit une fois et l’écrit dans le chat. Cela vaut pour toutes les réunions que le bot enregistre.",
+		"announcementOff": "Aucune annonce",
+		"announcementHint": "La réunion n’autorise peut-être pas les invités à parler ou à écrire. Les retardataires ne l’entendent pas : mentionnez aussi l’enregistrement dans l’invitation.",
+		"listen": "Écouter l’annonce",
+		"notAnnounced": "L’enregistrement n’a pas pu être annoncé. Veuillez prévenir vous-même les participants.",
+		"noAttendee": "L’enregistrement des réunions nécessite Attendee, qui n’est pas configuré.",
+		"languages": {
+			"de": "Allemand",
+			"en": "Anglais"
+		}
+	},
 	"calendar": {
 		"title": "Enregistrer les réunions d’Outlook",
 		"intro": "Attribuez une catégorie à une réunion dans Outlook et le bot la rejoindra tout seul. Whishper ne fait que lire votre calendrier.",
@@ -358,6 +373,7 @@
 		"skipped": "ignorée, ne sera pas enregistrée",
 		"unskip": "Enregistrer quand même",
 		"unskipped": "La réunion sera enregistrée",
+		"notConfigured": "La connexion à Outlook n’est pas configurée. Le README explique comment faire.",
 		"skip": "Ignorer celle-ci"
 	},
 	"reader": {

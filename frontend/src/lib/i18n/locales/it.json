@@ -337,6 +337,21 @@
 			"failed": "Non riuscita"
 		}
 	},
+	"settings": {
+		"title": "Impostazioni",
+		"link": "Calendario di Outlook e annuncio",
+		"announcement": "Annuncia la registrazione",
+		"announcementIntro": "Quando inizia la registrazione, il bot lo dice una volta e lo scrive nella chat. Vale per tutte le riunioni registrate dal bot.",
+		"announcementOff": "Nessun annuncio",
+		"announcementHint": "La riunione potrebbe non consentire agli ospiti di parlare o scrivere. Chi entra più tardi non lo sente: menziona la registrazione anche nell’invito.",
+		"listen": "Ascolta l’annuncio",
+		"notAnnounced": "Non è stato possibile annunciare la registrazione. Informa tu i partecipanti.",
+		"noAttendee": "Per registrare le riunioni serve Attendee, che non è configurato.",
+		"languages": {
+			"de": "Tedesco",
+			"en": "Inglese"
+		}
+	},
 	"calendar": {
 		"title": "Registra le riunioni di Outlook",
 		"intro": "Assegna una categoria a una riunione in Outlook e il bot parteciperà da solo. Whishper legge soltanto il tuo calendario.",
@@ -358,6 +373,7 @@
 		"skipped": "saltata, non verrà registrata",
 		"unskip": "Registra comunque",
 		"unskipped": "La riunione verrà registrata",
+		"notConfigured": "Il collegamento a Outlook non è configurato. Il README spiega come fare.",
 		"skip": "Salta questa"
 	},
 	"reader": {

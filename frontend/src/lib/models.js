@@ -40,3 +40,6 @@ export function modelLabel(model) {
 	const languages = PARAKEET_LANGUAGES[model];
 	return languages?.length === 1 ? `${model} (${languages[0]})` : model;
 }
+
+// The languages offered for recorded meetings.
+export const MEETING_LANGUAGES = ['auto', 'de', 'en', 'es', 'fr', 'it', 'nl', 'pl', 'pt'];

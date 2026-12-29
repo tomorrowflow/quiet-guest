@@ -20,6 +20,8 @@ type Db interface {
 	UpdateMeetingPhase(*models.Meeting) error
 	UpdateMeetingPlan(*models.Meeting) error
 	DeleteMeeting(primitive.ObjectID) error
+	GetMeetingSettings() (models.MeetingSettings, error)
+	SaveMeetingSettings(models.MeetingSettings) error
 	GetCalendarLogin() (string, error)
 	SaveCalendarLogin(string) error
 	ReplaceCalendarLogin(string, string) error

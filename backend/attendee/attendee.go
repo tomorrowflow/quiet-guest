@@ -68,6 +68,9 @@ func (b *Bot) Phase() (phase string, ended bool) {
 	return models.MeetingRecording, false // the joined_* states and breakout rooms
 }
 
+// IsRecording reports whether the recording has started and the bot can speak.
+func (b *Bot) IsRecording() bool { return b.State == "joined_recording" }
+
 // Reason is why the bot stopped, as reported by Attendee.
 func (b *Bot) Reason() string {
 	for i := len(b.Events) - 1; i >= 0; i-- {
@@ -176,6 +179,18 @@ func UpdateBot(id, meetingURL, name string, joinAt time.Time) error {
 func GetBot(id string) (*Bot, error) {
 	var bot Bot
 	return &bot, call(http.MethodGet, "/"+id, nil, &bot)
+}
+
+// Say plays an MP3 in the meeting.
+func Say(id string, mp3 []byte) error {
+	return call(http.MethodPost, "/"+id+"/output_audio", map[string]any{
+		"type": "audio/mp3", "data": base64.StdEncoding.EncodeToString(mp3),
+	}, nil)
+}
+
+// Write sends a message to everyone in the chat of the meeting.
+func Write(id, text string) error {
+	return call(http.MethodPost, "/"+id+"/send_chat_message", map[string]any{"to": "everyone", "message": text}, nil)
 }
 
 // Leave makes the bot leave the meeting. What it recorded so far is kept.

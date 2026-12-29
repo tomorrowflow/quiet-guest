@@ -185,6 +185,9 @@ func (s *Server) updateMeeting(m *models.Meeting) {
 		var ended bool
 		m.Phase, ended = bot.Phase()
 		m.Error = ""
+		if bot.IsRecording() && !m.Announced {
+			s.announce(m)
+		}
 		if ended {
 			err = s.importMeeting(m)
 			done = err == nil
@@ -206,7 +209,7 @@ func (s *Server) updateMeeting(m *models.Meeting) {
 	}
 	if done {
 		err = s.Db.DeleteMeeting(m.ID)
-	} else if m.Phase != before.Phase || m.Error != before.Error {
+	} else if m.Phase != before.Phase || m.Error != before.Error || m.Notice != before.Notice {
 		err = s.Db.UpdateMeetingPhase(m)
 	} else {
 		return
