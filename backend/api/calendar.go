@@ -40,12 +40,20 @@ type calendarJob struct {
 	err        string
 	checkedAt  *time.Time
 	categories []string
+	unlinked   []unlinkedMeeting
 	access     calendar.Token // of the refresh token in it
 	expires    time.Time
 }
 
+// unlinkedMeeting is marked in the calendar, but has no link with which a bot can join.
+type unlinkedMeeting struct {
+	ID    string    `json:"id"`
+	Title string    `json:"title"`
+	Start time.Time `json:"start"`
+}
+
 func newCalendarJob() *calendarJob {
-	return &calendarJob{wake: make(chan struct{}, 1), categories: []string{}}
+	return &calendarJob{wake: make(chan struct{}, 1), categories: []string{}, unlinked: []unlinkedMeeting{}}
 }
 
 func (j *calendarJob) checkSoon() {
@@ -53,6 +61,12 @@ func (j *calendarJob) checkSoon() {
 	case j.wake <- struct{}{}:
 	default:
 	}
+}
+
+func (j *calendarJob) withoutLink() []unlinkedMeeting {
+	j.Lock()
+	defer j.Unlock()
+	return j.unlinked
 }
 
 func (j *calendarJob) setError(err error) {
@@ -178,6 +192,7 @@ func (s *Server) handleCalendarLogout(c *fiber.Ctx) error {
 	j.Lock()
 	defer j.Unlock()
 	j.err, j.checkedAt, j.categories, j.access = "", nil, []string{}, calendar.Token{}
+	j.unlinked = []unlinkedMeeting{}
 	return c.SendStatus(fiber.StatusNoContent)
 }
 
@@ -289,8 +304,13 @@ func (s *Server) syncCalendar(sealed string, now time.Time) error {
 		}
 	}
 	sort.Strings(categories)
+	unlinked := []unlinkedMeeting{}
+	for _, event := range calendar.WithoutLink(events, settings.Category, now) {
+		title := calendarTitle(models.CalendarBooking{Title: event.Title})
+		unlinked = append(unlinked, unlinkedMeeting{ID: event.ID, Title: title, Start: event.Start})
+	}
 	j.Lock()
-	j.categories, j.checkedAt = categories, &now
+	j.categories, j.unlinked, j.checkedAt = categories, unlinked, &now
 	j.Unlock()
 	return errors.Join(problems...)
 }

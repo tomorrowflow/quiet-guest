@@ -354,6 +354,7 @@
 		"failed": "That did not work",
 		"fromCalendar": "from your calendar",
 		"kept": "the category disappeared when the meeting was changed. Skip it if it should not be recorded.",
+		"noLink": "No Teams link or other meeting link found, so the bot cannot join. Add one in Outlook, or remove the category.",
 		"skip": "Skip this one"
 	},
 	"reader": {

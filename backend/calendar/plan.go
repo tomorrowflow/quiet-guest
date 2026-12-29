@@ -50,6 +50,27 @@ func marked(event Event, category string) bool {
 	return false
 }
 
+// WithoutLink returns the marked meetings that a bot cannot join, because there is no
+// link in them. Of a recurring meeting it returns only the first one.
+func WithoutLink(events []Event, category string, now time.Time) []Event {
+	missing := []Event{}
+	for _, event := range events {
+		if event.URL == "" && !event.Cancelled && !event.AllDay && event.End.After(now) && marked(event, category) {
+			missing = append(missing, event)
+		}
+	}
+	sort.SliceStable(missing, func(i, j int) bool { return missing[i].Start.Before(missing[j].Start) })
+	seen := map[string]bool{}
+	first := missing[:0]
+	for _, event := range missing {
+		if event.Series == "" || !seen[event.Series] {
+			seen[event.Series] = true
+			first = append(first, event)
+		}
+	}
+	return first
+}
+
 // Plan compares the calendar with the bookings. The events must be all those between now
 // and the Horizon: what is missing was deleted, moved out of reach, or is over.
 //

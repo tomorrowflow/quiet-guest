@@ -354,6 +354,7 @@
 		"failed": "Cela n’a pas fonctionné",
 		"fromCalendar": "de votre calendrier",
 		"kept": "la catégorie a disparu lors d’une modification de la réunion. Ignorez-la si elle ne doit pas être enregistrée.",
+		"noLink": "Aucun lien Teams ou autre lien de réunion trouvé, le bot ne peut donc pas rejoindre. Ajoutez-en un dans Outlook ou retirez la catégorie.",
 		"skip": "Ignorer celle-ci"
 	},
 	"reader": {

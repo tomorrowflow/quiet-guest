@@ -10,7 +10,7 @@
 	import Input from './ui/Input.svelte';
 	import Modal from './ui/Modal.svelte';
 	import Select from './ui/Select.svelte';
-	import { CalendarCheck, Video, X } from 'lucide-svelte';
+	import { CalendarCheck, TriangleAlert, Video, X } from 'lucide-svelte';
 
 	export let open = false; // the dialog for sending a bot
 	export let enabled = false; // whether the backend can record meetings
@@ -19,6 +19,7 @@
 	const LANGUAGES = ['auto', 'de', 'en', 'es', 'fr', 'it', 'nl', 'pl', 'pt'];
 
 	let meetings = [];
+	let unlinked = []; // marked in the calendar, but without a link to join
 	let calendarAvailable = false;
 	let calendarOpen = false;
 	let link = '';
@@ -57,6 +58,7 @@
 			const state = await (await request()).json();
 			enabled = state.enabled;
 			meetings = state.meetings;
+			unlinked = state.unlinked ?? [];
 		} catch (err) {
 			console.warn('Could not load the meetings:', err);
 		}
@@ -106,6 +108,22 @@
 		}
 	}
 </script>
+
+{#if unlinked.length}
+	<ul class="space-y-2">
+		{#each unlinked as meeting (meeting.id)}
+			<li class="flex items-center gap-3 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-[0.85rem]">
+				<TriangleAlert size={16} class="shrink-0 text-amber-500" />
+				<div class="min-w-0 flex-1">
+					<p class="truncate font-medium text-foreground">{meeting.title}</p>
+					<p class="text-[0.75rem] text-muted-foreground">
+						{new Date(meeting.start).toLocaleString()} · {$_('calendar.noLink')}
+					</p>
+				</div>
+			</li>
+		{/each}
+	</ul>
+{/if}
 
 {#if meetings.length}
 	<ul class="space-y-2">

@@ -354,6 +354,7 @@
 		"failed": "Non ha funzionato",
 		"fromCalendar": "dal tuo calendario",
 		"kept": "la categoria è scomparsa quando la riunione è stata modificata. Saltala se non va registrata.",
+		"noLink": "Nessun link di Teams o di un’altra riunione trovato, quindi il bot non può partecipare. Aggiungine uno in Outlook o rimuovi la categoria.",
 		"skip": "Salta questa"
 	},
 	"reader": {

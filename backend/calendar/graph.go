@@ -20,7 +20,7 @@ const (
 	requestTimeout = 30 * time.Second
 	maxAnswer      = 50 * 1024 * 1024 // bytes
 	scope          = "offline_access Calendars.Read"
-	eventFields    = "id,subject,start,end,isAllDay,isCancelled,categories,onlineMeeting,onlineMeetingUrl,location,body"
+	eventFields    = "id,seriesMasterId,subject,start,end,isAllDay,isCancelled,categories,onlineMeeting,onlineMeetingUrl,location,body"
 )
 
 // Variables, so that tests can replace them.
@@ -60,6 +60,7 @@ type Token struct {
 
 type Event struct {
 	ID         string
+	Series     string // empty for single meetings
 	Title      string
 	URL        string // empty if there is nothing a bot can join
 	Start, End time.Time
@@ -238,6 +239,7 @@ func (t graphTime) time() (time.Time, error) {
 
 type graphEvent struct {
 	ID            string    `json:"id"`
+	Series        string    `json:"seriesMasterId"`
 	Subject       string    `json:"subject"`
 	Start         graphTime `json:"start"`
 	End           graphTime `json:"end"`
@@ -276,7 +278,7 @@ func (e graphEvent) event() (Event, error) {
 		texts = append(texts, e.Body.Content)
 	}
 	return Event{
-		ID: e.ID, Title: strings.TrimSpace(e.Subject), URL: MeetingLink(texts...), Start: start, End: end,
+		ID: e.ID, Series: e.Series, Title: strings.TrimSpace(e.Subject), URL: MeetingLink(texts...), Start: start, End: end,
 		AllDay: e.AllDay, Cancelled: e.Cancelled, Categories: e.Categories,
 	}, nil
 }

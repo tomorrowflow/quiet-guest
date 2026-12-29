@@ -83,6 +83,7 @@ func (d *calendarDb) DeleteMeeting(id primitive.ObjectID) error { delete(d.meeti
 func TestCalendar(t *testing.T) {
 	start := time.Now().Add(3 * time.Hour).UTC().Truncate(time.Second)
 	category, refreshes, loseAnswer := "Red category", 0, true
+	link := "https://teams.microsoft.com/meet/1?p=2"
 	bots := map[string]map[string]any{} // the scheduled bots of Attendee
 	fake := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		body, _ := io.ReadAll(r.Body)
@@ -99,8 +100,8 @@ func TestCalendar(t *testing.T) {
 			refreshes++
 			fmt.Fprintf(w, `{"access_token":"access","refresh_token":"refresh%d","expires_in":3600}`, refreshes)
 		case r.URL.Path == "/me/calendarView":
-			fmt.Fprintf(w, `{"value":[{"id":"event","subject":"Budget: 2027","categories":[%q],"start":{"dateTime":%q},"end":{"dateTime":%q},"onlineMeeting":{"joinUrl":"https://teams.microsoft.com/meet/1?p=2"}}]}`,
-				category, start.Format("2006-01-02T15:04:05.0000000"), start.Add(time.Hour).Format("2006-01-02T15:04:05.0000000"))
+			fmt.Fprintf(w, `{"value":[{"id":"event","subject":"Budget: 2027","categories":[%q],"start":{"dateTime":%q},"end":{"dateTime":%q},"onlineMeeting":{"joinUrl":%q}}]}`,
+				category, start.Format("2006-01-02T15:04:05.0000000"), start.Add(time.Hour).Format("2006-01-02T15:04:05.0000000"), link)
 		case r.Method == http.MethodPost && r.URL.Path == "/api/v1/bots":
 			var bot map[string]any
 			json.Unmarshal(body, &bot)
@@ -226,6 +227,19 @@ func TestCalendar(t *testing.T) {
 	check()
 	if len(bots) != 1 {
 		t.Fatal("marking it again did not help")
+	}
+
+	// The link disappears: no bot, but a warning. It goes away when the link is back.
+	const warning = `"title":"Budget 2027"`
+	link = ""
+	check()
+	if got := call("GET", "/api/meetings", "", 200); len(bots) != 0 || !strings.Contains(got, `"meetings":[]`) || !strings.Contains(got, warning) {
+		t.Errorf("without a link: got %v, %v", got, bots)
+	}
+	link = "https://teams.microsoft.com/meet/1?p=2"
+	check()
+	if got := call("GET", "/api/meetings", "", 200); len(bots) != 1 || !strings.Contains(got, `"unlinked":[]`) {
+		t.Errorf("with a link again: got %v, %v", got, bots)
 	}
 
 	call("DELETE", "/api/calendar/login", "", 204)

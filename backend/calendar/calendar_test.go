@@ -85,6 +85,30 @@ func TestEvents(t *testing.T) {
 	}
 }
 
+func TestWithoutLink(t *testing.T) {
+	now := time.Date(2027, 1, 4, 9, 0, 0, 0, time.UTC)
+	event := func(id, series, url string, hours int, categories ...string) Event {
+		start := now.Add(time.Duration(hours) * time.Hour)
+		return Event{ID: id, Series: series, URL: url, Start: start, End: start.Add(time.Hour), Categories: categories}
+	}
+	allDay, cancelled := event("all day", "", "", 1, "Red"), event("cancelled", "", "", 1, "Red")
+	allDay.AllDay, cancelled.Cancelled = true, true
+	got := ""
+	for _, e := range WithoutLink([]Event{
+		event("second date", "s", "", 30, "Red"), event("first date", "s", "", 6, "Red"), event("single", "", "", 3, "red"),
+		event("other single", "", "", 4, "Red"), event("linked", "", teams, 3, "Red"), event("not marked", "", "", 3, "Blue"),
+		event("over", "", "", -2, "Red"), allDay, cancelled,
+	}, "Red", now) {
+		got += e.ID + ", "
+	}
+	if got != "single, other single, first date, " {
+		t.Error(got)
+	}
+	if len(WithoutLink([]Event{event("a", "", "", 1, "")}, "", now)) != 0 {
+		t.Error("warned without a category")
+	}
+}
+
 func TestPlan(t *testing.T) {
 	now := time.Date(2027, 1, 4, 9, 0, 0, 0, time.UTC)
 	settings := models.CalendarSettings{Category: "Red category", BotName: "Bot"}

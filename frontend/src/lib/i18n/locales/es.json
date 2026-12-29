@@ -354,6 +354,7 @@
 		"failed": "No ha funcionado",
 		"fromCalendar": "de tu calendario",
 		"kept": "la categoría desapareció al modificarse la reunión. Omítela si no debe grabarse.",
+		"noLink": "No se ha encontrado ningún enlace de Teams ni de otra reunión, así que el bot no puede unirse. Añade uno en Outlook o quita la categoría.",
 		"skip": "Omitir esta"
 	},
 	"reader": {
