@@ -1,6 +1,7 @@
 <script>
 	import { Search, X } from 'lucide-svelte';
 	import { createEventDispatcher } from 'svelte';
+	import { _ } from 'svelte-i18n';
 
 	export let value = '';
 	export let placeholder = '';
@@ -26,14 +27,16 @@
 		{placeholder}
 		on:input
 		on:keydown
-		class="w-full pl-10 pr-10 py-2.5 rounded-xl bg-muted border border-border text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary/40 transition-all text-[0.85rem]"
+		aria-label={placeholder}
+		class="min-h-11 w-full rounded-lg border border-edge bg-card pl-10 pr-11 text-[0.9375rem] text-foreground placeholder:text-muted-foreground"
 	/>
 	{#if value}
 		<button
 			type="button"
 			on:click={clear}
-			title="Clear"
-			class="absolute right-2.5 top-1/2 -translate-y-1/2 w-6 h-6 rounded-md flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-secondary transition-all"
+			title={$_('home.search.clear')}
+			aria-label={$_('home.search.clear')}
+			class="absolute right-1 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-lg text-muted-foreground hover:bg-secondary hover:text-foreground"
 		>
 			<X size={14} />
 		</button>

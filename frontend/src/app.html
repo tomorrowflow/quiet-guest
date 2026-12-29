@@ -2,14 +2,15 @@
 <html lang="en">
 	<head>
 		<meta charset="utf-8" />
-		<link rel="icon" href="%sveltekit.assets%/favicon.webp" />
+		<link rel="icon" type="image/svg+xml" href="%sveltekit.assets%/favicon.svg" />
+		<link rel="apple-touch-icon" href="%sveltekit.assets%/apple-touch-icon.png" />
 		<meta name="viewport" content="width=device-width" />
-		<title>Whishper Reloaded</title>
+		<title>Quiet Guest</title>
 		<script>
 			(function () {
 				try {
 					var stored = localStorage.getItem('theme');
-					var dark = stored
+					var dark = stored === 'dark' || stored === 'light'
 						? stored === 'dark'
 						: window.matchMedia('(prefers-color-scheme: dark)').matches;
 					if (dark) document.documentElement.classList.add('dark');
@@ -18,7 +19,7 @@
 		</script>
 		%sveltekit.head%
 	</head>
-	<body data-sveltekit-preload-data="hover">
+	<body data-sveltekit-preload-data="tap">
 		<div style="display: contents">%sveltekit.body%</div>
 	</body>
 </html>

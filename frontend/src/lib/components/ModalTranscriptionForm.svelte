@@ -1,17 +1,20 @@
 <script>
 	import { validateURL, CLIENT_API_HOST } from '$lib/utils.js';
+	import { DEVICE, loadDefaults } from '$lib/defaults';
+	import { getLanguageLabel } from '$lib/languages';
 	import { env } from '$env/dynamic/public';
 	import { DEFAULT_MODEL, MODEL_GROUPS, isEnglishOnly, isParakeet, languagesFor, modelLabel } from '$lib/models';
 	import { uploadProgress } from '$lib/stores';
-	import { _ } from 'svelte-i18n';
+	import { _, locale } from 'svelte-i18n';
 	import toast from 'svelte-french-toast';
 	import Modal from './ui/Modal.svelte';
 	import Button from './ui/Button.svelte';
+	import IconButton from './ui/IconButton.svelte';
 	import Input from './ui/Input.svelte';
 	import Textarea from './ui/Textarea.svelte';
 	import Select from './ui/Select.svelte';
 	import Switch from './ui/Switch.svelte';
-	import { Sparkles, X, Upload, FileHeadphone, Mic } from 'lucide-svelte';
+	import { X } from 'lucide-svelte';
 
 	export let open = false;
 
@@ -24,7 +27,7 @@
 	let selectedFile = null;
 	let dragging = false;
 	let submitting = false;
-	let device = env.PUBLIC_WHISHPER_PROFILE == 'gpu' ? 'cuda' : 'cpu';
+	let device = DEVICE;
 
 	const modelHintKey = (m) => m.replace(/[.-](\w)/g, (_, c) => c.toUpperCase());
 	let languageBeforeLock = null;
@@ -65,16 +68,35 @@
 	let minSpeakers = '';
 	let maxSpeakers = '';
 
+	// Language and model as in the settings
+	let wasOpen = false;
+	$: if (open !== wasOpen) {
+		wasOpen = open;
+		if (open) applyDefaults();
+	}
+
+	async function applyDefaults() {
+		const defaults = await loadDefaults();
+		languageBeforeLock = null;
+		modelSize = defaults.modelSize;
+		language = defaults.language;
+	}
+
 	function handleDrop(e) {
 		e.preventDefault();
 		dragging = false;
 		const f = e.dataTransfer.files[0];
-		if (f) selectedFile = f;
+		if (f) useFile(f);
+	}
+
+	function useFile(file) {
+		selectedFile = file;
+		sourceUrl = '';
 	}
 
 	function handleFileSelect(e) {
 		const f = e.target.files?.[0];
-		if (f) selectedFile = f;
+		if (f) useFile(f);
 	}
 
 	function clearFile() {
@@ -180,195 +202,202 @@
 	}
 </script>
 
-<Modal bind:open size="lg" let:close>
-	<!-- Header -->
-	<div class="flex items-center justify-between px-6 pt-5 pb-4 border-b border-border">
-		<div class="flex items-center gap-2.5">
-			<div class="w-8 h-8 rounded-lg bg-primary/20 border border-primary/30 flex items-center justify-center">
-				<Sparkles size={15} class="text-primary" />
-			</div>
-			<h3 class="text-foreground text-[0.95rem] font-semibold">{$_('home.newTranscription')}</h3>
+<Modal bind:open size="lg" label={$_('home.newTranscription')} let:close>
+	<form class="space-y-5 p-7" on:submit|preventDefault={handleStart}>
+		<div class="flex items-start justify-between gap-4">
+			<h2 class="text-2xl font-bold tracking-tight">{$_('home.newTranscription')}</h2>
+			<IconButton title={$_('common.close')} on:click={close}><X size={18} /></IconButton>
 		</div>
-		<button
-			on:click={close}
-			class="w-7 h-7 rounded-lg flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted transition-all"
-		>
-			<X size={15} />
-		</button>
-	</div>
 
-	<!-- Body -->
-	<div class="px-6 py-5 space-y-5">
-		{#if errorMessage}
-			<div class="flex items-center gap-2 px-3 py-2 rounded-lg border border-red-500/20 bg-red-500/5 text-red-400 text-[0.8rem]">
-				{errorMessage}
-			</div>
-		{/if}
-
-		<!-- Drop zone -->
-		<!-- svelte-ignore a11y-click-events-have-key-events a11y-no-static-element-interactions -->
+		<!-- svelte-ignore a11y-no-static-element-interactions -->
 		<div
-			on:dragover={(e) => { e.preventDefault(); dragging = true; }}
+			on:dragover|preventDefault={() => (dragging = true)}
 			on:dragleave={() => (dragging = false)}
 			on:drop={handleDrop}
-			on:click={() => fileInput?.click()}
-			class="relative flex flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed p-8 cursor-pointer transition-all {dragging
-				? 'border-primary/60 bg-primary/5'
-				: selectedFile
-				? 'border-emerald-500/40 bg-emerald-500/5'
-				: 'border-border hover:border-primary/40 hover:bg-muted/50'}"
-			role="button"
-			tabindex="0"
+			class="flex flex-col items-center gap-2 rounded-xl border-2 border-dashed px-6 py-8 text-center transition-colors {dragging
+				? 'border-primary bg-secondary'
+				: 'border-edge'}"
 		>
-			<input bind:this={fileInput} type="file" class="hidden" accept="audio/*,video/*" on:change={handleFileSelect} />
+			<input
+				bind:this={fileInput}
+				type="file"
+				class="hidden"
+				accept="audio/*,video/*"
+				aria-label={$_('modals.transcription.pickFile')}
+				on:change={handleFileSelect}
+			/>
 			{#if selectedFile}
-				<div class="w-12 h-12 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center">
-					<FileHeadphone size={22} class="text-emerald-400" />
-				</div>
-				<div class="text-center">
-					<p class="text-foreground text-[0.85rem] font-medium">{selectedFile.name}</p>
-					<p class="text-muted-foreground text-[0.72rem] mt-0.5">
-						{(selectedFile.size / 1024 / 1024).toFixed(1)} MB
-					</p>
-				</div>
-				<button
-					on:click|stopPropagation={clearFile}
-					class="text-muted-foreground hover:text-foreground transition-colors text-[0.72rem]"
-				>
-					{$_('common.cancel')}
-				</button>
+				<p class="break-all font-semibold">{selectedFile.name}</p>
+				<p class="text-muted-foreground">{(selectedFile.size / 1024 / 1024).toFixed(1)} MB</p>
+				<Button variant="secondary" on:click={clearFile}>{$_('modals.transcription.otherFile')}</Button>
 			{:else}
-				<div class="w-12 h-12 rounded-xl bg-muted border border-border flex items-center justify-center">
-					<Upload size={20} class="text-muted-foreground" />
-				</div>
-				<div class="text-center">
-					<p class="text-foreground text-[0.85rem] font-medium">{$_('modals.transcription.pickFile')}</p>
-					<p class="text-muted-foreground text-[0.72rem] mt-0.5">{$_('modals.transcription.dropHint')}</p>
-				</div>
+				<Button variant="secondary" on:click={() => fileInput.click()}>
+					{$_('modals.transcription.pickFile')}
+				</Button>
+				<p class="text-muted-foreground">{$_('modals.transcription.dropHint')}</p>
 			{/if}
 		</div>
 
-		<!-- Source URL -->
-		<div class="space-y-1.5">
-			<label for="sourceUrl" class="text-muted-foreground text-[0.75rem]">{$_('modals.transcription.sourceUrl')}</label>
-			<Input id="sourceUrl" bind:value={sourceUrl} placeholder={$_('modals.transcription.sourceUrlPlaceholder')} />
-		</div>
-
-		<!-- Model / Language / Device -->
-		<div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+		{#if !selectedFile}
 			<div class="space-y-1.5">
-				<label for="modelSize" class="text-muted-foreground text-[0.75rem]">{$_('modals.transcription.whisperModel')}</label>
-				<div class="relative">
-					<Select id="modelSize" bind:value={modelSize} class="text-transparent">
-						{#each MODEL_GROUPS as group}
-							<optgroup label={group.name} class="text-foreground bg-card">
-								{#each group.models as m}
-									<option value={m} class="text-foreground bg-card">
-										{isParakeet(m) ? modelLabel(m) : `${m} — ${$_(`modals.transcription.modelHints.${modelHintKey(m)}`)}`}
-									</option>
-								{/each}
-							</optgroup>
-						{/each}
-					</Select>
-					<span class="absolute inset-y-0 left-3 right-9 flex items-center pointer-events-none text-foreground text-[0.82rem] truncate">
-						{modelLabel(modelSize)}
-					</span>
-				</div>
-			</div>
-			<div class="space-y-1.5">
-				<label for="language" class="text-muted-foreground text-[0.75rem]">{$_('modals.transcription.language')}</label>
-				<Select id="language" bind:value={language} disabled={englishOnly}>
-					{#each languages as l}<option value={l}>{l}</option>{/each}
-				</Select>
-			</div>
-			<div class="space-y-1.5">
-				<label for="device" class="text-muted-foreground text-[0.75rem]">{$_('modals.transcription.device')}</label>
-				<Select id="device" bind:value={device}>
-					{#if env.PUBLIC_WHISHPER_PROFILE == 'gpu'}
-						<option value="cuda">{$_('modals.transcription.deviceGpu')}</option>
-						<option value="cpu">{$_('modals.transcription.deviceCpu')}</option>
-					{:else}
-						<option value="cpu">{$_('modals.transcription.deviceCpu')}</option>
-						<option disabled value="cuda">{$_('modals.transcription.deviceGpu')}</option>
-					{/if}
-				</Select>
-			</div>
-		</div>
-
-		{#if isParakeet(modelSize)}
-			<p class="text-[0.72rem] text-muted-foreground">{$_('modals.transcription.parakeetHint')}</p>
-		{:else}
-			<!-- Advanced -->
-			<div class="grid grid-cols-1 gap-3">
-				<div class="space-y-1.5">
-					<label for="beamSize" class="text-muted-foreground text-[0.75rem]">{$_('modals.transcription.beamSize')}</label>
-					<Input id="beamSize" type="number" min="1" max="20" bind:value={beamSize} />
-				</div>
-				<div class="space-y-1.5">
-					<label for="initialPrompt" class="text-muted-foreground text-[0.75rem]">{$_('modals.transcription.initialPrompt')}</label>
-					<Textarea id="initialPrompt" rows="3" bind:value={initialPrompt} placeholder={$_('modals.transcription.initialPromptPlaceholder')} />
-				</div>
-				<div class="space-y-1.5">
-					<label for="hotwords" class="text-muted-foreground text-[0.75rem]">{$_('modals.transcription.hotwords')}</label>
-					<Input id="hotwords" bind:value={hotwords} placeholder={$_('modals.transcription.hotwordsPlaceholder')} />
-				</div>
+				<label for="sourceUrl" class="text-sm font-semibold">{$_('modals.transcription.sourceUrl')}</label>
+				<Input
+					id="sourceUrl"
+					bind:value={sourceUrl}
+					placeholder={$_('modals.transcription.sourceUrlPlaceholder')}
+				/>
+				{#if errorMessage}<p class="text-warn" role="alert">{errorMessage}</p>{/if}
 			</div>
 		{/if}
 
-		<!-- VAD -->
-		<div class="rounded-xl border border-border bg-muted/40 p-4 space-y-3">
-			<Switch bind:checked={enableVad} label={$_('modals.transcription.enableVad')} />
-			{#if enableVad}
-				<div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-					<div class="space-y-1.5">
-						<label for="vadThreshold" class="text-muted-foreground text-[0.72rem]">{$_('modals.transcription.vadThreshold')}</label>
-						<Input id="vadThreshold" type="number" min="0" max="1" step="0.01" bind:value={vadThreshold} placeholder={$_('modals.transcription.vadThresholdPlaceholder')} />
-					</div>
-					<div class="space-y-1.5">
-						<label for="vadMinSpeech" class="text-muted-foreground text-[0.72rem]">{$_('modals.transcription.vadMinSpeech')}</label>
-						<Input id="vadMinSpeech" type="number" min="0" bind:value={vadMinSpeech} placeholder={$_('modals.transcription.vadMinSpeechPlaceholder')} />
-					</div>
-					<div class="space-y-1.5">
-						<label for="vadMinSilence" class="text-muted-foreground text-[0.72rem]">{$_('modals.transcription.vadMinSilence')}</label>
-						<Input id="vadMinSilence" type="number" min="0" bind:value={vadMinSilence} placeholder={$_('modals.transcription.vadMinSilencePlaceholder')} />
-					</div>
-				</div>
-			{/if}
+		<div class="grid gap-4 sm:grid-cols-2">
+			<div class="space-y-1.5">
+				<label for="file-language" class="text-sm font-semibold">{$_('modals.transcription.language')}</label>
+				<Select id="file-language" bind:value={language} disabled={englishOnly}>
+					{#each languages as l (l)}
+						<option value={l}>
+							{l === 'auto' ? $_('settings.autoLanguage') : getLanguageLabel(l, $locale)}
+						</option>
+					{/each}
+				</Select>
+			</div>
+			<div class="space-y-1.5">
+				<label for="modelSize" class="text-sm font-semibold">{$_('modals.transcription.whisperModel')}</label>
+				<Select id="modelSize" bind:value={modelSize}>
+					{#each MODEL_GROUPS as group}
+						<optgroup label={group.name}>
+							{#each group.models as m}
+								<option value={m}>
+									{isParakeet(m)
+										? modelLabel(m)
+										: `${m}, ${$_(`modals.transcription.modelHints.${modelHintKey(m)}`)}`}
+								</option>
+							{/each}
+						</optgroup>
+					{/each}
+				</Select>
+			</div>
 		</div>
 
-		<!-- Diarization -->
-		<div class="rounded-xl border border-border bg-muted/40 p-4 space-y-3">
-			<Switch bind:checked={enableDiarize} label="Enable speaker diarization (requires HF_TOKEN)" />
+		<div>
+			<Switch bind:checked={enableDiarize} label={$_('modals.transcription.diarize')} />
 			{#if enableDiarize}
-				<div class="grid grid-cols-2 gap-3">
+				<div class="mt-1 grid gap-4 sm:grid-cols-2">
 					<div class="space-y-1.5">
-						<label for="minSpeakers" class="text-muted-foreground text-[0.72rem]">Min speakers (optional)</label>
-						<Input id="minSpeakers" type="number" min="1" bind:value={minSpeakers} placeholder="auto" />
+						<label for="minSpeakers" class="text-sm font-semibold">{$_('modals.transcription.minSpeakers')}</label>
+						<Input
+							id="minSpeakers"
+							type="number"
+							min="1"
+							bind:value={minSpeakers}
+							placeholder={$_('modals.transcription.anyNumber')}
+						/>
 					</div>
 					<div class="space-y-1.5">
-						<label for="maxSpeakers" class="text-muted-foreground text-[0.72rem]">Max speakers (optional)</label>
-						<Input id="maxSpeakers" type="number" min="1" bind:value={maxSpeakers} placeholder="auto" />
+						<label for="maxSpeakers" class="text-sm font-semibold">{$_('modals.transcription.maxSpeakers')}</label>
+						<Input
+							id="maxSpeakers"
+							type="number"
+							min="1"
+							bind:value={maxSpeakers}
+							placeholder={$_('modals.transcription.anyNumber')}
+						/>
 					</div>
 				</div>
 			{/if}
 		</div>
 
-		{#if $uploadProgress > 0}
-			<div class="space-y-1.5">
-				<div class="h-2 w-full rounded-full bg-muted overflow-hidden">
-					<div class="h-full rounded-full bg-primary transition-all duration-300" style="width:{$uploadProgress}%"></div>
-				</div>
-				<p class="text-center text-muted-foreground text-[0.75rem]">{$_('common.uploading')}</p>
+		<details>
+			<summary class="cursor-pointer py-2.5 font-semibold">{$_('meetings.more')}</summary>
+			<div class="space-y-4 pt-2">
+				{#if env.PUBLIC_WHISHPER_PROFILE == 'gpu'}
+					<div class="space-y-1.5">
+						<label for="device" class="text-sm font-semibold">{$_('modals.transcription.device')}</label>
+						<Select id="device" bind:value={device}>
+							<option value="cuda">{$_('modals.transcription.deviceGpu')}</option>
+							<option value="cpu">{$_('modals.transcription.deviceCpu')}</option>
+						</Select>
+					</div>
+				{/if}
+				{#if isParakeet(modelSize)}
+					<p class="text-muted-foreground">{$_('modals.transcription.parakeetHint')}</p>
+				{:else}
+					<div class="space-y-1.5">
+						<label for="initialPrompt" class="text-sm font-semibold">
+							{$_('modals.transcription.initialPrompt')}
+						</label>
+						<Textarea
+							id="initialPrompt"
+							rows="2"
+							bind:value={initialPrompt}
+							placeholder={$_('modals.transcription.initialPromptPlaceholder')}
+						/>
+					</div>
+					<div class="grid gap-4 sm:grid-cols-[2fr_1fr]">
+						<div class="space-y-1.5">
+							<label for="hotwords" class="text-sm font-semibold">{$_('modals.transcription.hotwords')}</label>
+							<Input
+								id="hotwords"
+								bind:value={hotwords}
+								placeholder={$_('modals.transcription.hotwordsPlaceholder')}
+							/>
+						</div>
+						<div class="space-y-1.5">
+							<label for="beamSize" class="text-sm font-semibold">{$_('modals.transcription.beamSize')}</label>
+							<Input id="beamSize" type="number" min="1" max="20" bind:value={beamSize} />
+						</div>
+					</div>
+				{/if}
+				<Switch bind:checked={enableVad} label={$_('modals.transcription.enableVad')} />
+				{#if enableVad}
+					<div class="grid items-end gap-4 sm:grid-cols-3">
+						<div class="space-y-1.5">
+							<label for="vadThreshold" class="text-sm font-semibold">{$_('modals.transcription.vadThreshold')}</label>
+							<Input
+								id="vadThreshold"
+								type="number"
+								min="0"
+								max="1"
+								step="0.01"
+								bind:value={vadThreshold}
+								placeholder={$_('modals.transcription.vadThresholdPlaceholder')}
+							/>
+						</div>
+						<div class="space-y-1.5">
+							<label for="vadMinSpeech" class="text-sm font-semibold">{$_('modals.transcription.vadMinSpeech')}</label>
+							<Input
+								id="vadMinSpeech"
+								type="number"
+								min="0"
+								bind:value={vadMinSpeech}
+								placeholder={$_('modals.transcription.vadMinSpeechPlaceholder')}
+							/>
+						</div>
+						<div class="space-y-1.5">
+							<label for="vadMinSilence" class="text-sm font-semibold">
+								{$_('modals.transcription.vadMinSilence')}
+							</label>
+							<Input
+								id="vadMinSilence"
+								type="number"
+								min="0"
+								bind:value={vadMinSilence}
+								placeholder={$_('modals.transcription.vadMinSilencePlaceholder')}
+							/>
+						</div>
+					</div>
+				{/if}
 			</div>
-		{/if}
-	</div>
+		</details>
 
-	<!-- Footer -->
-	<div class="flex items-center justify-end gap-2 px-6 py-4 border-t border-border">
-		<Button variant="secondary" on:click={close}>{$_('common.cancel')}</Button>
-		<Button on:click={handleStart} disabled={disableSubmit || submitting || (!selectedFile && !sourceUrl)}>
-			<Mic size={14} />
-			{$_('modals.transcription.start')}
-		</Button>
-	</div>
+		<div class="flex flex-wrap items-center justify-end gap-2.5">
+			{#if $uploadProgress > 0}
+				<p class="mr-auto tabular-nums" role="status">{$_('common.uploading')} {$uploadProgress} %</p>
+			{/if}
+			<Button variant="secondary" on:click={close}>{$_('common.cancel')}</Button>
+			<Button type="submit" disabled={disableSubmit || submitting || (!selectedFile && !sourceUrl)}>
+				{$_('modals.transcription.start')}
+			</Button>
+		</div>
+	</form>
 </Modal>

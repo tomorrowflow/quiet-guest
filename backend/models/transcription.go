@@ -3,6 +3,7 @@ package models
 import (
 	"fmt"
 	"os"
+	"time"
 
 	"github.com/rs/zerolog/log"
 	ltr "github.com/snakesel/libretranslate"
@@ -40,6 +41,8 @@ type Transcription struct {
 	// this suggests for the diarized speakers. The latter is computed on load.
 	SpeechIntervals         []SpeechInterval   `bson:"speech_intervals,omitempty" json:"-"`
 	SuggestedNames          map[string]string  `bson:"-" json:"suggestedNames,omitempty"`
+	// When the recording of a meeting started; nil for uploads.
+	RecordedAt              *time.Time         `bson:"recorded_at,omitempty" json:"recordedAt,omitempty"`
 	WordsCount              int                `bson:"words_count,omitempty" json:"words_count,omitempty"`
 	Progress                float64            `bson:"progress,omitempty" json:"progress,omitempty"`
 	DownloadingModel        bool               `bson:"downloading_model,omitempty" json:"downloadingModel,omitempty"`
@@ -69,6 +72,11 @@ type TranscriptionListItem struct {
 	DownloadingModel        bool                  `json:"downloadingModel,omitempty"`
 	Diarizing               bool                  `json:"diarizing,omitempty"`
 	Translations            []TranslationListItem `json:"translations"`
+	Meeting                 bool                  `json:"meeting"` // recorded in a meeting, not uploaded
+	RecordedAt              *time.Time            `json:"recordedAt,omitempty"`
+	NeedsNames              bool                  `json:"needsNames"` // voices were told apart, but not all have a name
+	Overview                string                `json:"overview"`   // of the summary, empty without one
+	OpenTasks               int                   `json:"openTasks"`
 }
 
 type TranslationListItem struct {

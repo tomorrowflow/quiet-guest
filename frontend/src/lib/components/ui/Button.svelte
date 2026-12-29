@@ -1,35 +1,26 @@
 <script>
 	export let variant = 'primary'; // primary | secondary | ghost | danger
-	export let size = 'md'; // sm | md
 	export let type = 'button';
 	export let disabled = false;
+	export let href = null; // makes it a link
 	let className = '';
 	export { className as class };
 
 	const base =
-		'inline-flex items-center justify-center gap-2 rounded-xl font-semibold transition-all duration-200 disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:scale-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40';
+		'inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-lg border px-3.5 text-[0.9375rem] font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-40';
 
 	const variants = {
-		primary:
-			'bg-primary hover:bg-primary/90 text-primary-foreground shadow-lg shadow-primary/20 hover:shadow-primary/30 hover:scale-[1.02] active:scale-[0.98]',
-		secondary:
-			'border border-border bg-muted hover:bg-secondary text-muted-foreground hover:text-foreground',
-		ghost: 'text-muted-foreground hover:text-foreground hover:bg-muted',
-		danger: 'border border-red-500/20 bg-red-500/10 text-red-400 hover:bg-red-500/20'
-	};
-
-	const sizes = {
-		sm: 'px-3 py-2 text-[0.8rem]',
-		md: 'px-4 py-2.5 text-[0.85rem]'
+		primary: 'border-primary bg-primary text-primary-foreground hover:opacity-85',
+		secondary: 'border-edge bg-transparent text-foreground hover:bg-secondary',
+		ghost: 'border-transparent bg-transparent text-foreground hover:bg-secondary',
+		danger: 'border-live bg-live text-live-foreground hover:opacity-85'
 	};
 </script>
 
-<button
-	{type}
-	{disabled}
-	class="{base} {variants[variant]} {sizes[size]} {className}"
-	on:click
-	{...$$restProps}
->
-	<slot />
-</button>
+{#if href}
+	<a {href} class="{base} {variants[variant]} {className}" {...$$restProps}><slot /></a>
+{:else}
+	<button {type} {disabled} class="{base} {variants[variant]} {className}" on:click {...$$restProps}>
+		<slot />
+	</button>
+{/if}

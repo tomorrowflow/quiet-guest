@@ -6,15 +6,23 @@
 		downloadVTT,
 		downloadSpeakerTranscript,
 		buildSpeakerTranscript,
+		buildSummaryMarkdown,
+		copyText,
+		downloadSummary,
 		hasSpeakers,
 		CLIENT_API_HOST
 	} from '$lib/utils';
 	import toast from 'svelte-french-toast';
-	import { _ } from 'svelte-i18n';
+	import { _, locale } from 'svelte-i18n';
 	import Modal from './ui/Modal.svelte';
-	import Checkbox from './ui/Checkbox.svelte';
+	import Switch from './ui/Switch.svelte';
 	import Spinner from './ui/Spinner.svelte';
-	import { X, Download, Copy, Film, Check } from 'lucide-svelte';
+	import { X } from 'lucide-svelte';
+	import { getLanguageLabel } from '$lib/languages';
+	import { recordingTitle } from '$lib/recordings';
+	import Button from './ui/Button.svelte';
+	import Chips from './ui/Chips.svelte';
+	import IconButton from './ui/IconButton.svelte';
 
 	export let open = false;
 	export let tr;
@@ -23,14 +31,13 @@
 	// it is applied when the modal opens and the user can switch afterwards.
 	export let preferredFormat = null;
 
-	const BASE_FORMATS = ['srt', 'vtt', 'json', 'txt'];
+	const BASE_FORMATS = ['txt', 'srt', 'vtt', 'json'];
 
 	let subtitleFormat = 'srt';
 	let language = 'original';
 	let includeWords = false;
 	let includeSpeakers = true;
 	let dialogTimestamps = true;
-	let copied = false;
 
 	// Resolves the segments and text of the currently picked language. The original
 	// transcription and every translation share the same shape, and a translation
@@ -38,7 +45,7 @@
 	function resolveSelection(transcription, lang) {
 		if (!transcription) return { segments: [], text: '', title: 'subtitles' };
 
-		const title = transcription.fileName.split('_WHSHPR_')[1];
+		const title = recordingTitle(transcription);
 		const empty = { segments: [], text: '', title };
 
 		if (lang == 'original') {
@@ -58,9 +65,16 @@
 	$: speakersAvailable = hasSpeakers(selection.segments);
 	// The speaker transcript only exists for diarized runs, so it is offered
 	// alongside the plain formats instead of replacing one of them.
-	$: formats = speakersAvailable ? [...BASE_FORMATS, 'dialog'] : BASE_FORMATS;
-	$: if (!speakersAvailable && subtitleFormat == 'dialog') subtitleFormat = 'srt';
+	$: formats = [
+		...(tr?.summary ? ['summary'] : []),
+		...(speakersAvailable ? ['dialog'] : []),
+		...BASE_FORMATS
+	];
+	$: if (!formats.includes(subtitleFormat)) subtitleFormat = 'txt';
 	$: speakerLabelsApply = speakersAvailable && (subtitleFormat == 'srt' || subtitleFormat == 'vtt');
+
+	const startWithOriginal = () => (language = 'original');
+	$: if (open) startWithOriginal();
 
 	let wasOpen = false;
 	$: if (open !== wasOpen) {
@@ -76,8 +90,21 @@
 		};
 	}
 
+	const summaryText = () =>
+		buildSummaryMarkdown(tr.summary, selection.title, {
+			actionItems: $_('reader.summary.actionItems'),
+			decisions: $_('reader.summary.decisions'),
+			topics: $_('reader.summary.topics'),
+			openQuestions: $_('reader.summary.openQuestions')
+		});
+
 	function downloadSubtitle() {
 		const { segments, text, title } = selection;
+
+		if (subtitleFormat == 'summary') {
+			downloadSummary(summaryText(), title);
+			return;
+		}
 
 		if (subtitleFormat == 'dialog') {
 			if (segments.length == 0) {
@@ -108,17 +135,17 @@
 		let link = document.createElement('a');
 		link.href = `${CLIENT_API_HOST}/api/video/${tr.fileName}`;
 		link.target = '_blank';
-		link.download = tr.fileName.split('_WHSHPR_')[1] + '.mp4';
+		const name = tr.fileName.split('_WHSHPR_')[1];
+		link.download = /\.\w{2,4}$/.test(name) ? name : `${name}.mp4`;
 		link.click();
 	}
 
-	async function copyText() {
+	async function copy() {
 		// Copying follows the picked format, so the speaker transcript can be pasted
 		// straight into a document instead of having to go through a file.
-		let text =
-			subtitleFormat == 'dialog'
-				? buildSpeakerTranscript(selection.segments, speakerOptions())
-				: selection.text;
+		let text = selection.text;
+		if (subtitleFormat == 'summary') text = summaryText();
+		if (subtitleFormat == 'dialog') text = buildSpeakerTranscript(selection.segments, speakerOptions());
 
 		if (text == '') {
 			toast.error($_('modals.download.toasts.noData'));
@@ -126,140 +153,68 @@
 		}
 
 		try {
-			await navigator.clipboard.writeText(text);
+			await copyText(text);
 			toast.success($_('modals.download.toasts.copied'));
-			copied = true;
-			setTimeout(() => (copied = false), 1500);
 		} catch (err) {
-			console.error('Error in copying text: ', err);
+			toast.error(err.message);
 		}
 	}
+
+	$: languages = [
+		{ value: 'original', label: getLanguageLabel(tr?.result?.language, $locale) },
+		...(tr?.translations ?? []).map(({ targetLanguage }) => ({
+			value: targetLanguage,
+			label: getLanguageLabel(targetLanguage, $locale)
+		}))
+	];
 </script>
 
-<Modal bind:open size="md" let:close>
-	<div class="p-6">
-		<div class="flex items-start justify-between mb-6">
-			<div>
-				<h2 class="text-foreground text-[0.95rem] font-semibold">{$_('modals.download.title')}</h2>
-				{#if tr}
-					<p class="text-muted-foreground text-[0.72rem] font-mono mt-0.5 truncate max-w-[16rem]">
-						{tr.fileName.split('_WHSHPR_')[1]}
-					</p>
-				{/if}
+<Modal bind:open size="md" label={$_('detail.export')} let:close>
+	<div class="space-y-5 p-7">
+		<div class="flex items-start justify-between gap-4">
+			<div class="min-w-0">
+				<h2 class="text-2xl font-bold tracking-tight">{$_('detail.export')}</h2>
+				{#if tr}<p class="break-words text-muted-foreground">{recordingTitle(tr)}</p>{/if}
 			</div>
-			<button
-				on:click={close}
-				class="w-7 h-7 rounded-lg flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted transition-all shrink-0"
-			>
-				<X size={14} />
-			</button>
+			<IconButton title={$_('common.close')} on:click={close}><X size={18} /></IconButton>
 		</div>
 
 		{#if tr}
-			<div class="space-y-4 mb-7">
-				<!-- Format -->
-				<div>
-					<p class="text-muted-foreground mb-2 text-[0.72rem] uppercase tracking-wider">{$_('modals.download.fileFormat')}</p>
-					<div class="flex items-center gap-1.5 flex-wrap">
-						{#each formats as f}
-							<button
-								on:click={() => (subtitleFormat = f)}
-								class="px-3 py-1.5 rounded-lg border transition-all text-[0.78rem] font-medium uppercase {subtitleFormat ===
-								f
-									? 'bg-primary border-primary/50 text-primary-foreground shadow-lg shadow-primary/20'
-									: 'border-border bg-muted text-muted-foreground hover:text-foreground hover:border-border/80'}"
-							>
-								{f}
-							</button>
-						{/each}
-					</div>
-				</div>
-
-				<!-- Language -->
-				<div>
-					<p class="text-muted-foreground mb-2 text-[0.72rem] uppercase tracking-wider">{$_('modals.download.textLanguage')}</p>
-					<div class="flex items-center gap-1.5 flex-wrap">
-						<button
-							on:click={() => (language = 'original')}
-							class="px-3 py-1.5 rounded-lg border transition-all text-[0.78rem] font-medium uppercase {language ===
-							'original'
-								? 'bg-primary border-primary/50 text-primary-foreground shadow-lg shadow-primary/20'
-								: 'border-border bg-muted text-muted-foreground hover:text-foreground hover:border-border/80'}"
-						>
-							{tr.result.language}
-						</button>
-						{#each tr.translations as translation}
-							<button
-								on:click={() => (language = translation.targetLanguage)}
-								class="px-3 py-1.5 rounded-lg border transition-all text-[0.78rem] font-medium uppercase {language ===
-								translation.targetLanguage
-									? 'bg-primary border-primary/50 text-primary-foreground shadow-lg shadow-primary/20'
-									: 'border-border bg-muted text-muted-foreground hover:text-foreground hover:border-border/80'}"
-							>
-								{translation.targetLanguage}
-							</button>
-						{/each}
-					</div>
-				</div>
-
-				{#if subtitleFormat === 'json'}
-					<label class="flex items-center gap-2 cursor-pointer">
-						<Checkbox bind:checked={includeWords} />
-						<span class="text-muted-foreground text-[0.78rem]">{$_('modals.download.includeWords')}</span>
-					</label>
-				{/if}
-
-				{#if subtitleFormat === 'dialog'}
-					<p class="text-muted-foreground text-[0.72rem] leading-relaxed">
-						{$_('modals.download.dialogHint')}
-					</p>
-					<label class="flex items-center gap-2 cursor-pointer">
-						<Checkbox bind:checked={dialogTimestamps} />
-						<span class="text-muted-foreground text-[0.78rem]">{$_('modals.download.includeTimestamps')}</span>
-					</label>
-				{/if}
-
-				{#if speakerLabelsApply}
-					<label class="flex items-center gap-2 cursor-pointer">
-						<Checkbox bind:checked={includeSpeakers} />
-						<span class="text-muted-foreground text-[0.78rem]">{$_('modals.download.includeSpeakers')}</span>
-					</label>
-				{/if}
+			<div class="space-y-1.5">
+				<p class="text-sm font-semibold">{$_('modals.download.fileFormat')}</p>
+				<Chips
+					label={$_('modals.download.fileFormat')}
+					bind:value={subtitleFormat}
+					options={formats.map((f) => ({ value: f, label: $_(`modals.download.formats.${f}`) }))}
+				/>
 			</div>
 
-			<!-- Actions -->
-			<div class="grid grid-cols-3 gap-2">
-				<button
-					on:click={downloadSubtitle}
-					title={$_('modals.download.tooltipFile', { values: { format: subtitleFormat, language } })}
-					class="flex flex-col items-center gap-2 py-3.5 rounded-xl border border-emerald-500/20 bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500/20 hover:border-emerald-500/40 transition-all hover:scale-[1.02] active:scale-[0.98]"
-				>
-					<Download size={17} />
-					<span class="text-[0.7rem] font-semibold tracking-wider">{$_('modals.download.file')}</span>
-				</button>
-				<button
-					on:click={copyText}
-					title={$_('modals.download.tooltipCopy', { values: { language } })}
-					class="flex flex-col items-center gap-2 py-3.5 rounded-xl border transition-all hover:scale-[1.02] active:scale-[0.98] {copied
-						? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-400'
-						: 'border-blue-500/20 bg-blue-500/10 text-blue-400 hover:bg-blue-500/20 hover:border-blue-500/40'}"
-				>
-					{#if copied}<Check size={17} />{:else}<Copy size={17} />{/if}
-					<span class="text-[0.7rem] font-semibold tracking-wider">{$_('modals.download.copy')}</span>
-				</button>
-				<button
-					on:click={downloadMedia}
-					title={$_('modals.download.tooltipMedia')}
-					class="flex flex-col items-center gap-2 py-3.5 rounded-xl border border-violet-500/20 bg-violet-500/10 text-violet-400 hover:bg-violet-500/20 hover:border-violet-500/40 transition-all hover:scale-[1.02] active:scale-[0.98]"
-				>
-					<Film size={17} />
-					<span class="text-[0.7rem] font-semibold tracking-wider">{$_('modals.download.media')}</span>
-				</button>
+			{#if languages.length > 1 && subtitleFormat !== 'summary'}
+				<div class="space-y-1.5">
+					<p class="text-sm font-semibold">{$_('modals.download.textLanguage')}</p>
+					<Chips label={$_('modals.download.textLanguage')} bind:value={language} options={languages} />
+				</div>
+			{/if}
+
+			{#if subtitleFormat === 'json'}
+				<Switch bind:checked={includeWords} label={$_('modals.download.includeWords')} />
+			{:else if subtitleFormat === 'dialog'}
+				<Switch bind:checked={dialogTimestamps} label={$_('modals.download.includeTimestamps')} />
+			{:else if speakerLabelsApply}
+				<Switch bind:checked={includeSpeakers} label={$_('modals.download.includeSpeakers')} />
+			{/if}
+
+			<div class="flex flex-wrap justify-end gap-2.5">
+				<Button variant="ghost" class="mr-auto !px-0" on:click={downloadMedia}>
+					{$_('modals.download.media')}
+				</Button>
+				{#if ['summary', 'dialog', 'txt'].includes(subtitleFormat)}
+					<Button variant="secondary" on:click={copy}>{$_('modals.download.copy')}</Button>
+				{/if}
+				<Button on:click={downloadSubtitle}>{$_('modals.download.file')}</Button>
 			</div>
 		{:else}
-			<div class="flex items-center justify-center py-12 text-muted-foreground">
-				<Spinner size={28} />
-			</div>
+			<div class="flex justify-center py-12 text-muted-foreground"><Spinner size={28} /></div>
 		{/if}
 	</div>
 </Modal>

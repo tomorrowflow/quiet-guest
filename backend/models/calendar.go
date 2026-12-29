@@ -13,6 +13,7 @@ type CalendarSettings struct {
 	Language  string `bson:"language" json:"language"`
 	ModelSize string `bson:"model_size" json:"modelSize"`
 	Device    string `bson:"device" json:"device"`
+	Paused    bool   `bson:"paused" json:"paused"` // no new bots are sent, and scheduled ones are cancelled
 }
 
 // CalendarBooking remembers that a bot was sent to a calendar event. It outlives the

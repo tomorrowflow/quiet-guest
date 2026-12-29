@@ -1,106 +1,51 @@
 {
+	"nav": {
+		"label": "Main navigation",
+		"meetings": "Meetings",
+		"recordings": "Recordings",
+		"tasks": "Tasks"
+	},
 	"common": {
 		"refresh": "Refresh",
-		"close": "close",
+		"close": "Close",
 		"delete": "Delete",
 		"cancel": "Cancel",
-		"loading": "Loading...",
-		"uploading": "Uploading..."
+		"uploading": "Uploading…",
+		"save": "Save"
 	},
-	"language": {
-		"switcher": "Language"
-	},
-	"header": {
-		"title": "Whishper Reloaded",
-		"logoAlt": "Logo: a cloud whispering"
-	},
-	"footer": {
-		"version": "Whishper version: {version}",
-		"forkOf": "is a fork of",
-		"praise": "Praise the idea of the original creator."
-	},
-	"taglines": [
-		"Audio in, text out. What's your sound about?",
-		"Drop the beat, I'll drop the text!",
-		"Everybody knows the bird is the word!",
-		"From soundcheck to spellcheck!",
-		"I got 99 problems but transcribing ain't one!",
-		"I'm all ears!",
-		"iTranscribe, you dictate!",
-		"Lost for words?",
-		"Sound check 1, 2, 3...",
-		"Sound's up! What's your script?",
-		"Transcribe, transcribe, transcribe!",
-		"What are you transcribing today?",
-		"What's the story, morning wordy?",
-		"Words, don't come easy, but I can help find the way.",
-		"You speak, I write. It's no magic, just AI!",
-		"Can't understand that language? I can translate!",
-		"I mean every word I say!"
-	],
 	"home": {
-		"fileCount": "{count, plural, one {# file} other {# files}}",
-		"newTranscription": "✨ New transcription",
-		"serviceUnavailable": "🛑 Transcription service is unavailable: {error}",
-		"languagesUnavailable": "⚠️ Language features are unavailable: {error}",
+		"newTranscription": "Transcribe a file",
 		"search": {
-			"placeholder": "Search names and transcripts...",
+			"placeholder": "Search titles and transcripts",
 			"clear": "Clear",
-			"results": "{count, plural, one {Found in # transcript.} other {Found in # transcripts.}}",
+			"results": "{count, plural, one {# recording found.} other {# recordings found.}}",
 			"minChars": "Type at least 2 characters to search.",
 			"searching": "Searching...",
 			"allPlaces": "All {count} places",
 			"phraseHint": "For an exact phrase, use \"quotation marks\".",
-			"failed": "The transcripts could not be searched. Only file names are shown."
+			"failed": "The transcripts could not be searched. Only titles are shown."
 		},
 		"pagination": {
 			"first": "First",
-			"last": "Last",
-			"page": "Page {current} of {total}"
+			"last": "Last"
 		},
 		"empty": {
-			"noResults": "🔮 No transcriptions found 🔮",
-			"none": "🔮 No transcriptions yet 🔮"
+			"noResults": "Nothing found. Try another word or choose All.",
+			"none": "No recordings yet. Record a meeting or transcribe a file."
 		}
 	},
 	"transcription": {
-		"statusLabel": {
-			"done": "Completed"
-		},
-		"meta": {
-			"model": "Model: {model}",
-			"language": "Language: {language}",
-			"duration": "{duration} long",
-			"translations": "{count} translations",
-			"words": "{count} words",
-			"vadTooltip": "VAD Threshold: {threshold} Min Speech: {minSpeech}ms Min Silence: {minSilence}ms"
-		},
-		"status": {
-			"downloadingModel": "Downloading model \"{model}\"...",
-			"transcribing": "Transcribing... {percent}%",
-			"waitingTranscription": "Waiting for transcription...",
-			"pending": "Pending transcription... Language: {language}",
-			"waitingTranslation": "Waiting for translation...",
-			"failed": "Failed: Could not transcribe."
-		},
 		"actions": {
 			"edit": "Edit",
-			"download": "Download",
 			"read": "Read",
-			"rename": "Rename",
-			"uploadJson": "Upload JSON",
-			"translate": "Translate",
-			"delete": "Delete"
-		},
-		"toasts": {
-			"loadFailed": "Could not load transcription. Please try again."
+			"rename": "Rename"
 		}
 	},
 	"modals": {
 		"transcription": {
-			"pickFile": "Pick a file",
-			"dropHint": "or click to select · Audio and video supported",
-			"sourceUrl": "Or a source URL",
+			"pickFile": "Choose a file",
+			"dropHint": "Or drop it here. Audio and video work.",
+			"sourceUrl": "Or an address on the web",
 			"sourceUrlPlaceholder": "https://youtube.com/watch?v=Hd33fCdW",
 			"whisperModel": "Speech model",
 			"parakeetHint": "Parakeet recognizes the language by itself and does not use a beam size, prompt or hotwords.",
@@ -135,21 +80,24 @@
 			"vadMinSpeechPlaceholder": "0 (default)",
 			"vadMinSilence": "Min silence duration (ms)",
 			"vadMinSilencePlaceholder": "2000 (default)",
-			"start": "Start",
+			"start": "Transcribe",
 			"errorValidUrl": "Enter a valid URL",
 			"toasts": {
 				"invalidUrl": "You must enter a valid URL.",
 				"noFileOrUrl": "No file or URL.",
-				"success": "Success!",
+				"success": "The file is being transcribed",
 				"uploadFailed": "Upload failed",
 				"uploadError": "An error occurred during upload"
-			}
+			},
+			"otherFile": "Choose another file",
+			"diarize": "Tell the voices apart",
+			"minSpeakers": "At least this many people",
+			"maxSpeakers": "At most this many people",
+			"anyNumber": "Any number"
 		},
 		"translation": {
 			"title": "Translate",
 			"targetLanguage": "Target language",
-			"targetLanguages": "Target languages for {language}",
-			"pickOne": "Pick one",
 			"noLanguagesAvailable": "No languages available in LibreTranslate for this source language!",
 			"translate": "Translate",
 			"toasts": {
@@ -158,60 +106,61 @@
 			}
 		},
 		"rename": {
-			"title": "Rename Transcription",
-			"newFileName": "New file name",
-			"placeholder": "Enter new file name",
-			"rename": "Rename",
+			"title": "Rename",
+			"newFileName": "Title",
 			"toasts": {
-				"success": "File renamed successfully!",
-				"error": "Failed to rename file. Please try again."
+				"success": "Renamed",
+				"error": "That could not be renamed. Please try again."
 			}
 		},
 		"upload": {
-			"title": "Upload JSON",
-			"description": "Upload a JSON file to replace the transcription result for:",
-			"selectFile": "Select JSON File",
-			"upload": "Upload",
+			"title": "Replace with a JSON file",
+			"description": "Choose a JSON file that was exported from here. It replaces the text, times and speakers of “{title}”.",
+			"selectFile": "Choose a file",
+			"upload": "Replace",
 			"toasts": {
 				"invalidFile": "Please select a valid JSON file",
 				"noFile": "Please select a JSON file",
 				"noChanges": "No changes were made!",
-				"success": "JSON uploaded successfully",
+				"success": "The transcript was replaced",
 				"invalidFormat": "Invalid JSON file format",
 				"failed": "Failed to upload JSON"
 			}
 		},
 		"download": {
-			"title": "Download Options",
-			"fileFormat": "File Format",
-			"textLanguage": "Text Language",
+			"fileFormat": "Format",
+			"textLanguage": "Language",
 			"includeWords": "Include word-level timestamps",
-			"dialogHint": "Plain text transcript grouped by speaker turn, e.g. \"Speaker 1: Hello there\".",
 			"includeTimestamps": "Include timestamps",
 			"includeSpeakers": "Label speakers in cues",
 			"unknownSpeaker": "Unknown speaker",
-			"tooltipFile": "Download {format} file in {language}.",
-			"tooltipCopy": "Copy raw text in '{language}' language.",
-			"tooltipMedia": "Download source media",
-			"file": "File",
+			"file": "Download",
 			"copy": "Copy",
-			"media": "Media",
+			"media": "Download the recording",
 			"toasts": {
 				"noData": "No data available for download",
 				"copied": "Text copied to clipboard"
+			},
+			"formats": {
+				"summary": "Summary",
+				"dialog": "Transcript with speakers",
+				"txt": "Plain text",
+				"srt": "Subtitles (SRT)",
+				"vtt": "Subtitles (VTT)",
+				"json": "All data (JSON)"
 			}
 		},
 		"delete": {
-			"title": "Delete transcription?",
-			"message": "The transcription and its audio file will be permanently deleted. This cannot be undone.",
+			"title": "Delete this recording?",
+			"message": "The recording, the transcript, the summary and its tasks are deleted for good.",
 			"toasts": {
-				"success": "Transcription deleted.",
-				"error": "Failed to delete the transcription. Please try again."
+				"success": "Deleted",
+				"error": "That could not be deleted. Please try again."
 			}
 		},
 		"speakers": {
-			"title": "Speakers",
-			"hint": "Give each voice a name; it replaces \"Speaker N\" throughout the transcript and in downloads. If diarization split one person into two voices (e.g. after a microphone change), join them with \"Join into…\".",
+			"title": "Name the speakers",
+			"hint": "The names appear in the transcript, in the tasks and in exports. If one person was split into two voices, join them.",
 			"stats": "{duration} · {count, plural, one {# segment} other {# segments}}",
 			"listen": "Listen to this voice",
 			"merged": "{from} voices → {to} speakers",
@@ -234,11 +183,10 @@
 		},
 		"segmentSpeakers": {
 			"title": "Correct the speaker",
-			"hint": "Diarization assigned these sentences to the same speaker. Pick the right speaker for each sentence; the paragraph is split where the speaker changes.",
+			"hint": "These sentences were given to the same speaker. Choose who really said each one.",
 			"listen": "Listen to this sentence",
 			"speakerFor": "Speaker of the sentence at {time}",
 			"newSpeaker": "New speaker ({name})",
-			"save": "Save",
 			"toasts": {
 				"success": "Speakers corrected.",
 				"error": "Failed to correct the speakers. Please try again.",
@@ -247,54 +195,41 @@
 		}
 	},
 	"editor": {
-		"back": "Back",
-		"waitingTask": "Waiting for task to finish {action}...",
-		"actionTranslating": "translating",
-		"actionTranscribing": "transcribing",
-		"home": "Home",
-		"save": "Save (Ctrl+S)",
-		"audioMode": "Audio Mode",
-		"exitAudioMode": "Exit Audio Mode",
-		"subtitlesLanguage": "Subtitles language",
 		"table": {
 			"start": "Start",
 			"end": "End",
-			"text": "Text",
-			"info": "Info"
+			"text": "Text"
 		},
-		"noMoreSegments": "No more segments to load",
-		"loadingMore": "Loading more...",
-		"goToCurrentSegment": "Go to segment at current time",
+		"goToCurrentSegment": "Go to what is playing now",
 		"segment": {
-			"setToCurrentTime": "Set to current time",
-			"cps": "CPS: {value}",
-			"duration": "Duration: {value}s",
-			"insertAbove": "Insert Above",
-			"insertBelow": "Insert Below",
-			"split": "Split segment"
+			"setToCurrentTime": "Use the time of the player",
+			"insertAbove": "Insert above",
+			"insertBelow": "Insert below",
+			"split": "Split",
+			"pace": "{seconds} s, {speed} characters per second",
+			"tooFast": "{seconds} s, {speed} characters per second, hard to read as a subtitle"
 		},
 		"settings": {
-			"seekOnClick": "Seek on click",
-			"seekOnClickTooltip": "When clicking a timestamp input or a segment's text, seek the video to that position.",
-			"autosave": "Autosave",
-			"autosaveTooltip": "Automatically save changes every 30s."
-		},
-		"goTo": {
-			"placeholder": "0-{max}",
-			"goToSegment": "Go to segment",
-			"goAndSeek": "Go & Seek to segment start"
+			"seekOnClick": "Click jumps to the sound",
+			"autosave": "Save by itself"
 		},
 		"toasts": {
-			"noChanges": "No changes were made!",
-			"saveError": "Couldn't save!",
-			"autosaving": "Autosaving...",
-			"saved": "Saved!",
-			"autosaveDisabled": "Autosave is disabled.",
-			"autosaveEnabled": "Autosave enabled.",
-			"mediaFailed": "Failed to retrieve media file: {detail}. Media capabilities are disabled."
+			"saveError": "Could not be saved. Please try again.",
+			"saved": "Saved"
 		},
-		"speaker": "Speaker: {name} — click to change",
-		"newSpeaker": "New ({name})"
+		"speaker": "Speaker",
+		"newSpeaker": "New ({name})",
+		"undo": "Undo",
+		"unsaved": "Not saved yet",
+		"unchanged": "No changes",
+		"leave": {
+			"title": "Save your changes?",
+			"text": "You changed the transcript and have not saved it yet.",
+			"discard": "Discard"
+		},
+		"addFirst": "Add text",
+		"hideVideo": "Hide the video",
+		"showVideo": "Show the video"
 	},
 	"media": {
 		"connecting": "Connecting to the audio…",
@@ -317,92 +252,113 @@
 		"joinNow": "Leave empty to join now",
 		"botName": "Name shown in the meeting",
 		"language": "Language",
-		"send": "Send the bot",
-		"notice": "The bot is visible to everyone in the meeting. Make sure that all participants agree to being recorded.",
-		"sendFailed": "The bot could not be sent",
+		"send": "Send the guest",
+		"notice": "Everyone in the meeting can see the guest. Make sure they agree to being recorded.",
+		"sendFailed": "The guest could not be sent",
 		"untitled": "Meeting",
 		"stop": "Stop recording",
 		"cancel": "Cancel",
 		"dismiss": "Remove",
 		"stopFailed": "That did not work",
-		"confirmStop": "Stop recording and make the bot leave? What was recorded so far will be transcribed.",
+		"confirmStop": "The guest leaves the meeting. What was recorded so far is kept and transcribed.",
 		"suggested": "Some names come from the recorded meeting. Please check them before saving.",
-		"scheduledFor": "Scheduled for {time}",
 		"phase": {
-			"scheduled": "Scheduled",
+			"scheduled": "Will be recorded",
 			"joining": "Joining…",
 			"waiting": "Waiting to be let in",
 			"recording": "Recording",
 			"finishing": "Fetching the recording…",
-			"failed": "Failed"
-		}
+			"failed": "Could not be recorded"
+		},
+		"more": "More options",
+		"stopTitle": "Stop the recording?"
 	},
 	"settings": {
 		"title": "Settings",
-		"link": "Outlook calendar and announcement",
 		"announcement": "Announce the recording",
-		"announcementIntro": "When the recording starts, the bot says this once and writes it in the chat. It applies to every meeting the bot records.",
-		"announcementOff": "No announcement",
-		"announcementHint": "The meeting may not allow guests to speak or write. People who join later do not hear it, so also mention the recording in the invitation.",
+		"announcementOff": "Off",
+		"announcementHint": "Said once and written in the chat when the recording starts. Some meetings do not let guests speak or write. People who join later do not hear it.",
 		"listen": "Listen to the announcement",
 		"notAnnounced": "The recording could not be announced. Please tell the participants yourself.",
 		"noAttendee": "Recording meetings needs Attendee, which is not set up.",
 		"languages": {
 			"de": "German",
 			"en": "English"
-		}
+		},
+		"loadFailed": "The settings could not be loaded.",
+		"inMeeting": "In the meeting",
+		"inMeetingIntro": "What the others see and hear.",
+		"transcripts": "Transcripts",
+		"transcriptsIntro": "Used for every meeting and file. You can change it for a single one.",
+		"autoLanguage": "Detect automatically",
+		"modelHint": "Larger models are more accurate and take longer.",
+		"openDictionary": "Open the dictionary",
+		"app": "This app",
+		"appIntro": "Recordings stay on the computer it runs on.",
+		"appearance": "Appearance",
+		"themes": {
+			"system": "Same as the system",
+			"light": "Light",
+			"dark": "Dark"
+		},
+		"appLanguage": "Language of the app",
+		"count": "{count, plural, one {# recording} other {# recordings}}, {size}",
+		"running": "Running",
+		"notRunning": "Not available",
+		"setUp": "Set up",
+		"notSetUp": "Not set up",
+		"facts": {
+			"recordings": "Recordings",
+			"transcription": "Transcription",
+			"meetings": "Joining meetings",
+			"summaries": "Summaries",
+			"translations": "Translations",
+			"about": "About"
+		},
+		"basedOn": "based on",
+		"licence": "Open source under the AGPL."
 	},
 	"calendar": {
-		"title": "Record meetings from Outlook",
-		"intro": "Give a meeting a category in Outlook, and the bot joins it by itself. Whishper only reads your calendar.",
+		"title": "Record from Outlook",
+		"intro": "Meetings with your category are recorded automatically. The app only reads your calendar.",
 		"connect": "Connect Outlook",
 		"reconnect": "Connect again",
 		"disconnect": "Disconnect",
-		"confirmDisconnect": "Disconnect Outlook? Bots that have not joined yet are cancelled.",
+		"confirmDisconnect": "Meetings from Outlook that have not started yet will not be recorded.",
 		"enterCode": "Open this page and enter the code:",
 		"connected": "Outlook is connected.",
 		"checked": "Last checked at {time}.",
 		"category": "Category of the meetings to record",
 		"categoryHint": "For example “Red category”. Leave it empty to record nothing. In a recurring meeting, the category applies to every date.",
-		"save": "Save",
 		"saved": "Saved",
 		"failed": "That did not work",
-		"fromCalendar": "from your calendar",
-		"kept": "the category disappeared when the meeting was changed. Skip it if it should not be recorded.",
-		"noLink": "No Teams link or other meeting link found, so the bot cannot join. Add one in Outlook, or remove the category.",
-		"skipped": "skipped, will not be recorded",
-		"unskip": "Record after all",
+		"kept": "The category disappeared when the meeting was changed. Skip it if it should not be recorded.",
+		"noLink": "No meeting link in the invitation, so it cannot be recorded",
+		"skipped": "Will not be recorded",
+		"unskip": "Record",
 		"unskipped": "The meeting will be recorded",
 		"notConfigured": "The connection to Outlook is not set up. The README explains how.",
-		"skip": "Skip this one"
+		"skip": "Skip",
+		"on": "On",
+		"paused": "Paused",
+		"pausedHint": "Nothing from Outlook is recorded until you turn it on again. Meetings you added yourself are still recorded.",
+		"disconnectTitle": "Disconnect Outlook?"
 	},
 	"reader": {
-		"back": "Back to the list",
-		"openEditor": "Open in the editor",
-		"download": "Download transcript",
-		"waiting": "Waiting for the transcription to finish...",
+		"waiting": "This recording is still being transcribed…",
 		"empty": "This transcription has no text yet.",
-		"end": "End of the conversation",
-		"loadingMore": "Loading more...",
-		"paragraphs": "{count, plural, one {# paragraph} other {# paragraphs}}",
-		"speakers": "{count, plural, one {# speaker} other {# speakers}}",
 		"seekHere": "Jump to this paragraph",
 		"play": "Play",
 		"pause": "Pause",
 		"seek": "Seek",
 		"locate": "Go to the paragraph playing now",
-		"mediaError": "Could not load audio — {error}",
+		"mediaError": "The recording cannot be played. The transcript still works.",
 		"search": {
-			"placeholder": "Search the conversation",
+			"placeholder": "Search this transcript",
 			"matches": "{current} of {total}",
 			"noMatches": "No matches",
 			"prev": "Previous match",
 			"next": "Next match"
-		},
-		"goTo": {
-			"placeholder": "1-{max}",
-			"goToParagraph": "Go to paragraph",
-			"goAndSeek": "Go to paragraph and play from there"
 		},
 		"renameSpeakers": "Name the speakers",
 		"renameSpeaker": "Rename {name}",
@@ -416,14 +372,14 @@
 			"anyway": "Summarize anyway",
 			"noSpeakers": "This recording has no speakers, so tasks can only be assigned to people who are mentioned by name.",
 			"stale": "The text or the speakers changed after this summary was created.",
-			"again": "Create again",
-			"confirmAgain": "This replaces the summary and all action items, including your changes. Continue?",
+			"again": "Write again",
+			"confirmAgain": "This replaces the summary and all its tasks, including your changes. It can take a minute or two.",
 			"copy": "Copy as Markdown",
 			"copied": "Summary copied",
 			"failed": "The summary could not be created",
 			"saveFailed": "The change could not be saved",
-			"actionItems": "Action items",
-			"noActionItems": "No action items found.",
+			"actionItems": "Tasks",
+			"noActionItems": "No tasks found.",
 			"decisions": "Decisions",
 			"topics": "Topics",
 			"openQuestions": "Open questions",
@@ -435,27 +391,27 @@
 			"unverified": "Source not found in the transcript, please check",
 			"jump": "Jump to this passage",
 			"hide": "Hide summary",
-			"show": "Show summary"
+			"show": "Show summary",
+			"notSetUp": "Summaries are not set up."
 		},
 		"corrector": {
 			"title": "Corrections",
-			"show": "Show corrections",
 			"hide": "Hide corrections",
-			"hint": "Select words in the text to correct them. Highlighted words may be misheard names or terms.",
+			"hint": "These words may be misheard. You can also select any words in the transcript to correct them.",
 			"running": "Looking for the correct spellings. This can take a minute or two…",
 			"failed": "The spellings could not be checked",
 			"retry": "Try again",
 			"correct": "Correct",
 			"field": "Correct spelling of “{word}”",
 			"all": "{count, plural, one {Correct # place in this transcript} other {Correct all # places in this transcript}}",
-			"remember": "Remember for future transcripts",
-			"isRight": "The spelling is right, add it to the glossary",
+			"remember": "Remember in the dictionary",
+			"isRight": "The spelling is right, add it to the dictionary",
 			"common": "“{word}” is an ordinary word. It would then be replaced in every new transcript.",
 			"ignore": "Ignore",
 			"ignored": "“{word}” will not be suggested again.",
 			"undo": "Undo",
 			"saved": "{count, plural, one {# place corrected.} other {# places corrected.}}",
-			"remembered": "“{term}” saved in the glossary.",
+			"remembered": "“{term}” saved in the dictionary.",
 			"listen": "Listen to “{word}”",
 			"play": "Listen",
 			"previous": "Previous word",
@@ -463,40 +419,35 @@
 			"showOrdinary": "{count, plural, one {Show # more, probably an ordinary word} other {Show # more, probably ordinary words}}",
 			"hideOrdinary": "Hide ordinary words",
 			"changed": "The text has changed in the meantime. Reload the page and try again.",
-			"saveFailed": "The correction could not be saved"
+			"saveFailed": "The correction could not be saved",
+			"perhaps": "Perhaps {word}"
 		},
-		"corrections": "{count, plural, one {# term corrected} other {# terms corrected}}",
-		"correctionsHint": "Corrected terms, underlined in the text",
-		"corrected": "Transcribed as “{from}”"
-	},
-	"layout": {
-		"serviceErrors": {
-			"languagesFetch": "Could not fetch available languages.",
-			"serviceReporting": "Transcription service is reporting an error. New transcriptions are unavailable.",
-			"serviceUnreachable": "Could not reach transcription service. Cannot create new transcriptions."
-		}
+		"corrected": "Transcribed as “{from}”",
+		"view": "Beside the transcript",
+		"transcript": "Transcript",
+		"language": "Language of the transcript"
 	},
 	"glossary": {
-		"title": "Glossary",
-		"intro": "Names and terms in their correct spelling. Every new transcription is corrected with them, and the reading view marks what was changed.",
-		"add": "Add term",
+		"title": "Dictionary",
+		"intro": "Names and terms in their correct spelling. Every new transcript is corrected with them, and the text shows what was changed.",
+		"add": "Add a word",
 		"import": "Import CSV",
 		"export": "Export CSV",
-		"search": "Search the glossary",
+		"search": "Search the dictionary",
 		"term": "Correct spelling",
 		"context": "Note",
 		"contextPlaceholder": "Company, person, product…",
-		"soundsLike": "Known misspellings",
+		"soundsLike": "Often heard as",
 		"soundsLikePlaceholder": "As the transcription wrote them, separated by commas",
 		"soundsLikeHint": "Each of these is always replaced, in upper and lower case. Do not list words that also have their own meaning.",
-		"noSoundsLike": "No misspellings yet, so only its upper and lower case is corrected",
+		"noSoundsLike": "Only upper and lower case is corrected",
 		"save": "Save",
 		"edit": "Edit {term}",
 		"delete": "Delete {term}",
-		"noMatches": "No matching terms",
-		"empty": "The glossary is empty. Add the first term, or import a CSV file with the columns Term, Sounds like and Context. Separate several misspellings with |.",
+		"noMatches": "No matching words",
+		"empty": "The dictionary is empty. Add the first word, or import a CSV file with the columns Term, Sounds like and Context. Separate several misspellings with a vertical bar.",
 		"imported": "{count, plural, one {# term imported} other {# terms imported}}",
-		"loadFailed": "The glossary could not be loaded",
+		"loadFailed": "The dictionary could not be loaded",
 		"saveFailed": "The term could not be saved",
 		"deleteFailed": "The term could not be deleted",
 		"importFailed": "The file could not be imported",
@@ -507,6 +458,66 @@
 			"taken": "“{value}” already belongs to the term “{term}”",
 			"encoding": "The file is not in UTF-8. In Excel, save it as “CSV UTF-8”.",
 			"file": "The file needs a first row with the column Term"
+		},
+		"new": "New word"
+	},
+	"service": {
+		"unavailable": "Transcription is not available.",
+		"hint": "New files cannot be transcribed until it runs again. Everything else works."
+	},
+	"error": {
+		"notFound": "This page does not exist",
+		"failed": "This page could not be loaded"
+	},
+	"player": {
+		"speed": "Speed"
+	},
+	"agenda": {
+		"readSummary": "Read summary",
+		"addLink": "Add link",
+		"empty": "No meetings to record today.",
+		"loadFailed": "The meetings could not be loaded.",
+		"calendarError": "Outlook could not be read.",
+		"category": "Meetings with the category “{category}” in Outlook appear here.",
+		"noCategory": "Choose an Outlook category in the settings, and its meetings appear here.",
+		"notConnected": "Connect Outlook in the settings to record meetings by themselves.",
+		"paused": "Recording from Outlook is paused."
+	},
+	"recordings": {
+		"show": "Show",
+		"all": "All",
+		"uploads": "Uploads",
+		"meeting": "Meeting",
+		"upload": "Upload",
+		"openTasks": "{count, plural, one {# open task} other {# open tasks}}",
+		"state": {
+			"failed": "Could not be transcribed",
+			"pending": "Waiting to be transcribed",
+			"translating": "Translating…",
+			"model": "Downloading the speech model…",
+			"speakers": "Telling the voices apart…",
+			"starting": "Starting to transcribe…",
+			"running": "Transcribing, {percent}% done",
+			"summary": "Summary ready",
+			"names": "Transcript ready, speakers have no names yet",
+			"ready": "Transcript ready"
 		}
+	},
+	"tasks": {
+		"of": "Tasks of",
+		"everyone": "Everyone",
+		"nobody": "No name",
+		"withDone": "Show done",
+		"empty": "No tasks yet. They come from the summaries of your recordings.",
+		"noneOpen": "No open tasks.",
+		"loadFailed": "The tasks could not be loaded."
+	},
+	"detail": {
+		"export": "Export",
+		"more": "More",
+		"translate": "Translate",
+		"summaryAgain": "Write the summary again",
+		"replace": "Replace with a JSON file",
+		"translating": "The translation is being written. You can go on reading."
 	}
 }

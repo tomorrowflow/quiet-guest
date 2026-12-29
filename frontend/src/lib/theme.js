@@ -1,43 +1,39 @@
 import { writable } from 'svelte/store';
 import { browser } from '$app/environment';
 
+export const THEMES = ['system', 'light', 'dark'];
+
+const prefersDark = browser ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+
 function getInitial() {
-	if (!browser) return 'dark';
-	const stored = localStorage.getItem('theme');
-	if (stored === 'dark' || stored === 'light') return stored;
-	return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-}
-
-function applyTheme(value) {
-	if (!browser) return;
-	document.documentElement.classList.toggle('dark', value === 'dark');
+	if (!browser) return 'system';
 	try {
-		localStorage.setItem('theme', value);
+		const stored = localStorage.getItem('theme');
+		if (THEMES.includes(stored)) return stored;
 	} catch (e) {
-		/* ignore */
+		/* not allowed to read anything */
 	}
+	return 'system';
 }
 
-function createTheme() {
-	const initial = getInitial();
-	const { subscribe, set, update } = writable(initial);
-
-	// Keep the DOM/localStorage in sync with the initial value on the client.
-	applyTheme(initial);
-
-	return {
-		subscribe,
-		set: (value) => {
-			applyTheme(value);
-			set(value);
-		},
-		toggle: () =>
-			update((value) => {
-				const next = value === 'dark' ? 'light' : 'dark';
-				applyTheme(next);
-				return next;
-			})
-	};
+// app.html does the same before the first paint.
+function apply(value) {
+	const dark = value === 'dark' || (value === 'system' && prefersDark.matches);
+	document.documentElement.classList.toggle('dark', dark);
 }
 
-export const theme = createTheme();
+export const theme = writable(getInitial());
+
+if (browser) {
+	let current;
+	theme.subscribe((value) => {
+		current = value;
+		apply(value);
+		try {
+			localStorage.setItem('theme', value);
+		} catch (e) {
+			/* not allowed to store anything */
+		}
+	});
+	prefersDark.addEventListener('change', () => apply(current));
+}

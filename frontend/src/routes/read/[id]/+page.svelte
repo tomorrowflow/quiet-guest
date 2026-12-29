@@ -1,22 +1,16 @@
 <script>
-	import { Toaster } from 'svelte-french-toast';
 	import Reader from '$lib/components/Reader.svelte';
-	import Spinner from '$lib/components/ui/Spinner.svelte';
+	import { showRecording } from '$lib/openRecording';
+	import { recordingTitle } from '$lib/recordings';
 	import { currentTranscription } from '$lib/stores';
+
+	export let data;
+	$: showRecording(data.recording);
 </script>
 
-<Toaster
-	toastOptions={{
-		style: 'background: var(--card); color: var(--foreground); border: 1px solid var(--border);'
-	}}
-/>
+<svelte:head><title>{recordingTitle($currentTranscription ?? data.recording)} · Quiet Guest</title></svelte:head>
 
-{#if $currentTranscription}
-	<div class="min-h-screen bg-background">
-		<Reader />
-	</div>
-{:else}
-	<div class="flex h-screen w-screen items-center justify-center bg-background text-muted-foreground">
-		<Spinner size={40} />
-	</div>
+{#if $currentTranscription?.id === data.recording.id}
+	<!-- Anew when the transcription is ready. -->
+	{#key `${data.recording.id} ${$currentTranscription.status >= 2}`}<Reader />{/key}
 {/if}

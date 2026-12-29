@@ -1,11 +1,13 @@
 <script>
+	import { recordingTitle } from '$lib/recordings';
 	import { uploadJSON } from '$lib/utils';
 	import toast from 'svelte-french-toast';
 	import { _ } from 'svelte-i18n';
 	import Modal from './ui/Modal.svelte';
 	import Button from './ui/Button.svelte';
+	import IconButton from './ui/IconButton.svelte';
 	import Spinner from './ui/Spinner.svelte';
-	import { Upload, X, FileBraces } from 'lucide-svelte';
+	import { X } from 'lucide-svelte';
 
 	export let open = false;
 	export let tr;
@@ -39,7 +41,7 @@
 			const result = await uploadJSON(tr.id, jsonData);
 
 			if (result.noChanges) {
-				toast($_('modals.upload.toasts.noChanges'), { icon: '👐' });
+				toast($_('modals.upload.toasts.noChanges'));
 			} else {
 				toast.success($_('modals.upload.toasts.success'));
 				clearFile();
@@ -63,76 +65,38 @@
 	}
 </script>
 
-<Modal bind:open size="md" let:close>
-	<div class="p-6">
-		<div class="flex items-center justify-between mb-5">
-			<div class="flex items-center gap-2.5">
-				<div class="w-8 h-8 rounded-lg bg-primary/15 border border-primary/25 flex items-center justify-center">
-					<Upload size={14} class="text-primary" />
-				</div>
-				<h2 class="text-foreground text-[0.95rem] font-semibold">{$_('modals.upload.title')}</h2>
-			</div>
-			<button
-				on:click={close}
-				class="w-7 h-7 rounded-lg flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted transition-all"
-			>
-				<X size={14} />
-			</button>
+<Modal bind:open size="md" label={$_('modals.upload.title')} let:close>
+	<div class="space-y-5 p-7">
+		<div class="flex items-start justify-between gap-4">
+			<h2 class="text-2xl font-bold tracking-tight">{$_('modals.upload.title')}</h2>
+			<IconButton title={$_('common.close')} on:click={close}><X size={18} /></IconButton>
 		</div>
 
 		{#if tr}
-			<p class="text-muted-foreground text-[0.8rem] mb-4">
-				{$_('modals.upload.description')}<br />
-				<span class="font-mono text-foreground">{tr.fileName.split('_WHSHPR_')[1]}</span>
-			</p>
+			<p>{$_('modals.upload.description', { values: { title: recordingTitle(tr) } })}</p>
 
-			<label for="jsonFile" class="text-muted-foreground mb-2 block text-[0.72rem] uppercase tracking-wider">
-				{$_('modals.upload.selectFile')}
-			</label>
-
-			<button
-				on:click={() => fileInput?.click()}
-				class="w-full flex items-center gap-3 rounded-xl border-2 border-dashed border-border hover:border-primary/40 hover:bg-muted/50 px-4 py-5 transition-all text-left {uploading
-					? 'opacity-60 pointer-events-none'
-					: ''}"
-			>
-				<div class="w-10 h-10 rounded-lg bg-muted border border-border flex items-center justify-center shrink-0">
-					<FileBraces size={18} class="text-muted-foreground" />
-				</div>
-				<div class="min-w-0">
-					{#if selectedFile}
-						<p class="text-foreground text-[0.85rem] font-mono truncate">{selectedFile.name}</p>
-					{:else}
-						<p class="text-foreground text-[0.85rem] font-medium">{$_('modals.upload.selectFile')}</p>
-						<p class="text-muted-foreground text-[0.72rem]">.json</p>
-					{/if}
-				</div>
-			</button>
+			<div class="flex flex-wrap items-center gap-3">
+				<Button variant="secondary" disabled={uploading} on:click={() => fileInput.click()}>
+					{$_('modals.upload.selectFile')}
+				</Button>
+				{#if selectedFile}<span class="min-w-0 break-all">{selectedFile.name}</span>{/if}
+			</div>
 			<input
 				bind:this={fileInput}
 				type="file"
-				id="jsonFile"
 				accept=".json,application/json"
+				aria-label={$_('modals.upload.selectFile')}
 				on:change={handleFileSelect}
 				class="hidden"
 				disabled={uploading}
 			/>
 
-			<div class="flex items-center justify-end gap-2 mt-6">
-				<Button variant="secondary" size="sm" on:click={close}>{$_('common.cancel')}</Button>
-				<Button size="sm" on:click={handleUpload} disabled={!selectedFile || uploading}>
-					{#if uploading}
-						<Spinner size={14} />
-						{$_('common.uploading')}
-					{:else}
-						<Upload size={14} />
-						{$_('modals.upload.upload')}
-					{/if}
+			<div class="flex flex-wrap justify-end gap-2.5">
+				<Button variant="secondary" on:click={close}>{$_('common.cancel')}</Button>
+				<Button on:click={handleUpload} disabled={!selectedFile || uploading}>
+					{#if uploading}<Spinner size={16} />{/if}
+					{$_('modals.upload.upload')}
 				</Button>
-			</div>
-		{:else}
-			<div class="flex items-center justify-center py-12 text-muted-foreground">
-				<Spinner size={28} />
 			</div>
 		{/if}
 	</div>

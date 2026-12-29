@@ -23,7 +23,7 @@ import (
 const (
 	meetingPollInterval = 10 * time.Second
 	maxMeetingTitle     = 120
-	defaultBotName      = "Whishper (recording)"
+	defaultBotName      = "Quiet Guest (recording)"
 )
 
 func (s *Server) registerMeetingRoutes() {
@@ -234,12 +234,20 @@ func (s *Server) importMeeting(m *models.Meeting) error {
 			return err
 		}
 
+		recordedAt := m.ID.Timestamp()
+		if start > 0 {
+			recordedAt = time.UnixMilli(start)
+		} else if m.JoinAt != nil {
+			recordedAt = *m.JoinAt
+		}
+
 		// The same settings the form for new transcriptions starts with.
 		vadThreshold := 0.2
 		t, err := s.Db.NewTranscription(&models.Transcription{
 			ID: m.ID, Status: models.TranscriptionStatusPending, Task: "transcribe", FileName: filename,
 			Language: m.Language, ModelSize: m.ModelSize, Device: m.Device, BeamSize: 5,
 			VadFilter: true, VadThreshold: &vadThreshold, Diarize: true, SpeechIntervals: speech,
+			RecordedAt: &recordedAt,
 		})
 		if err != nil && !mongo.IsDuplicateKeyError(err) {
 			os.Remove(path)

@@ -10,6 +10,6 @@
 	bind:checked
 	{disabled}
 	on:change
-	class="h-4 w-4 rounded-md border border-border bg-muted accent-[var(--primary)] focus:outline-none focus:ring-2 focus:ring-primary/40 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed {className}"
+	class="h-5 w-5 shrink-0 accent-[var(--primary)] disabled:cursor-not-allowed disabled:opacity-40 {className}"
 	{...$$restProps}
 />

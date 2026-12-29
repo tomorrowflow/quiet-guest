@@ -1,272 +1,441 @@
 <script>
-	import { onMount } from 'svelte';
+	import { onDestroy, onMount, tick } from 'svelte';
 	import toast from 'svelte-french-toast';
-	import { editorSettings, currentTranscription, editorHistory, audioMode, mediaFailed } from '$lib/stores';
-	import EditorSettings from './EditorSettings.svelte';
+	import { _, locale } from 'svelte-i18n';
+	import { LocateFixed, Undo2 } from 'lucide-svelte';
+	import { beforeNavigate, goto } from '$app/navigation';
+	import { ask } from '$lib/confirm';
+	import { getLanguageLabel } from '$lib/languages';
+	import { STATUS } from '$lib/recordings';
+	import { isWaitingForAudio, resilientMedia } from '$lib/resilientMedia';
+	import { currentTranscription, currentVideoPlayerTime, editorDirty, editorSettings } from '$lib/stores';
+	import { CLIENT_API_HOST, nextSpeakerLabel, speakerLabels } from '$lib/utils';
+	import { whenVisible } from '$lib/whenVisible';
+	import DetailHeader from './DetailHeader.svelte';
 	import EditorSegment from './EditorSegment.svelte';
-	import GoToSegment from './GoToSegment.svelte';
+	import PlayerBar from './PlayerBar.svelte';
+	import Button from './ui/Button.svelte';
 	import IconButton from './ui/IconButton.svelte';
 	import Select from './ui/Select.svelte';
 	import Spinner from './ui/Spinner.svelte';
-	import ThemeToggle from './ui/ThemeToggle.svelte';
-	import { ArrowLeft, Save, Volume2, MonitorPlay } from 'lucide-svelte';
-	import { _ } from 'svelte-i18n';
+	import Switch from './ui/Switch.svelte';
 
-	export let language;
-	export let segmentsToShow;
-	export let setSegmentsToShow;
+	const PER_PAGE = 20;
+	const TYPING_PAUSE = 800; // ms; what is typed without a longer pause is undone together
+	const MAX_STEPS = 100;
+	const SEEK_TOLERANCE = 0.1; // seconds
+	const STEP = 10; // seconds, for the keys F7 and F9
+	const AUDIO_FILE =
+		/\.(mp3|m4a|m4b|wav|aac|ogg|oga|flac|aiff?|wma|alac|opus|amr|pcm|mka|wv|ape|au|ra|ac3|dts|midi?|mpa|mpc|spx|tta|voc|caf|gsm|tak)$/i;
 
-	const audioExtensions = [
-		'mp3', 'm4a', 'wav', 'aac', 'ogg', 'flac', 'aiff', 'wma', 'alac', 'opus', 'amr', 'pcm', 'mka', 'dsd', 'wv', 'ape', 'm3u', 'm3u8', 'pls', 'aif', 'au', 'ra', 'ram', 'ac3', 'dts', 'mid', 'midi', 'mpa', 'mpc', 'oga', 'spx', 'tta', 'voc', 'vox', 'caf', 'snd', 'kar', 'mod', 's3m', 'xm', 'it', 'mtm', 'umx', 'amz', 'mogg', '8svx', 'cda', 'gsm', 'ivs', 'mlp', 'msv', 'nmf', 'shn', 'tak', 'vqf', 'xa'
-	];
+	let language = 'original';
+	let rowsToShow = PER_PAGE;
 
-	function isAudioOnlyFile(fileName) {
-		if (!fileName) return false;
-		const ext = fileName.split('.').pop().toLowerCase();
-		return audioExtensions.includes(ext);
+	$: result = resultOf($currentTranscription, language);
+	$: segments = result?.segments ?? [];
+	$: speakers = {
+		labels: speakerLabels($currentTranscription.result?.segments),
+		next: nextSpeakerLabel($currentTranscription.result?.segments ?? [])
+	};
+
+	const resultOf = (tr, language) =>
+		language === 'original'
+			? tr.result
+			: tr.translations.find((t) => t.targetLanguage === language)?.result;
+
+	// --- Changing and undoing -------------------------------------------------
+	// Each step holds the segments of all languages. Segments are replaced and never
+	// changed in place, so the steps share those that stay the same.
+	let steps = [snapshot()];
+	let saved = steps[0];
+	let typing = null; // timer: something was typed that is not a step yet
+	let saving = false;
+
+	$: dirty = steps[steps.length - 1] !== saved || typing !== null;
+	$: $editorDirty = dirty;
+
+	function snapshot() {
+		const { result, translations } = $currentTranscription;
+		const all = new Map([['original', result?.segments ?? []]]);
+		for (const t of translations) all.set(t.targetLanguage, t.result.segments);
+		return all;
 	}
 
-	let isAudioOnly = false;
-
-	$: {
-		if ($currentTranscription && $currentTranscription.fileName) {
-			isAudioOnly = isAudioOnlyFile($currentTranscription.fileName);
-			if (isAudioOnly && !$audioMode) {
-				$audioMode = true;
-			}
-		}
+	function show(all) {
+		const text = (list) => list.map((s) => s.text).join(' ').replace(/\s+/g, ' ');
+		const put = (result, list) =>
+			!list || list === result.segments ? result : { ...result, segments: list, text: text(list) };
+		$currentTranscription = {
+			...$currentTranscription,
+			result: put($currentTranscription.result, all.get('original')),
+			translations: $currentTranscription.translations.map((t) => ({
+				...t,
+				result: put(t.result, all.get(t.targetLanguage))
+			}))
+		};
 	}
 
-	function loadMore() {
-		setSegmentsToShow(segmentsToShow + 10);
-	}
-	let loadMoreButton;
-
-	async function textFromSegments() {
-		let text = '';
-		if ($language == 'original') {
-			text = $currentTranscription.result.segments
-				.map((segment) => segment.text)
-				.join(' ')
-				.replace(/(\r\n|\n|\r)/gm, ' ');
-		} else {
-			text = $currentTranscription.translations
-				.filter((translation) => translation.targetLanguage == $language)[0]
-				.result.segments.map((segment) => segment.text)
-				.join(' ')
-				.replace(/(\r\n|\n|\r)/gm, ' ');
-		}
-		return text;
+	function commit() {
+		clearTimeout(typing);
+		typing = null;
+		steps = [...steps, snapshot()].slice(-MAX_STEPS);
 	}
 
-	async function saveChanges() {
-		var url = `${CLIENT_API_HOST}/api/transcriptions`;
-		if ($language == 'original') {
-			$currentTranscription.result.text = await textFromSegments();
-		} else {
-			$currentTranscription.translations.forEach(async (translation) => {
-				if (translation.targetLanguage == $language) translation.result.text = await textFromSegments();
-			});
-		}
+	const setSegments = (list) => show(new Map([[language, list]]));
 
+	function change(list) {
+		if (typing) commit();
+		setSegments(list);
+		commit();
+	}
+
+	const patched = (index, patch) => segments.map((s, i) => (i === index ? { ...s, ...patch } : s));
+
+	function type(index, text) {
+		setSegments(patched(index, { text }));
+		clearTimeout(typing);
+		typing = setTimeout(commit, TYPING_PAUSE);
+	}
+
+	function undo() {
+		if (typing) commit();
+		if (steps.length < 2) return;
+		steps = steps.slice(0, -1);
+		show(steps[steps.length - 1]);
+	}
+
+	const newId = () => String(Date.now());
+
+	// Fills the gap to the neighbour, if there is one.
+	function insert(at) {
+		const before = segments[at - 1];
+		const after = segments[at];
+		const start = before ? before.end : 0;
+		const added = {
+			id: newId(),
+			start,
+			end: Math.max(start, after ? after.start : start + 2),
+			text: '',
+			words: []
+		};
+		const speaker = (before ?? after)?.speaker;
+		if (speaker) added.speaker = speaker;
+		change([...segments.slice(0, at), added, ...segments.slice(at)]);
+	}
+
+	function split(index) {
+		const segment = segments[index];
+		const words = segment.text.trim().split(/\s+/);
+		const half = Math.ceil(words.length / 2);
+		const middle = (segment.start + segment.end) / 2;
+		const { corrections, ...rest } = segment;
+		change([
+			...segments.slice(0, index),
+			{
+				...rest,
+				end: middle,
+				text: words.slice(0, half).join(' '),
+				words: (segment.words ?? []).filter((w) => w.start < middle)
+			},
+			{
+				...rest,
+				id: newId(),
+				start: middle,
+				text: words.slice(half).join(' '),
+				words: (segment.words ?? []).filter((w) => w.start >= middle)
+			},
+			...segments.slice(index + 1)
+		]);
+	}
+
+	// --- Saving ---------------------------------------------------------------
+	// Returns whether everything is saved.
+	async function save(quietly = false) {
+		if (saving) return false;
+		if (typing) commit();
+		if (!dirty) return true;
+		const step = steps[steps.length - 1];
+		saving = true;
 		try {
-			const response = await fetch(url, {
+			const res = await fetch(`${CLIENT_API_HOST}/api/transcriptions`, {
 				method: 'PATCH',
-				headers: {
-					'Content-Type': 'application/json'
-				},
+				headers: { 'Content-Type': 'application/json' },
 				body: JSON.stringify($currentTranscription)
 			});
-
-			if (!response.ok) {
-				if (response.status === 304) {
-					if (!$editorSettings.autoSave) {
-						toast($_('editor.toasts.noChanges'), { icon: '👐' });
-					}
-					return;
-				} else {
-					toast.error($_('editor.toasts.saveError'));
-					throw new Error(`HTTP error! status: ${response.status}`);
-				}
+			if (!res.ok && res.status !== 304) throw new Error(`Error: ${res.status}`);
+			saved = step;
+			if (res.ok) {
+				const { summary } = await res.json(); // may be outdated now
+				if (summary) $currentTranscription.summary = summary;
 			}
-
-			if ($editorSettings.autoSave) {
-				toast($_('editor.toasts.autosaving'), { icon: 'ℹ️' });
-			} else {
-				toast.success($_('editor.toasts.saved'));
-			}
-		} catch (error) {
+			if (!quietly) toast.success($_('editor.toasts.saved'));
+			return true;
+		} catch (err) {
+			console.error('Could not save:', err);
 			toast.error($_('editor.toasts.saveError'));
-			console.error('Error:', error);
+			return false;
+		} finally {
+			saving = false;
 		}
 	}
 
-	import { CLIENT_API_HOST } from '$lib/utils';
-
-	let handleKeyDown;
-	let observer;
-	onMount(() => {
-		observer = new IntersectionObserver((entries) => {
-			entries.forEach((entry) => {
-				if (entry.isIntersecting) {
-					loadMore();
-				}
-			});
-		});
-		observer.observe(loadMoreButton);
-
-		editorHistory.set([JSON.parse(JSON.stringify($currentTranscription))]);
-		let isUndoing = false;
-		handleKeyDown = function (e) {
-			if (e.ctrlKey && e.key === 'z' && !isUndoing) {
-				isUndoing = true;
-				let previousTranscription = null;
-
-				editorHistory.update((history) => {
-					if (history.length > 1) {
-						history = history.slice(0, -1);
-						previousTranscription = { ...history[history.length - 1] };
-					}
-					return history;
-				});
-
-				if (previousTranscription) {
-					$currentTranscription = { ...previousTranscription };
-				}
-				isUndoing = false;
-			}
-
-			let isSaving = false;
-			if (e.ctrlKey && e.key === 's') {
-				e.preventDefault();
-				if (!isSaving) {
-					isSaving = true;
-					saveChanges();
-					isSaving = false;
-				}
-			}
-		};
-
-		if (!$editorSettings.autoSave) {
-			toast($_('editor.toasts.autosaveDisabled'), { icon: '👋' });
+	let autosave;
+	$: {
+		clearInterval(autosave);
+		if ($editorSettings.autosave) {
+			autosave = setInterval(() => dirty && save(true), $editorSettings.autosaveInterval);
 		}
+	}
 
-		document.addEventListener('keydown', handleKeyDown);
+	// Asks what to do with unsaved changes. Returns whether they are out of the way.
+	async function settle() {
+		if (typing) commit();
+		await tick();
+		if (!dirty) return true;
+		const answer = await ask({
+			title: $_('editor.leave.title'),
+			text: $_('editor.leave.text'),
+			yes: $_('common.save'),
+			no: $_('editor.leave.discard')
+		});
+		if (answer === 'yes') return save(true);
+		if (answer !== 'no') return false;
+		show(saved);
+		steps = [saved];
+		await tick();
+		return true;
+	}
+
+	beforeNavigate(async ({ cancel, to, willUnload }) => {
+		if (!$editorDirty) return;
+		cancel(); // the browser asks by itself when the page is closed
+		if (willUnload || !to) return;
+		if (await settle()) {
+			await tick();
+			goto(to.url);
+		}
 	});
 
-	let autosaveInterval;
-	let autoSaveAux = $editorSettings.autoSave;
-	$: if ($editorSettings.autoSave) {
-		toast.success($_('editor.toasts.autosaveEnabled'));
-		autoSaveAux = true;
-		autosaveInterval = setInterval(() => {
-			saveChanges();
-		}, $editorSettings.autosaveInterval);
-	} else {
-		if (autoSaveAux == true) {
-			toast($_('editor.toasts.autosaveDisabled'), { icon: '👋' });
-			autoSaveAux = false;
-		}
-		clearInterval(autosaveInterval);
+	onDestroy(() => {
+		clearInterval(autosave);
+		clearTimeout(typing);
+		$editorDirty = false;
+	});
+
+	// --- Player ---------------------------------------------------------------
+	let media;
+	let canPlay = false;
+	let paused = true;
+	let duration = 0;
+	let reloading = false; // the source is being swapped; the time reads 0 meanwhile
+	let mediaStatus = null;
+	let mediaError = '';
+	let playerHeight = 0;
+	let hideVideo = false;
+	let videoFailed = false;
+
+	$: fileName = $currentTranscription.fileName;
+	$: mediaSrc = `${CLIENT_API_HOST}/api/video/${encodeURIComponent(fileName)}`;
+	$: hasVideo = !AUDIO_FILE.test(fileName) && !videoFailed;
+	$: showVideo = hasVideo && !hideVideo;
+	$: caption = segments.find((s) => s.start <= $currentVideoPlayerTime && $currentVideoPlayerTime < s.end);
+
+	$: if (
+		canPlay &&
+		!reloading &&
+		media &&
+		Math.abs(media.currentTime - $currentVideoPlayerTime) > SEEK_TOLERANCE
+	) {
+		media.currentTime = $currentVideoPlayerTime;
 	}
 
-	$: displayName = $currentTranscription?.fileName?.split('_WHSHPR_')[1] ?? '';
+	const seek = (time) => ($currentVideoPlayerTime = time);
+
+	function togglePlay() {
+		if (!media || mediaError) return;
+		if (!media.paused) media.pause();
+		// A source that failed to load is retried by resilientMedia, which goes on playing
+		// once it is back; only its `fatalerror` is shown.
+		else media.play()?.catch((err) => console.warn('Playback deferred:', err));
+	}
+
+	function onLoaded() {
+		canPlay = true;
+		duration = media.duration;
+		// Without a picture there is nothing to show.
+		if (hasVideo && media.videoWidth === 0) hideVideo = true;
+	}
+
+	function onMediaError() {
+		canPlay = false;
+		reloading = false;
+		paused = true;
+		// What cannot be played as a video may still work as sound.
+		if (hasVideo) videoFailed = true;
+		else mediaError = $_('reader.mediaError');
+	}
+
+	async function goToPlaying() {
+		const time = $currentVideoPlayerTime;
+		let index = segments.findIndex((s) => s.end > time);
+		if (index < 0) index = segments.length - 1;
+		if (index >= rowsToShow) rowsToShow = index + PER_PAGE;
+		await tick();
+		document
+			.querySelectorAll('[data-segment-row]')
+			[index]?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+	}
+
+	function onKeydown(e) {
+		const command = e.ctrlKey || e.metaKey;
+		const actions = {
+			F7: () => seek(Math.max(0, $currentVideoPlayerTime - STEP)),
+			F8: togglePlay,
+			F9: () => seek(Math.min(duration || Infinity, $currentVideoPlayerTime + STEP)),
+			...(command && !e.shiftKey && { s: () => save(), z: undo })
+		};
+		const action = actions[e.key];
+		if (!action) return;
+		e.preventDefault();
+		action();
+	}
+
+	onMount(() => {
+		// Coming from a passage in the reading view
+		if ($currentVideoPlayerTime > 0) goToPlaying();
+	});
+
+	const mediaEvents = (node) => {
+		const listen = {
+			timeupdate: () => !reloading && ($currentVideoPlayerTime = node.currentTime),
+			canplay: () => (canPlay = true),
+			loadedmetadata: onLoaded,
+			play: () => (paused = false),
+			pause: () => (paused = true),
+			fatalerror: onMediaError,
+			reloading: (e) => (reloading = e.detail),
+			mediastatus: (e) => (mediaStatus = e.detail)
+		};
+		for (const [name, handler] of Object.entries(listen)) node.addEventListener(name, handler);
+	};
 </script>
 
-{#if $currentTranscription.status != 2}
-	<div class="flex items-center justify-center gap-3 py-20 text-muted-foreground">
-		<Spinner size={24} />
-		<p>
-			{$_('editor.waitingTask', {
-				values: {
-					action:
-						$currentTranscription.status == 3
-							? $_('editor.actionTranslating')
-							: $_('editor.actionTranscribing')
-				}
-			})}
-		</p>
-	</div>
-{:else}
-	<!-- Header -->
-	<div class="sticky top-0 z-10 bg-card/60 backdrop-blur-sm border-b border-border px-4 py-3">
-		<div class="flex items-center justify-between gap-4 max-w-5xl mx-auto">
-			<div class="flex items-center gap-3 min-w-0">
-				<a
-					href="/"
-					title={$_('editor.back')}
-					aria-label={$_('editor.back')}
-					class="w-8 h-8 shrink-0 rounded-lg flex items-center justify-center border border-border bg-muted text-muted-foreground hover:text-foreground hover:bg-secondary transition-all hover:scale-105 active:scale-95"
-				>
-					<ArrowLeft size={16} />
-				</a>
-				<h1 class="text-[1rem] font-semibold truncate min-w-0 text-foreground" title={displayName}>
-					{displayName}
-				</h1>
-			</div>
+<svelte:window on:keydown={onKeydown} />
 
-			<div class="flex items-center gap-2 flex-shrink-0">
+<div class="max-w-6xl space-y-5" style="padding-bottom: {playerHeight + 24}px">
+	<DetailHeader tr={$currentTranscription} editing guard={settle} />
+
+	{#if $currentTranscription.status < STATUS.done}
+		<p class="flex items-center gap-3 py-12 text-muted-foreground" role="status">
+			{#if $currentTranscription.status >= 0}<Spinner size={22} />{/if}
+			{$_($currentTranscription.status < 0 ? 'recordings.state.failed' : 'reader.waiting')}
+		</p>
+	{:else}
+		<div class="sticky top-0 z-10 flex flex-wrap items-center gap-x-5 gap-y-2 bg-background py-2.5">
+			<div class="flex items-center gap-2.5">
+				<Button variant="secondary" disabled={steps.length < 2 && !typing} on:click={undo}>
+					<Undo2 size={17} />
+					{$_('editor.undo')}
+				</Button>
+				<Button disabled={!dirty || saving} on:click={() => save()}>{$_('common.save')}</Button>
+				<span class="font-semibold {dirty ? 'text-warn' : 'text-muted-foreground'}" role="status">
+					{$_(dirty ? 'editor.unsaved' : steps.length > 1 ? 'editor.toasts.saved' : 'editor.unchanged')}
+				</span>
+			</div>
+			<div class="flex flex-wrap items-center gap-x-5 gap-y-2 sm:ml-auto">
+				<Switch bind:checked={$editorSettings.autosave} label={$_('editor.settings.autosave')} />
+				<Switch bind:checked={$editorSettings.seekOnClick} label={$_('editor.settings.seekOnClick')} />
 				{#if $currentTranscription.translations.length > 0}
-					<Select bind:value={$language} class="uppercase !py-2 w-auto min-w-[7rem]">
-						<option value="original">✅ {$currentTranscription.result.language}</option>
-						{#each $currentTranscription.translations as translation}
-							<option value={translation.targetLanguage}>🤖 {translation.targetLanguage}</option>
+					<Select bind:value={language} aria-label={$_('reader.language')} class="min-w-[7.5rem]">
+						<option value="original">
+							{getLanguageLabel($currentTranscription.result.language, $locale)}
+						</option>
+						{#each $currentTranscription.translations as { targetLanguage } (targetLanguage)}
+							<option value={targetLanguage}>{getLanguageLabel(targetLanguage, $locale)}</option>
 						{/each}
 					</Select>
 				{/if}
-
-				<EditorSettings />
-				<GoToSegment language={$language} {segmentsToShow} {setSegmentsToShow} />
-
-				<div class="flex items-center gap-1.5">
-					<ThemeToggle />
-					<IconButton title={$_('editor.save')} on:click={saveChanges}>
-						<Save size={16} />
-					</IconButton>
-					{#if !isAudioOnly && !$mediaFailed}
-						<IconButton
-							title={$audioMode ? $_('editor.exitAudioMode') : $_('editor.audioMode')}
-							on:click={() => ($audioMode = !$audioMode)}
-						>
-							{#if $audioMode}<MonitorPlay size={16} />{:else}<Volume2 size={16} />{/if}
-						</IconButton>
-					{/if}
-				</div>
 			</div>
 		</div>
-	</div>
 
-	<!-- Segments -->
-	<div class="max-w-5xl mx-auto px-4 py-5 space-y-1.5">
-		{#if $language == 'original'}
-			{#each $currentTranscription.result.segments.slice(0, segmentsToShow) as segment, index (segment.id)}
-				<EditorSegment {segment} {index} translationIndex={-1} />
-			{/each}
-		{:else}
-			{#each $currentTranscription.translations as translation, translationIndex}
-				{#if translation.targetLanguage == $language}
-					{#each translation.result.segments.slice(0, segmentsToShow) as segment, index (segment.id)}
-						<EditorSegment {segment} {index} {translationIndex} />
+		<div class="grid gap-6 {showVideo ? 'lg:grid-cols-[minmax(0,1fr)_20rem]' : ''}">
+			<div class="min-w-0 self-start max-lg:order-last">
+				<ul class="overflow-hidden rounded-xl bg-card [&>li:first-child]:border-t-0">
+					{#each segments.slice(0, rowsToShow) as segment, index (segment.id)}
+						<EditorSegment
+							{segment}
+							{speakers}
+							names={$currentTranscription.speakerNames}
+							onChange={(patch) => change(patched(index, patch))}
+							onType={(text) => type(index, text)}
+							onInsert={(offset) => insert(index + offset)}
+							onSplit={() => split(index)}
+							onDelete={() => change(segments.filter((_s, i) => i !== index))}
+						/>
+					{:else}
+						<li class="p-5 text-muted-foreground">
+							<p class="mb-3">{$_('reader.empty')}</p>
+							<Button variant="secondary" on:click={() => insert(0)}>{$_('editor.addFirst')}</Button>
+						</li>
 					{/each}
+				</ul>
+				{#if rowsToShow < segments.length}
+					{#key rowsToShow}
+						<div use:whenVisible={() => (rowsToShow += PER_PAGE)} class="h-6" />
+					{/key}
 				{/if}
-			{/each}
-		{/if}
+			</div>
 
-		<button
-			bind:this={loadMoreButton}
-			class="w-full text-center text-[0.78rem] text-muted-foreground py-4"
-		>
-			{#if $language == 'original'}
-				{#if segmentsToShow >= $currentTranscription.result.segments.length}
-					{$_('editor.noMoreSegments')}
-				{:else}
-					{$_('editor.loadingMore')}
-				{/if}
-			{:else if segmentsToShow >= $currentTranscription.translations.filter((translation) => translation.targetLanguage == $language)[0].result.segments.length}
-				{$_('editor.noMoreSegments')}
+			{#if hasVideo}
+				<div class="space-y-2.5 self-start lg:sticky lg:top-20 {showVideo ? '' : 'hidden'}">
+					<div class="relative overflow-hidden rounded-xl bg-black">
+						<!-- svelte-ignore a11y-media-has-caption -->
+						<video
+							bind:this={media}
+							use:mediaEvents
+							use:resilientMedia={mediaSrc}
+							on:click={togglePlay}
+							playsinline
+							class="max-h-[40vh] w-full"
+						/>
+						{#if caption?.text}
+							<p
+								class="pointer-events-none absolute inset-x-3 bottom-3 rounded bg-black/80 px-2.5 py-1.5 text-center text-white"
+							>
+								{caption.text}
+							</p>
+						{/if}
+					</div>
+					<Button variant="secondary" class="w-full" on:click={() => (hideVideo = true)}>
+						{$_('editor.hideVideo')}
+					</Button>
+				</div>
 			{:else}
-				{$_('editor.loadingMore')}
+				<!-- No `type` hint: a wrong one makes the browser skip the source. -->
+				<audio bind:this={media} use:mediaEvents use:resilientMedia={mediaSrc} class="hidden" />
 			{/if}
-		</button>
-	</div>
-{/if}
+		</div>
+
+		<PlayerBar
+			bind:height={playerHeight}
+			{paused}
+			waiting={!canPlay || reloading || (!paused && isWaitingForAudio(mediaStatus))}
+			time={$currentVideoPlayerTime}
+			{duration}
+			error={mediaError}
+			status={mediaStatus}
+			onToggle={togglePlay}
+			onSeek={seek}
+			onRate={(rate) => (media.playbackRate = rate)}
+		>
+			{#if hasVideo && !showVideo && media?.videoWidth}
+				<Button variant="ghost" class="!px-2" on:click={() => (hideVideo = false)}>
+					{$_('editor.showVideo')}
+				</Button>
+			{/if}
+			<IconButton title={$_('editor.goToCurrentSegment')} on:click={goToPlaying}>
+				<LocateFixed size={18} />
+			</IconButton>
+		</PlayerBar>
+	{/if}
+</div>

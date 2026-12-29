@@ -1,13 +1,7 @@
-/** @type {import('./$types').PageLoad} */
-import {getRandomTaglineIndex} from "$lib/utils";
-import { version } from '../../package.json';
+import { redirect } from '@sveltejs/kit';
 
-
-export async function load() {
-    const taglineIndex = getRandomTaglineIndex();
-
-    return {
-        taglineIndex: taglineIndex,
-        version: version
-    };
-};
+// The search used to be on this page, and may be bookmarked.
+export function load({ url }) {
+	const query = url.searchParams.get('q');
+	if (query) throw redirect(308, `/recordings?q=${encodeURIComponent(query)}`);
+}

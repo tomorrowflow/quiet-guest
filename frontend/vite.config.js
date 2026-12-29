@@ -1,5 +1,8 @@
 import { sveltekit } from '@sveltejs/kit/vite';
+import { readFileSync } from 'node:fs';
 import { defineConfig, loadEnv } from 'vite';
+
+const { version } = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8'));
 
 /**
  * lucide-svelte draws every icon child as `<svelte:element this={tag} {...attrs}/>`.
@@ -74,6 +77,7 @@ export default defineConfig(({ mode }) => {
     const isDevBuild = env.BUILD_MODE === 'development';
 
     return {
+        define: { __APP_VERSION__: JSON.stringify(version) },
         plugins: [lucideHydrationAttrs(), sveltekit()],
         build: {
             minify: 'terser',

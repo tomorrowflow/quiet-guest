@@ -2,12 +2,11 @@
 	import { onDestroy, onMount } from 'svelte';
 	import toast from 'svelte-french-toast';
 	import { _ } from 'svelte-i18n';
+	import { ask } from '$lib/confirm';
+	import { formatPosition } from '$lib/dates';
 	import { currentTranscription } from '$lib/stores';
 	import {
-		buildSummaryMarkdown,
-		copyText,
 		createSummary,
-		formatClockTime,
 		getSummary,
 		saveActionItems,
 		speakerLabels,
@@ -18,28 +17,18 @@
 	import IconButton from './ui/IconButton.svelte';
 	import Input from './ui/Input.svelte';
 	import Spinner from './ui/Spinner.svelte';
-	import {
-		AlertTriangle,
-		ChevronDown,
-		ChevronUp,
-		Copy,
-		Pencil,
-		RefreshCw,
-		Sparkles,
-		Trash2,
-		Users
-	} from 'lucide-svelte';
+	import { Pencil, Trash2 } from 'lucide-svelte';
 
-	export let title = '';
 	export let onSeek; // (time) => void
 	export let onNameSpeakers; // () => void
+	export let canRepeat = false; // out: whether the summary can be written again
 
 	const POLL_INTERVAL = 3000;
 
 	let enabled = false;
 	let running = false;
 	let error = '';
-	let expanded = true;
+	let loaded = false;
 	let saving = false;
 	let editing = -1;
 	let draft = {};
@@ -53,6 +42,7 @@
 	$: labels = speakerLabels($currentTranscription.result?.segments);
 	$: unnamed = labels.filter((label) => !$currentTranscription.speakerNames?.[label]?.trim());
 	$: ready = labels.length > 0 && unnamed.length === 0;
+	$: canRepeat = enabled && ready && !!summary && !running;
 	$: sections = [
 		['decisions', summary?.decisions],
 		['topics', summary?.topics],
@@ -70,6 +60,7 @@
 		try {
 			const state = await getSummary(id);
 			if (destroyed) return;
+			loaded = true;
 			enabled = state.enabled;
 			running = state.running;
 			error = state.error;
@@ -83,13 +74,19 @@
 		if (running && !destroyed) timer = setTimeout(refresh, POLL_INTERVAL);
 	}
 
-	async function create() {
-		if (summary && !confirm($_('reader.summary.confirmAgain'))) return;
+	export async function create() {
+		if (summary) {
+			const sure = await ask({
+				title: $_('detail.summaryAgain'),
+				text: $_('reader.summary.confirmAgain'),
+				yes: $_('reader.summary.again')
+			});
+			if (sure !== 'yes') return;
+		}
 		error = '';
 		running = true;
 		try {
 			await createSummary(id, !ready);
-			expanded = true;
 			timer = setTimeout(refresh, POLL_INTERVAL);
 		} catch (err) {
 			running = false;
@@ -120,220 +117,160 @@
 		draft = { task, owner, due };
 		editing = index;
 	}
-
-	async function copy() {
-		try {
-			await copyText(
-				buildSummaryMarkdown(summary, title, {
-					actionItems: $_('reader.summary.actionItems'),
-					decisions: $_('reader.summary.decisions'),
-					topics: $_('reader.summary.topics'),
-					openQuestions: $_('reader.summary.openQuestions')
-				})
-			);
-			toast.success($_('reader.summary.copied'));
-		} catch (err) {
-			toast.error(err.message);
-		}
-	}
 </script>
 
-{#if enabled || summary}
-	<section class="mb-6 rounded-xl border border-border bg-card p-4 text-[0.88rem] text-foreground/90">
-		<div class="flex items-center justify-between gap-3">
-			<h2 class="flex items-center gap-2 font-semibold text-foreground">
-				<Sparkles size={15} class="text-primary" />
-				{$_('reader.summary.title')}
-			</h2>
-			{#if summary}
-				<div class="flex gap-1.5">
-					<IconButton size="sm" title={$_('reader.summary.copy')} on:click={copy}>
-						<Copy size={13} />
-					</IconButton>
-					{#if enabled && ready}
-						<IconButton
-							size="sm"
-							title={$_('reader.summary.again')}
-							disabled={running}
-							on:click={create}
-						>
-							<RefreshCw size={13} />
-						</IconButton>
-					{/if}
-					<IconButton
-						size="sm"
-						title={expanded ? $_('reader.summary.hide') : $_('reader.summary.show')}
-						on:click={() => (expanded = !expanded)}
-					>
-						{#if expanded}<ChevronUp size={14} />{:else}<ChevronDown size={14} />{/if}
-					</IconButton>
-				</div>
-			{/if}
-		</div>
-
-		{#if running}
-			<p class="mt-3 flex items-center gap-2 text-muted-foreground" role="status">
-				<Spinner size={16} />
-				{$_('reader.summary.running')}
+<div class="space-y-6">
+	{#if running}
+		<p class="flex items-center gap-2 text-muted-foreground" role="status">
+			<Spinner size={16} />
+			{$_('reader.summary.running')}
+		</p>
+	{:else if enabled && !ready}
+		<div class="space-y-3">
+			<p>
+				{#if labels.length}
+					{$_('reader.summary.nameFirst', {
+						values: { names: unnamed.map((label) => speakerName(label)).join(', ') }
+					})}
+				{:else}
+					{$_('reader.summary.noSpeakers')}
+				{/if}
 			</p>
-		{:else if enabled && !ready}
-			<div class="mt-3 space-y-3">
-				<p class="text-muted-foreground">
-					{#if labels.length}
-						{$_('reader.summary.nameFirst', {
-							values: { names: unnamed.map((label) => speakerName(label)).join(', ') }
-						})}
-					{:else}
-						{$_('reader.summary.noSpeakers')}
-					{/if}
-				</p>
-				<div class="flex flex-wrap gap-2">
-					{#if labels.length}
-						<Button size="sm" on:click={onNameSpeakers}>
-							<Users size={14} />
-							{$_('reader.summary.nameSpeakers')}
-						</Button>
-					{/if}
-					<Button size="sm" variant="ghost" on:click={create}>{$_('reader.summary.anyway')}</Button>
-				</div>
+			<div class="flex flex-wrap gap-2.5">
+				{#if labels.length}
+					<Button on:click={onNameSpeakers}>{$_('reader.summary.nameSpeakers')}</Button>
+				{/if}
+				<Button variant="secondary" on:click={create}>{$_('reader.summary.anyway')}</Button>
 			</div>
-		{:else if enabled && !summary}
-			<Button size="sm" class="mt-3" on:click={create}>
-				<Sparkles size={14} />
-				{$_('reader.summary.create')}
-			</Button>
+		</div>
+	{:else if enabled && !summary}
+		<Button on:click={create}>{$_('reader.summary.create')}</Button>
+	{:else if loaded && !summary}
+		<p class="text-muted-foreground">{$_('reader.summary.notSetUp')}</p>
+	{/if}
+
+	{#if error && !running}
+		<p class="text-warn" role="alert">{$_('reader.summary.failed')}: {error}</p>
+	{/if}
+
+	{#if summary}
+		{#if summary.stale && !running}
+			<p class="text-warn">
+				{$_('reader.summary.stale')}
+				{#if canRepeat}
+					<button type="button" class="font-semibold underline" on:click={create}>
+						{$_('reader.summary.again')}
+					</button>
+				{/if}
+			</p>
 		{/if}
 
-		{#if error && !running}
-			<p class="mt-3 text-red-400" role="alert">{$_('reader.summary.failed')}: {error}</p>
-		{/if}
+		<p class="text-lg leading-relaxed">{summary.overview}</p>
 
-		{#if summary && expanded}
-			{#if summary.stale && !running}
-				<p class="mt-3 flex items-center gap-2 text-amber-500">
-					<AlertTriangle size={14} class="shrink-0" />
-					{$_('reader.summary.stale')}
-				</p>
-			{/if}
-
-			<p class="mt-3 leading-6">{summary.overview}</p>
-
-			<h3 class="mb-1.5 mt-5 font-semibold text-foreground">{$_('reader.summary.actionItems')}</h3>
-			{#if summary.actionItems.length === 0}
-				<p class="text-muted-foreground">{$_('reader.summary.noActionItems')}</p>
-			{/if}
-			<ul class="space-y-2">
+		<section>
+			<h2 class="mb-3 text-xl font-semibold">{$_('nav.tasks')}</h2>
+			<ul>
 				{#each summary.actionItems as item, index}
-					<li class="group/item flex items-start gap-2.5">
+					<li class="border-t border-border py-3">
 						{#if editing === index}
 							<form
-								class="flex-1 space-y-2"
+								class="space-y-3"
 								on:submit|preventDefault={() => draft.task.trim() && change(index, draft)}
 							>
-								<Input
-									bind:value={draft.task}
-									placeholder={$_('reader.summary.task')}
-									aria-label={$_('reader.summary.task')}
-								/>
-								<div class="flex gap-2">
-									<Input
-										bind:value={draft.owner}
-										placeholder={$_('reader.summary.owner')}
-										aria-label={$_('reader.summary.owner')}
-									/>
-									<Input
-										bind:value={draft.due}
-										placeholder={$_('reader.summary.due')}
-										aria-label={$_('reader.summary.due')}
-									/>
+								<div class="space-y-1.5">
+									<label class="text-sm font-semibold" for="task">{$_('reader.summary.task')}</label>
+									<Input id="task" bind:value={draft.task} />
 								</div>
-								<div class="flex gap-2">
-									<Button size="sm" type="submit" disabled={saving || !draft.task.trim()}>
-										{$_('modals.segmentSpeakers.save')}
-									</Button>
-									<Button size="sm" variant="secondary" on:click={() => (editing = -1)}>
-										{$_('common.cancel')}
-									</Button>
+								<div class="grid gap-3 sm:grid-cols-2">
+									<div class="space-y-1.5">
+										<label class="text-sm font-semibold" for="task-owner">{$_('reader.summary.owner')}</label>
+										<Input id="task-owner" bind:value={draft.owner} />
+									</div>
+									<div class="space-y-1.5">
+										<label class="text-sm font-semibold" for="task-due">{$_('reader.summary.due')}</label>
+										<Input id="task-due" bind:value={draft.due} />
+									</div>
+								</div>
+								<div class="flex flex-wrap items-center gap-2.5">
+									<IconButton
+										class="mr-auto"
+										title={$_('reader.summary.remove')}
+										disabled={saving}
+										on:click={() => saveItems(summary.actionItems.filter((_item, i) => i !== index))}
+										><Trash2 size={17} /></IconButton
+									>
+									<Button variant="secondary" on:click={() => (editing = -1)}>{$_('common.cancel')}</Button>
+									<Button type="submit" disabled={saving || !draft.task.trim()}>{$_('common.save')}</Button>
 								</div>
 							</form>
 						{:else}
-							<Checkbox
-								class="mt-1 shrink-0"
-								checked={item.done}
-								disabled={saving}
-								aria-label={item.task}
-								on:change={(e) => change(index, { done: e.target.checked })}
-							/>
-							<div class="min-w-0 flex-1 leading-6">
-								<span class={item.done ? 'text-muted-foreground line-through' : ''} title={item.quote}>
-									{#if item.owner}<strong>{item.owner}:</strong>{/if}
-									{item.task}
-								</span>
-								{#if item.due}<span class="text-muted-foreground">({item.due})</span>{/if}
-								{#if item.start !== undefined}
-									<button
-										type="button"
-										class="font-mono text-[0.7rem] text-primary hover:underline"
-										title={$_('reader.summary.jump')}
-										on:click={() => onSeek(item.start)}>{formatClockTime(item.start)}</button
+							<div class="flex items-start gap-3">
+								<Checkbox
+									class="mt-0.5"
+									checked={item.done}
+									disabled={saving}
+									aria-label={item.task}
+									on:change={(e) => change(index, { done: e.target.checked })}
+								/>
+								<div class="min-w-0 flex-1">
+									<p
+										class="font-semibold {item.done ? 'text-muted-foreground line-through' : ''}"
+										title={item.quote}
 									>
-								{/if}
-								{#if !item.quote}
-									<span
-										class="inline-block align-middle text-amber-500"
-										role="img"
-										title={$_('reader.summary.unverified')}
-										aria-label={$_('reader.summary.unverified')}
-									>
-										<AlertTriangle size={12} />
-									</span>
-								{/if}
-							</div>
-							<div
-								class="flex shrink-0 gap-1 text-muted-foreground transition-opacity focus-within:opacity-100 sm:opacity-0 sm:group-hover/item:opacity-100"
-							>
-								<button
-									type="button"
-									class="p-1 hover:text-foreground"
+										{item.task}
+									</p>
+									<p class="text-[0.9375rem] text-muted-foreground">
+										{[item.owner, item.due].filter(Boolean).join(', ')}
+										{#if item.start !== undefined}
+											<button
+												type="button"
+												class="tabular-nums text-live underline underline-offset-4"
+												title={$_('reader.summary.jump')}
+												on:click={() => onSeek(item.start)}>{formatPosition(item.start)}</button
+											>
+										{/if}
+									</p>
+									{#if !item.quote}
+										<p class="text-[0.9375rem] text-warn">{$_('reader.summary.unverified')}</p>
+									{/if}
+								</div>
+								<IconButton
+									size="sm"
 									title={$_('reader.summary.edit')}
-									aria-label={$_('reader.summary.edit')}
 									disabled={saving}
-									on:click={() => edit(index)}><Pencil size={12} /></button
-								>
-								<button
-									type="button"
-									class="p-1 hover:text-red-400"
-									title={$_('reader.summary.remove')}
-									aria-label={$_('reader.summary.remove')}
-									disabled={saving}
-									on:click={() => saveItems(summary.actionItems.filter((_item, i) => i !== index))}
-									><Trash2 size={12} /></button
+									on:click={() => edit(index)}><Pencil size={15} /></IconButton
 								>
 							</div>
 						{/if}
 					</li>
+				{:else}
+					<li class="border-t border-border py-3 text-muted-foreground">
+						{$_('reader.summary.noActionItems')}
+					</li>
 				{/each}
 			</ul>
+		</section>
 
-			{#each sections as [key, points]}
-				<h3 class="mb-1.5 mt-5 font-semibold text-foreground">{$_(`reader.summary.${key}`)}</h3>
-				<ul class="list-disc space-y-1.5 pl-5 leading-6">
+		{#each sections as [key, points]}
+			<section>
+				<h2 class="mb-3 text-xl font-semibold">{$_(`reader.summary.${key}`)}</h2>
+				<ul>
 					{#each points as point}
-						<li>
+						<li class="border-t border-border py-3">
 							{#if point.title}<strong>{point.title}:</strong>{/if}
 							{point.text}
 							{#if point.start !== undefined}
 								<button
 									type="button"
-									class="font-mono text-[0.7rem] text-primary hover:underline"
+									class="tabular-nums text-live underline underline-offset-4"
 									title={$_('reader.summary.jump')}
-									on:click={() => onSeek(point.start)}>{formatClockTime(point.start)}</button
+									on:click={() => onSeek(point.start)}>{formatPosition(point.start)}</button
 								>
 							{/if}
 						</li>
 					{/each}
 				</ul>
-			{/each}
-		{/if}
-	</section>
-{/if}
+			</section>
+		{/each}
+	{/if}
+</div>

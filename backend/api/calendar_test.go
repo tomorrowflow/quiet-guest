@@ -172,7 +172,7 @@ func TestCalendar(t *testing.T) {
 		}
 	}
 
-	if got := call("GET", "/api/calendar", "", 200); got != `{"available":false}` {
+	if got := call("GET", "/api/calendar", "", 200); !strings.Contains(got, `"available":false`) {
 		t.Error(got)
 	}
 	t.Setenv("OUTLOOK_CLIENT_ID", "client")

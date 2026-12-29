@@ -1,62 +1,70 @@
 @import 'tailwindcss';
-@import url('https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700&family=Geist+Mono:wght@400;500&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700&display=swap');
 
 @source "./";
 
 @custom-variant dark (&:is(.dark *));
 
 :root {
-  --font-size: 16px;
-  --background: #f3f3f8;
-  --foreground: #0d0e1c;
+  --radius: 0.5rem;
+  --nav: 0px; /* width of the navigation beside the page */
+  --background: #f3f5f7;
+  --foreground: #14181f;
   --card: #ffffff;
-  --card-foreground: #0d0e1c;
+  --card-foreground: #14181f;
   --popover: #ffffff;
-  --popover-foreground: #0d0e1c;
-  --primary: #6d45f5;
+  --popover-foreground: #14181f;
+  --primary: #14181f;
   --primary-foreground: #ffffff;
-  --secondary: #eaeaf2;
-  --secondary-foreground: #3a3a58;
-  --muted: #ebebf2;
-  --muted-foreground: #6b6b8a;
-  --accent: #6d45f5;
+  --secondary: #e6eaef;
+  --secondary-foreground: #14181f;
+  --muted: #e6eaef;
+  --muted-foreground: #566070;
+  --accent: #b3301a;
   --accent-foreground: #ffffff;
-  --destructive: #dc2626;
+  --destructive: #b3301a;
   --destructive-foreground: #ffffff;
-  --border: rgba(0, 0, 0, 0.08);
-  --input: #ebebf2;
-  --input-background: #ebebf2;
-  --switch-background: #c8c8dc;
-  --font-weight-medium: 500;
-  --font-weight-normal: 400;
-  --ring: #6d45f5;
-  --radius: 0.625rem;
+  --border: #d9dee5;
+  --edge: #8b95a3; /* of controls */
+  --ring: #b3301a;
+  --live: #b3301a; /* recording, times to jump to, and what cannot be undone */
+  --live-foreground: #ffffff;
+  --warn: #8a5200;
+  --hit: #ffe3db; /* the passage being played, and what was searched for */
+  --mark: #dce3eb; /* words that may be misheard */
+}
+
+@media (min-width: 64rem) {
+  :root {
+    --nav: 13rem;
+  }
 }
 
 .dark {
-  --background: #09090f;
-  --foreground: #e8eaf0;
-  --card: #111218;
-  --card-foreground: #e8eaf0;
-  --popover: #111218;
-  --popover-foreground: #e8eaf0;
-  --primary: #7c5cfc;
-  --primary-foreground: #ffffff;
-  --secondary: #1c1e2a;
-  --secondary-foreground: #b0b4c8;
-  --muted: #1a1c26;
-  --muted-foreground: #6b7094;
-  --accent: #6d48f7;
-  --accent-foreground: #ffffff;
-  --destructive: #e03e3e;
-  --destructive-foreground: #ffffff;
-  --border: rgba(255, 255, 255, 0.07);
-  --input: #1a1c26;
-  --input-background: #1a1c26;
-  --switch-background: #2e3147;
-  --font-weight-medium: 500;
-  --font-weight-normal: 400;
-  --ring: #7c5cfc;
+  --background: #12161b;
+  --foreground: #e9edf2;
+  --card: #1b2027;
+  --card-foreground: #e9edf2;
+  --popover: #1b2027;
+  --popover-foreground: #e9edf2;
+  --primary: #e9edf2;
+  --primary-foreground: #12161b;
+  --secondary: #2a313a;
+  --secondary-foreground: #e9edf2;
+  --muted: #2a313a;
+  --muted-foreground: #a2adba;
+  --accent: #ff8b73;
+  --accent-foreground: #12161b;
+  --destructive: #ff8b73;
+  --destructive-foreground: #12161b;
+  --border: #313944;
+  --edge: #75808e; /* of controls */
+  --ring: #ff8b73;
+  --live: #ff8b73; /* recording, times to jump to, and what cannot be undone */
+  --live-foreground: #12161b;
+  --warn: #f0b45c;
+  --hit: #5a2a20; /* the passage being played, and what was searched for */
+  --mark: #313d4b; /* words that may be misheard */
 }
 
 @theme inline {
@@ -77,16 +85,18 @@
   --color-destructive: var(--destructive);
   --color-destructive-foreground: var(--destructive-foreground);
   --color-border: var(--border);
-  --color-input: var(--input);
-  --color-input-background: var(--input-background);
-  --color-switch-background: var(--switch-background);
   --color-ring: var(--ring);
+  --color-edge: var(--edge);
+  --color-live: var(--live);
+  --color-live-foreground: var(--live-foreground);
+  --color-warn: var(--warn);
+  --color-hit: var(--hit);
+  --color-mark: var(--mark);
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
-  --font-sans: 'Geist', ui-sans-serif, system-ui, sans-serif;
-  --font-mono: 'Geist Mono', ui-monospace, monospace;
+  --font-sans: 'Schibsted Grotesk', ui-sans-serif, system-ui, sans-serif;
 }
 
 @layer base {
@@ -95,11 +105,33 @@
   }
 
   html {
-    font-size: var(--font-size);
+    color-scheme: light;
+  }
+
+  html.dark {
+    color-scheme: dark;
   }
 
   body {
     @apply bg-background text-foreground;
     font-family: var(--font-sans);
+    line-height: 1.5;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+
+  button:not(:disabled),
+  select:not(:disabled) {
+    cursor: pointer;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    * {
+      animation-duration: 1ms !important;
+      transition-duration: 1ms !important;
+    }
   }
 }

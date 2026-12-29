@@ -1,106 +1,51 @@
 {
+	"nav": {
+		"label": "Navegação principal",
+		"meetings": "Reuniões",
+		"recordings": "Gravações",
+		"tasks": "Tarefas"
+	},
 	"common": {
 		"refresh": "Atualizar",
-		"close": "fechar",
+		"close": "Fechar",
 		"delete": "Excluir",
 		"cancel": "Cancelar",
-		"loading": "Carregando...",
-		"uploading": "Enviando..."
+		"uploading": "A enviar…",
+		"save": "Guardar"
 	},
-	"language": {
-		"switcher": "Idioma"
-	},
-	"header": {
-		"title": "Whishper Reloaded",
-		"logoAlt": "Logo: uma nuvem sussurrando"
-	},
-	"footer": {
-		"version": "Versão do Whishper: {version}",
-		"forkOf": "é um fork de",
-		"praise": "Louvemos a ideia do criador original."
-	},
-	"taglines": [
-		"Áudio entra, texto sai. Sobre o que é o seu som?",
-		"Manda o ritmo, que eu mando o texto!",
-		"Todo mundo sabe que o pássaro é a palavra!",
-		"Da passagem de som à correção ortográfica!",
-		"Tenho 99 problemas, mas transcrever não é um deles!",
-		"Sou todo ouvidos!",
-		"Eu transcrevo, você dita!",
-		"Sem palavras?",
-		"Teste de som 1, 2, 3...",
-		"Som no ar! Qual é o seu roteiro?",
-		"Transcreve, transcreve, transcreve!",
-		"O que você está transcrevendo hoje?",
-		"Qual é a história, falador da manhã?",
-		"As palavras não vêm fácil, mas posso ajudar a encontrá-las.",
-		"Você fala, eu escrevo. Não é mágica, é IA!",
-		"Não entende esse idioma? Eu posso traduzir!",
-		"Eu cumpro cada palavra que digo!"
-	],
 	"home": {
-		"fileCount": "{count, plural, one {# arquivo} other {# arquivos}}",
-		"newTranscription": "✨ Nova transcrição",
-		"serviceUnavailable": "🛑 O serviço de transcrição está indisponível: {error}",
-		"languagesUnavailable": "⚠️ Os recursos de idioma estão indisponíveis: {error}",
+		"newTranscription": "Transcrever um ficheiro",
 		"search": {
-			"placeholder": "Buscar em nomes e transcrições...",
+			"placeholder": "Pesquisar em títulos e transcrições",
 			"clear": "Limpar",
-			"results": "{count, plural, one {Encontrado em # transcrição.} other {Encontrado em # transcrições.}}",
+			"results": "{count, plural, one {# gravação encontrada.} other {# gravações encontradas.}}",
 			"minChars": "Digite pelo menos 2 caracteres para buscar.",
 			"searching": "Buscando...",
 			"allPlaces": "Todas as {count} passagens",
 			"phraseHint": "Para uma frase exata, use \"aspas\".",
-			"failed": "Não foi possível buscar nas transcrições. Apenas nomes de arquivos são exibidos."
+			"failed": "Não foi possível pesquisar nas transcrições. Só são mostrados os títulos."
 		},
 		"pagination": {
 			"first": "Primeiro",
-			"last": "Último",
-			"page": "Página {current} de {total}"
+			"last": "Último"
 		},
 		"empty": {
-			"noResults": "🔮 Nenhuma transcrição encontrada 🔮",
-			"none": "🔮 Ainda não há transcrições 🔮"
+			"noResults": "Nada encontrado. Tente outra palavra ou escolha Tudo.",
+			"none": "Ainda não há gravações. Grave uma reunião ou transcreva um ficheiro."
 		}
 	},
 	"transcription": {
-		"statusLabel": {
-			"done": "Concluída"
-		},
-		"meta": {
-			"model": "Modelo: {model}",
-			"language": "Idioma: {language}",
-			"duration": "{duration} de duração",
-			"translations": "{count} traduções",
-			"words": "{count} palavras",
-			"vadTooltip": "Limiar VAD: {threshold} Fala mín.: {minSpeech}ms Silêncio mín.: {minSilence}ms"
-		},
-		"status": {
-			"downloadingModel": "Baixando o modelo \"{model}\"...",
-			"transcribing": "Transcrevendo... {percent}%",
-			"waitingTranscription": "Aguardando a transcrição...",
-			"pending": "Transcrição em andamento... Idioma: {language}",
-			"waitingTranslation": "Aguardando a tradução...",
-			"failed": "Falha: não foi possível transcrever."
-		},
 		"actions": {
 			"edit": "Editar",
-			"download": "Baixar",
 			"read": "Ler",
-			"rename": "Renomear",
-			"uploadJson": "Enviar JSON",
-			"translate": "Traduzir",
-			"delete": "Excluir"
-		},
-		"toasts": {
-			"loadFailed": "Não foi possível carregar a transcrição. Tente novamente."
+			"rename": "Renomear"
 		}
 	},
 	"modals": {
 		"transcription": {
-			"dropHint": "ou clique para selecionar · Áudio e vídeo suportados",
-			"pickFile": "Escolha um arquivo",
-			"sourceUrl": "Ou uma URL de origem",
+			"dropHint": "Ou largue-o aqui. Funcionam áudio e vídeo.",
+			"pickFile": "Escolher um ficheiro",
+			"sourceUrl": "Ou um endereço web",
 			"sourceUrlPlaceholder": "https://youtube.com/watch?v=Hd33fCdW",
 			"whisperModel": "Modelo de voz",
 			"parakeetHint": "O Parakeet reconhece o idioma sozinho e não usa tamanho do feixe, prompt nem palavras-chave.",
@@ -135,21 +80,24 @@
 			"vadMinSpeechPlaceholder": "0 (padrão)",
 			"vadMinSilence": "Duração mínima do silêncio (ms)",
 			"vadMinSilencePlaceholder": "2000 (padrão)",
-			"start": "Iniciar",
+			"start": "Transcrever",
 			"errorValidUrl": "Insira uma URL válida",
 			"toasts": {
 				"invalidUrl": "Você deve inserir uma URL válida.",
 				"noFileOrUrl": "Nenhum arquivo ou URL.",
-				"success": "Sucesso!",
+				"success": "O ficheiro está a ser transcrito",
 				"uploadFailed": "Falha no envio",
 				"uploadError": "Ocorreu um erro durante o envio"
-			}
+			},
+			"otherFile": "Escolher outro ficheiro",
+			"diarize": "Distinguir as vozes",
+			"minSpeakers": "Pelo menos este número de pessoas",
+			"maxSpeakers": "No máximo este número de pessoas",
+			"anyNumber": "Qualquer número"
 		},
 		"translation": {
 			"title": "Traduzir",
 			"targetLanguage": "Idioma de destino",
-			"targetLanguages": "Idiomas de destino para {language}",
-			"pickOne": "Escolha um",
 			"noLanguagesAvailable": "Nenhum idioma disponível no LibreTranslate para este idioma de origem!",
 			"translate": "Traduzir",
 			"toasts": {
@@ -158,60 +106,61 @@
 			}
 		},
 		"rename": {
-			"title": "Renomear transcrição",
-			"newFileName": "Novo nome do arquivo",
-			"placeholder": "Insira o novo nome do arquivo",
-			"rename": "Renomear",
+			"title": "Mudar o nome",
+			"newFileName": "Título",
 			"toasts": {
-				"success": "Arquivo renomeado com sucesso!",
-				"error": "Não foi possível renomear o arquivo. Tente novamente."
+				"success": "Nome alterado",
+				"error": "Não foi possível mudar o nome. Tente novamente."
 			}
 		},
 		"upload": {
-			"title": "Enviar JSON",
-			"description": "Envie um arquivo JSON para substituir o resultado da transcrição de:",
-			"selectFile": "Selecione um arquivo JSON",
-			"upload": "Enviar",
+			"title": "Substituir por um ficheiro JSON",
+			"description": "Escolha um ficheiro JSON exportado daqui. Substitui o texto, os tempos e os oradores de “{title}”.",
+			"selectFile": "Escolher um ficheiro",
+			"upload": "Substituir",
 			"toasts": {
 				"invalidFile": "Selecione um arquivo JSON válido",
 				"noFile": "Selecione um arquivo JSON",
 				"noChanges": "Nenhuma alteração foi feita!",
-				"success": "JSON enviado com sucesso",
+				"success": "A transcrição foi substituída",
 				"invalidFormat": "Formato de arquivo JSON inválido",
 				"failed": "Não foi possível enviar o JSON"
 			}
 		},
 		"download": {
-			"title": "Opções de download",
-			"fileFormat": "Formato do arquivo",
-			"textLanguage": "Idioma do texto",
+			"fileFormat": "Formato",
+			"textLanguage": "Idioma",
 			"includeWords": "Incluir marcações de tempo por palavra",
-			"dialogHint": "Transcrição em texto simples agrupada por turno de fala, por ex. \"Speaker 1: Olá\".",
 			"includeTimestamps": "Incluir marcações de tempo",
 			"includeSpeakers": "Identificar os falantes nas legendas",
 			"unknownSpeaker": "Falante desconhecido",
-			"tooltipFile": "Baixar o arquivo {format} em {language}.",
-			"tooltipCopy": "Copiar o texto bruto no idioma '{language}'.",
-			"tooltipMedia": "Baixar a mídia de origem",
-			"file": "Arquivo",
+			"file": "Transferir",
 			"copy": "Copiar",
-			"media": "Mídia",
+			"media": "Transferir a gravação",
 			"toasts": {
 				"noData": "Nenhum dado disponível para download",
 				"copied": "Texto copiado para a área de transferência"
+			},
+			"formats": {
+				"summary": "Resumo",
+				"dialog": "Transcrição com oradores",
+				"txt": "Texto simples",
+				"srt": "Legendas (SRT)",
+				"vtt": "Legendas (VTT)",
+				"json": "Todos os dados (JSON)"
 			}
 		},
 		"delete": {
-			"title": "Eliminar a transcrição?",
-			"message": "A transcrição e o respetivo ficheiro de áudio serão eliminados permanentemente. Esta ação não pode ser desfeita.",
+			"title": "Eliminar esta gravação?",
+			"message": "A gravação, a transcrição, o resumo e as suas tarefas são eliminados para sempre.",
 			"toasts": {
-				"success": "Transcrição eliminada.",
-				"error": "Não foi possível eliminar a transcrição. Tente novamente."
+				"success": "Eliminado",
+				"error": "Não foi possível eliminar. Tente novamente."
 			}
 		},
 		"speakers": {
-			"title": "Oradores",
-			"hint": "Dê um nome a cada voz; substitui \"Speaker N\" em toda a transcrição e nas transferências. Se a diarização dividiu uma pessoa em duas vozes (por exemplo, após uma troca de microfone), junte-as com \"Juntar a…\".",
+			"title": "Dar nome aos oradores",
+			"hint": "Os nomes aparecem na transcrição, nas tarefas e nas exportações. Se uma pessoa foi dividida em duas vozes, junte-as.",
 			"stats": "{duration} · {count, plural, one {# segmento} other {# segmentos}}",
 			"listen": "Ouvir esta voz",
 			"merged": "{from} vozes → {to} oradores",
@@ -234,11 +183,10 @@
 		},
 		"segmentSpeakers": {
 			"title": "Corrigir o orador",
-			"hint": "A diarização atribuiu estas frases ao mesmo orador. Escolha o orador certo para cada frase; o parágrafo é dividido onde o orador muda.",
+			"hint": "Estas frases foram atribuídas ao mesmo orador. Escolha quem disse realmente cada uma.",
 			"listen": "Ouvir esta frase",
 			"speakerFor": "Orador da frase em {time}",
 			"newSpeaker": "Novo orador ({name})",
-			"save": "Guardar",
 			"toasts": {
 				"success": "Oradores corrigidos.",
 				"error": "Não foi possível corrigir os oradores. Tente novamente.",
@@ -247,54 +195,41 @@
 		}
 	},
 	"editor": {
-		"back": "Voltar",
-		"waitingTask": "Aguardando a conclusão da tarefa de {action}...",
-		"actionTranslating": "tradução",
-		"actionTranscribing": "transcrição",
-		"home": "Início",
-		"save": "Salvar (Ctrl+S)",
-		"audioMode": "Modo áudio",
-		"exitAudioMode": "Sair do modo áudio",
-		"subtitlesLanguage": "Idioma das legendas",
 		"table": {
 			"start": "Início",
 			"end": "Fim",
-			"text": "Texto",
-			"info": "Info"
+			"text": "Texto"
 		},
-		"noMoreSegments": "Não há mais segmentos para carregar",
-		"loadingMore": "Carregando mais...",
-		"goToCurrentSegment": "Ir para o segmento do tempo atual",
+		"goToCurrentSegment": "Ir para o que está a tocar",
 		"segment": {
-			"setToCurrentTime": "Definir para o tempo atual",
-			"cps": "CPS: {value}",
-			"duration": "Duração: {value}s",
+			"setToCurrentTime": "Usar o tempo do leitor",
 			"insertAbove": "Inserir acima",
 			"insertBelow": "Inserir abaixo",
-			"split": "Dividir segmento"
+			"split": "Dividir",
+			"pace": "{seconds} s, {speed} caracteres por segundo",
+			"tooFast": "{seconds} s, {speed} caracteres por segundo, difícil de ler como legenda"
 		},
 		"settings": {
-			"seekOnClick": "Buscar ao clicar",
-			"seekOnClickTooltip": "Ao clicar em um campo de tempo ou no texto de um segmento, posiciona o vídeo nessa posição.",
-			"autosave": "Salvamento automático",
-			"autosaveTooltip": "Salvar as alterações automaticamente a cada 30s."
-		},
-		"goTo": {
-			"placeholder": "0-{max}",
-			"goToSegment": "Ir para o segmento",
-			"goAndSeek": "Ir e posicionar no início do segmento"
+			"seekOnClick": "O clique salta para o som",
+			"autosave": "Guardar automaticamente"
 		},
 		"toasts": {
-			"noChanges": "Nenhuma alteração foi feita!",
-			"saveError": "Não foi possível salvar!",
-			"autosaving": "Salvando automaticamente...",
-			"saved": "Salvo!",
-			"autosaveDisabled": "O salvamento automático está desativado.",
-			"autosaveEnabled": "Salvamento automático ativado.",
-			"mediaFailed": "Falha ao obter o arquivo de mídia: {detail}. Os recursos de mídia estão desativados."
+			"saveError": "Não foi possível guardar. Tente novamente.",
+			"saved": "Guardado"
 		},
-		"speaker": "Orador: {name} — clique para alterar",
-		"newSpeaker": "Novo ({name})"
+		"speaker": "Orador",
+		"newSpeaker": "Novo ({name})",
+		"undo": "Desfazer",
+		"unsaved": "Ainda não guardado",
+		"unchanged": "Sem alterações",
+		"leave": {
+			"title": "Guardar as alterações?",
+			"text": "Alterou a transcrição e ainda não a guardou.",
+			"discard": "Descartar"
+		},
+		"addFirst": "Adicionar texto",
+		"hideVideo": "Ocultar o vídeo",
+		"showVideo": "Mostrar o vídeo"
 	},
 	"media": {
 		"connecting": "Conectando ao áudio…",
@@ -317,92 +252,113 @@
 		"joinNow": "Deixe vazio para entrar agora",
 		"botName": "Nome mostrado na reunião",
 		"language": "Idioma",
-		"send": "Enviar o bot",
-		"notice": "O bot é visível para todos na reunião. Certifique-se de que todos os participantes aceitam ser gravados.",
-		"sendFailed": "Não foi possível enviar o bot",
+		"send": "Enviar o convidado",
+		"notice": "Todos na reunião veem o convidado. Certifique-se de que aceitam ser gravados.",
+		"sendFailed": "Não foi possível enviar o convidado",
 		"untitled": "Reunião",
 		"stop": "Parar gravação",
 		"cancel": "Cancelar",
 		"dismiss": "Remover",
 		"stopFailed": "Não funcionou",
-		"confirmStop": "Parar a gravação e fazer o bot sair? O que foi gravado até agora será transcrito.",
+		"confirmStop": "O convidado sai da reunião. O que foi gravado até agora é mantido e transcrito.",
 		"suggested": "Alguns nomes vêm da reunião gravada. Verifique-os antes de guardar.",
-		"scheduledFor": "Agendada para {time}",
 		"phase": {
-			"scheduled": "Agendada",
+			"scheduled": "Será gravada",
 			"joining": "A entrar…",
 			"waiting": "À espera de admissão",
 			"recording": "A gravar",
 			"finishing": "A obter a gravação…",
-			"failed": "Falhou"
-		}
+			"failed": "Não foi possível gravar"
+		},
+		"more": "Mais opções",
+		"stopTitle": "Parar a gravação?"
 	},
 	"settings": {
 		"title": "Definições",
-		"link": "Calendário do Outlook e aviso",
 		"announcement": "Anunciar a gravação",
-		"announcementIntro": "Quando a gravação começa, o bot di-lo uma vez e escreve-o no chat. Aplica-se a todas as reuniões que o bot grava.",
-		"announcementOff": "Sem aviso",
-		"announcementHint": "A reunião pode não permitir que os convidados falem ou escrevam. Quem entra mais tarde não o ouve, por isso mencione a gravação também no convite.",
+		"announcementOff": "Não",
+		"announcementHint": "Dito uma vez e escrito no chat quando a gravação começa. Algumas reuniões não deixam os convidados falar ou escrever. Quem entra mais tarde não o ouve.",
 		"listen": "Ouvir o aviso",
 		"notAnnounced": "Não foi possível anunciar a gravação. Informe os participantes.",
 		"noAttendee": "Gravar reuniões requer o Attendee, que não está configurado.",
 		"languages": {
 			"de": "Alemão",
 			"en": "Inglês"
-		}
+		},
+		"loadFailed": "Não foi possível carregar as definições.",
+		"inMeeting": "Na reunião",
+		"inMeetingIntro": "O que os outros veem e ouvem.",
+		"transcripts": "Transcrições",
+		"transcriptsIntro": "Usado em cada reunião e ficheiro. Pode mudá-lo num só.",
+		"autoLanguage": "Detetar automaticamente",
+		"modelHint": "Os modelos maiores são mais precisos e demoram mais.",
+		"openDictionary": "Abrir o dicionário",
+		"app": "Esta aplicação",
+		"appIntro": "As gravações ficam no computador em que é executada.",
+		"appearance": "Aparência",
+		"themes": {
+			"system": "Como o sistema",
+			"light": "Claro",
+			"dark": "Escuro"
+		},
+		"appLanguage": "Idioma da aplicação",
+		"count": "{count, plural, one {# gravação} other {# gravações}}, {size}",
+		"running": "A funcionar",
+		"notRunning": "Não disponível",
+		"setUp": "Configurado",
+		"notSetUp": "Não configurado",
+		"facts": {
+			"recordings": "Gravações",
+			"transcription": "Transcrição",
+			"meetings": "Entrar em reuniões",
+			"summaries": "Resumos",
+			"translations": "Traduções",
+			"about": "Acerca de"
+		},
+		"basedOn": "baseado em",
+		"licence": "Código aberto sob a AGPL."
 	},
 	"calendar": {
-		"title": "Gravar reuniões do Outlook",
-		"intro": "Atribua uma categoria a uma reunião no Outlook e o bot entra sozinho. O Whishper apenas lê o seu calendário.",
+		"title": "Gravar a partir do Outlook",
+		"intro": "As reuniões com a sua categoria são gravadas automaticamente. A aplicação apenas lê o seu calendário.",
 		"connect": "Ligar o Outlook",
 		"reconnect": "Ligar novamente",
 		"disconnect": "Desligar",
-		"confirmDisconnect": "Desligar o Outlook? Os bots que ainda não entraram serão cancelados.",
+		"confirmDisconnect": "As reuniões do Outlook que ainda não começaram não serão gravadas.",
 		"enterCode": "Abra esta página e introduza o código:",
 		"connected": "O Outlook está ligado.",
 		"checked": "Última verificação às {time}.",
 		"category": "Categoria das reuniões a gravar",
 		"categoryHint": "Por exemplo, «Categoria vermelha». Deixe vazio para não gravar nada. Numa reunião periódica, a categoria aplica-se a todas as datas.",
-		"save": "Guardar",
 		"saved": "Guardado",
 		"failed": "Não funcionou",
-		"fromCalendar": "do seu calendário",
-		"kept": "a categoria desapareceu quando a reunião foi alterada. Ignore-a se não deve ser gravada.",
-		"noLink": "Não foi encontrado nenhum link do Teams nem de outra reunião, por isso o bot não pode entrar. Adicione um no Outlook ou remova a categoria.",
-		"skipped": "ignorada, não será gravada",
-		"unskip": "Gravar mesmo assim",
+		"kept": "A categoria desapareceu quando a reunião foi alterada. Ignore-a se não deve ser gravada.",
+		"noLink": "Não há link no convite, por isso não pode ser gravada",
+		"skipped": "Não será gravada",
+		"unskip": "Gravar",
 		"unskipped": "A reunião será gravada",
 		"notConfigured": "A ligação ao Outlook não está configurada. O README explica como fazer.",
-		"skip": "Ignorar esta"
+		"skip": "Ignorar",
+		"on": "Ligado",
+		"paused": "Em pausa",
+		"pausedHint": "Nada do Outlook é gravado até voltar a ligar. As reuniões que adicionou continuam a ser gravadas.",
+		"disconnectTitle": "Desligar o Outlook?"
 	},
 	"reader": {
-		"back": "Voltar para a lista",
-		"openEditor": "Abrir no editor",
-		"download": "Baixar a transcrição",
-		"waiting": "Aguardando o término da transcrição...",
+		"waiting": "Esta gravação ainda está a ser transcrita…",
 		"empty": "Esta transcrição ainda não tem texto.",
-		"end": "Fim da conversa",
-		"loadingMore": "Carregando mais...",
-		"paragraphs": "{count, plural, one {# parágrafo} other {# parágrafos}}",
-		"speakers": "{count, plural, one {# falante} other {# falantes}}",
 		"seekHere": "Ir para este parágrafo",
 		"play": "Reproduzir",
 		"pause": "Pausar",
 		"seek": "Navegar",
 		"locate": "Ir para o parágrafo em reprodução",
-		"mediaError": "Não foi possível carregar o áudio — {error}",
+		"mediaError": "A gravação não pode ser reproduzida. A transcrição continua a funcionar.",
 		"search": {
-			"placeholder": "Pesquisar na conversa",
+			"placeholder": "Pesquisar nesta transcrição",
 			"matches": "{current} de {total}",
 			"noMatches": "Nenhum resultado",
 			"prev": "Resultado anterior",
 			"next": "Resultado seguinte"
-		},
-		"goTo": {
-			"placeholder": "1-{max}",
-			"goToParagraph": "Ir para o parágrafo",
-			"goAndSeek": "Ir para o parágrafo e reproduzir a partir dele"
 		},
 		"renameSpeakers": "Nomear os oradores",
 		"renameSpeaker": "Renomear {name}",
@@ -416,8 +372,8 @@
 			"anyway": "Resumir mesmo assim",
 			"noSpeakers": "Esta gravação não tem oradores, por isso as tarefas só podem ser atribuídas a pessoas mencionadas pelo nome.",
 			"stale": "O texto ou os oradores mudaram depois de este resumo ter sido criado.",
-			"again": "Criar novamente",
-			"confirmAgain": "Isto substitui o resumo e todas as tarefas, incluindo as suas alterações. Continuar?",
+			"again": "Escrever de novo",
+			"confirmAgain": "Isto substitui o resumo e todas as suas tarefas, incluindo as suas alterações. Pode demorar um ou dois minutos.",
 			"copy": "Copiar como Markdown",
 			"copied": "Resumo copiado",
 			"failed": "Não foi possível criar o resumo",
@@ -435,27 +391,27 @@
 			"unverified": "Fonte não encontrada na transcrição, verifique",
 			"jump": "Ir para esta passagem",
 			"hide": "Ocultar resumo",
-			"show": "Mostrar resumo"
+			"show": "Mostrar resumo",
+			"notSetUp": "Os resumos não estão configurados."
 		},
 		"corrector": {
 			"title": "Correções",
-			"show": "Mostrar as correções",
 			"hide": "Ocultar as correções",
-			"hint": "Selecione palavras no texto para as corrigir. As palavras realçadas podem ser nomes ou termos mal entendidos.",
+			"hint": "Estas palavras podem ter sido mal entendidas. Também pode selecionar qualquer palavra da transcrição para a corrigir.",
 			"running": "À procura das grafias corretas. Pode demorar um ou dois minutos…",
 			"failed": "Não foi possível verificar as grafias",
 			"retry": "Tentar novamente",
 			"correct": "Corrigir",
 			"field": "Grafia correta de “{word}”",
 			"all": "{count, plural, one {Corrigir # ocorrência nesta transcrição} other {Corrigir as # ocorrências nesta transcrição}}",
-			"remember": "Memorizar para futuras transcrições",
-			"isRight": "A grafia está certa, adicioná-la ao glossário",
+			"remember": "Lembrar no dicionário",
+			"isRight": "A grafia está certa, adicioná-la ao dicionário",
 			"common": "“{word}” é uma palavra comum. Seria substituída em todas as novas transcrições.",
 			"ignore": "Ignorar",
 			"ignored": "“{word}” não voltará a ser sugerido.",
 			"undo": "Desfazer",
 			"saved": "{count, plural, one {# ocorrência corrigida.} other {# ocorrências corrigidas.}}",
-			"remembered": "“{term}” guardado no glossário.",
+			"remembered": "“{term}” guardado no dicionário.",
 			"listen": "Ouvir “{word}”",
 			"play": "Ouvir",
 			"previous": "Palavra anterior",
@@ -463,40 +419,35 @@
 			"showOrdinary": "{count, plural, one {Mostrar mais #, provavelmente uma palavra comum} other {Mostrar mais #, provavelmente palavras comuns}}",
 			"hideOrdinary": "Ocultar as palavras comuns",
 			"changed": "Entretanto, o texto foi alterado. Recarregue a página e tente novamente.",
-			"saveFailed": "Não foi possível guardar a correção"
+			"saveFailed": "Não foi possível guardar a correção",
+			"perhaps": "Talvez {word}"
 		},
-		"corrections": "{count, plural, one {# termo corrigido} other {# termos corrigidos}}",
-		"correctionsHint": "Termos corrigidos, sublinhados no texto",
-		"corrected": "Transcrito como “{from}”"
-	},
-	"layout": {
-		"serviceErrors": {
-			"languagesFetch": "Não foi possível obter os idiomas disponíveis.",
-			"serviceReporting": "O serviço de transcrição está relatando um erro. Novas transcrições estão indisponíveis.",
-			"serviceUnreachable": "Não foi possível contatar o serviço de transcrição. Não é possível criar novas transcrições."
-		}
+		"corrected": "Transcrito como “{from}”",
+		"view": "Ao lado da transcrição",
+		"transcript": "Transcrição",
+		"language": "Idioma da transcrição"
 	},
 	"glossary": {
-		"title": "Glossário",
-		"intro": "Nomes e termos com a grafia correta. Cada nova transcrição é corrigida com eles, e a vista de leitura assinala o que foi alterado.",
-		"add": "Adicionar termo",
+		"title": "Dicionário",
+		"intro": "Nomes e termos na grafia correta. Cada nova transcrição é corrigida com eles e o texto mostra o que mudou.",
+		"add": "Adicionar uma palavra",
 		"import": "Importar CSV",
 		"export": "Exportar CSV",
-		"search": "Pesquisar no glossário",
+		"search": "Pesquisar no dicionário",
 		"term": "Grafia correta",
 		"context": "Nota",
 		"contextPlaceholder": "Empresa, pessoa, produto…",
-		"soundsLike": "Erros conhecidos",
+		"soundsLike": "Muitas vezes entendido como",
 		"soundsLikePlaceholder": "Tal como a transcrição os escreveu, separados por vírgulas",
 		"soundsLikeHint": "Cada um é sempre substituído, em maiúsculas e minúsculas. Não inclua palavras que tenham um significado próprio.",
-		"noSoundsLike": "Ainda sem erros conhecidos: só se corrigem maiúsculas e minúsculas",
+		"noSoundsLike": "Só se corrigem maiúsculas e minúsculas",
 		"save": "Guardar",
 		"edit": "Editar {term}",
 		"delete": "Eliminar {term}",
-		"noMatches": "Nenhum termo corresponde",
-		"empty": "O glossário está vazio. Adicione o primeiro termo ou importe um ficheiro CSV com as colunas Term, Sounds like e Context. Separe vários erros com |.",
+		"noMatches": "Nenhuma palavra correspondente",
+		"empty": "O dicionário está vazio. Adicione a primeira palavra ou importe um ficheiro CSV com as colunas Term, Sounds like e Context. Separe vários erros com uma barra vertical.",
 		"imported": "{count, plural, one {# termo importado} other {# termos importados}}",
-		"loadFailed": "Não foi possível carregar o glossário",
+		"loadFailed": "Não foi possível carregar o dicionário",
 		"saveFailed": "Não foi possível guardar o termo",
 		"deleteFailed": "Não foi possível eliminar o termo",
 		"importFailed": "Não foi possível importar o ficheiro",
@@ -507,6 +458,66 @@
 			"taken": "“{value}” já pertence ao termo “{term}”",
 			"encoding": "O ficheiro não está em UTF-8. No Excel, guarde-o como “CSV UTF-8”.",
 			"file": "A primeira linha do ficheiro precisa da coluna Term"
+		},
+		"new": "Nova palavra"
+	},
+	"service": {
+		"unavailable": "A transcrição não está disponível.",
+		"hint": "Os ficheiros novos não podem ser transcritos até que volte a funcionar. Tudo o resto funciona."
+	},
+	"error": {
+		"notFound": "Esta página não existe",
+		"failed": "Não foi possível carregar esta página"
+	},
+	"player": {
+		"speed": "Velocidade"
+	},
+	"agenda": {
+		"readSummary": "Ler resumo",
+		"addLink": "Adicionar link",
+		"empty": "Hoje não há reuniões para gravar.",
+		"loadFailed": "Não foi possível carregar as reuniões.",
+		"calendarError": "Não foi possível ler o Outlook.",
+		"category": "Aqui aparecem as reuniões com a categoria “{category}” no Outlook.",
+		"noCategory": "Escolha uma categoria do Outlook nas definições e as suas reuniões aparecem aqui.",
+		"notConnected": "Ligue o Outlook nas definições para gravar reuniões automaticamente.",
+		"paused": "A gravação a partir do Outlook está em pausa."
+	},
+	"recordings": {
+		"show": "Mostrar",
+		"all": "Tudo",
+		"uploads": "Ficheiros",
+		"meeting": "Reunião",
+		"upload": "Ficheiro",
+		"openTasks": "{count, plural, one {# tarefa em aberto} other {# tarefas em aberto}}",
+		"state": {
+			"failed": "Não foi possível transcrever",
+			"pending": "À espera de transcrição",
+			"translating": "A traduzir…",
+			"model": "A transferir o modelo de voz…",
+			"speakers": "A distinguir as vozes…",
+			"starting": "A começar a transcrever…",
+			"running": "A transcrever, {percent}% concluído",
+			"summary": "Resumo pronto",
+			"names": "Transcrição pronta, faltam os nomes dos oradores",
+			"ready": "Transcrição pronta"
 		}
+	},
+	"tasks": {
+		"of": "Tarefas de",
+		"everyone": "Todos",
+		"nobody": "Sem nome",
+		"withDone": "Mostrar concluídas",
+		"empty": "Ainda não há tarefas. Vêm dos resumos das suas gravações.",
+		"noneOpen": "Não há tarefas em aberto.",
+		"loadFailed": "Não foi possível carregar as tarefas."
+	},
+	"detail": {
+		"export": "Exportar",
+		"more": "Mais",
+		"translate": "Traduzir",
+		"summaryAgain": "Escrever o resumo de novo",
+		"replace": "Substituir por um ficheiro JSON",
+		"translating": "A tradução está a ser escrita. Pode continuar a ler."
 	}
 }

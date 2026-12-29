@@ -219,6 +219,7 @@ func (s *Server) RegisterRoutes() {
 	s.registerTermRoutes()
 	s.registerCorrectionRoutes()
 	s.registerSearchRoutes()
+	s.registerOverviewRoutes()
 
 	// Recording online meetings, see meetings.go.
 	s.registerMeetingRoutes()

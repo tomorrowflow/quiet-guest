@@ -2,13 +2,15 @@
 	import { tick } from 'svelte';
 	import toast from 'svelte-french-toast';
 	import { _ } from 'svelte-i18n';
-	import { saveSpeakerNames, mergeSpeakers, speakerName, speakerPalette, formatClockTime } from '$lib/utils';
+	import { formatPosition } from '$lib/dates';
+	import { saveSpeakerNames, mergeSpeakers, speakerName } from '$lib/utils';
 	import Modal from './ui/Modal.svelte';
 	import Button from './ui/Button.svelte';
+	import IconButton from './ui/IconButton.svelte';
 	import MediaStatus from './MediaStatus.svelte';
 	import Spinner from './ui/Spinner.svelte';
 	import { isWaitingForAudio } from '$lib/resilientMedia';
-	import { Combine, Pause, Play, Users, X } from 'lucide-svelte';
+	import { Pause, Play, X } from 'lucide-svelte';
 
 	export let open = false;
 	export let tr; // full transcription, with result.segments and speakerNames
@@ -146,39 +148,27 @@
 	}
 </script>
 
-<Modal bind:open size="lg" let:close>
-	<div class="p-6">
-		<div class="mb-2 flex items-center justify-between">
-			<div class="flex items-center gap-2.5">
-				<div class="flex h-8 w-8 items-center justify-center rounded-lg border border-primary/25 bg-primary/15">
-					<Users size={14} class="text-primary" />
-				</div>
-				<h2 class="text-[0.95rem] font-semibold text-foreground">{$_('modals.speakers.title')}</h2>
-			</div>
-			<button
-				on:click={close}
-				aria-label={$_('common.close')}
-				class="flex h-7 w-7 items-center justify-center rounded-lg text-muted-foreground transition-all hover:bg-muted hover:text-foreground"
-			>
-				<X size={14} />
-			</button>
+<Modal bind:open size="lg" label={$_('modals.speakers.title')} let:close>
+	<div class="p-7">
+		<div class="flex items-start justify-between gap-4">
+			<h2 class="text-2xl font-bold tracking-tight">{$_('modals.speakers.title')}</h2>
+			<IconButton title={$_('common.close')} on:click={close}><X size={18} /></IconButton>
 		</div>
-		<p class="mb-3 text-[0.78rem] text-muted-foreground">{$_('modals.speakers.hint')}</p>
+		<p class="mb-3 mt-2 text-muted-foreground">{$_('modals.speakers.hint')}</p>
 		{#if onListen}<MediaStatus status={mediaStatus} class="mb-4" />{/if}
 
 		<form class="space-y-2.5" on:submit|preventDefault={save}>
 			{#if hasSuggestions}
-				<p class="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-[0.78rem] text-foreground">
+				<p class="rounded-lg border border-warn bg-transparent px-3 py-2 text-sm text-foreground">
 					{$_('meetings.suggested')}
 				</p>
 			{/if}
 			{#each speakers as speaker (speaker.label)}
-				{@const palette = speakerPalette(speaker.label, draftNames)}
-				<div class="rounded-xl border border-border bg-muted/30 py-3 pl-3 pr-3 {palette?.box ?? ''}">
+				<div class="border-t border-border py-4">
 					<div class="flex flex-wrap items-center gap-2.5">
 						<label
 							for={inputId(speaker.label)}
-							class="w-24 shrink-0 text-[0.8rem] font-semibold {palette?.text ?? 'text-foreground'}"
+							class="w-24 shrink-0 text-[0.9375rem] font-semibold text-foreground"
 						>
 							{speakerName(speaker.label)}
 						</label>
@@ -188,9 +178,9 @@
 							maxlength="80"
 							bind:value={drafts[speaker.label]}
 							placeholder={speakerName(speaker.label)}
-							class="min-w-[10rem] flex-1 rounded-lg border border-border bg-muted px-3 py-2 text-[0.85rem] text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/35"
+							class="min-h-11 min-w-[10rem] flex-1 rounded-lg border border-edge bg-card px-3 text-[0.9375rem] placeholder:text-muted-foreground"
 						/>
-						<span class="shrink-0 text-[0.7rem] font-mono text-muted-foreground tabular-nums">
+						<span class="shrink-0 text-sm tabular-nums text-muted-foreground">
 							{$_('modals.speakers.stats', {
 								values: { duration: formatDuration(speaker.seconds), count: speaker.segments }
 							})}
@@ -198,12 +188,11 @@
 						{#if speakers.length > 1}
 							<label class="relative shrink-0" title={$_('modals.speakers.join.label')}>
 								<span class="sr-only">{$_('modals.speakers.join.label')}</span>
-								<Combine size={12} class="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-muted-foreground" />
 								<select
 									value={join?.from === speaker.label ? join.into : ''}
 									disabled={joining}
 									on:change={(e) => askJoin(speaker.label, e.currentTarget.value)}
-									class="appearance-none rounded-lg border border-border bg-muted py-1.5 pl-6 pr-2 text-[0.72rem] text-muted-foreground transition-colors hover:text-foreground focus:outline-none focus:ring-2 focus:ring-primary/35"
+									class="min-h-11 appearance-none rounded-lg border border-edge bg-card px-3 text-[0.9375rem] text-foreground "
 								>
 									<option value="">{$_('modals.speakers.join.placeholder')}</option>
 									{#each speakers.filter((other) => other.label !== speaker.label) as other (other.label)}
@@ -215,20 +204,19 @@
 					</div>
 					{#if join?.from === speaker.label}
 						<div
-							class="mt-2.5 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2"
+							class="mt-2.5 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-warn bg-transparent px-3 py-2"
 							role="alert"
 						>
-							<p class="text-[0.78rem] text-foreground">
+							<p class="text-sm text-foreground">
 								{$_('modals.speakers.join.confirm', {
 									values: { from: displayName(join.from), into: displayName(join.into), count: speaker.segments }
 								})}
 							</p>
 							<div class="flex shrink-0 items-center gap-2">
-								<Button variant="secondary" size="sm" on:click={() => (join = null)} disabled={joining}>
+								<Button variant="secondary" on:click={() => (join = null)} disabled={joining}>
 									{$_('common.cancel')}
 								</Button>
-								<Button size="sm" on:click={confirmJoin} disabled={joining}>
-									<Combine size={13} />
+								<Button on:click={confirmJoin} disabled={joining}>
 									{$_('modals.speakers.join.action')}
 								</Button>
 							</div>
@@ -244,15 +232,15 @@
 									aria-label={playing ? $_('modals.speakers.pause') : $_('modals.speakers.listen')}
 									aria-pressed={playing}
 									on:click={() => toggleSample(speaker)}
-									class="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full transition-colors {playing
+									class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-colors {playing
 										? 'bg-primary text-primary-foreground hover:bg-primary/90'
-										: 'bg-primary/15 text-primary hover:bg-primary/25'}"
+										: 'bg-muted text-foreground hover:bg-secondary'}"
 								>
-									{#if listening === speaker.label && isWaitingForAudio(mediaStatus)}<Spinner size={11} />{:else if playing}<Pause size={11} />{:else}<Play size={11} />{/if}
+									{#if listening === speaker.label && isWaitingForAudio(mediaStatus)}<Spinner size={15} />{:else if playing}<Pause size={15} />{:else}<Play size={15} />{/if}
 								</button>
 							{/if}
-							<p class="line-clamp-2 text-[0.78rem] italic text-muted-foreground">
-								<span class="not-italic font-mono text-[0.7rem]">{formatClockTime(speaker.sample.start)}</span>
+							<p class="line-clamp-2 text-sm text-muted-foreground">
+								<span class="tabular-nums text-sm">{formatPosition(speaker.sample.start)}</span>
 								„{speaker.sample.text}“
 							</p>
 						</div>
@@ -261,14 +249,14 @@
 			{/each}
 
 			<div class="flex items-center justify-between gap-2 pt-3">
-				<span class="text-[0.75rem] text-muted-foreground">
+				<span class="text-sm text-muted-foreground">
 					{#if mergedCount < speakers.length}
 						{$_('modals.speakers.merged', { values: { from: speakers.length, to: mergedCount } })}
 					{/if}
 				</span>
 				<div class="flex items-center gap-2">
-					<Button variant="secondary" size="sm" on:click={close}>{$_('common.cancel')}</Button>
-					<Button type="submit" size="sm" disabled={!changed || saving}>{$_('modals.speakers.save')}</Button>
+					<Button variant="secondary" on:click={close}>{$_('common.cancel')}</Button>
+					<Button type="submit" disabled={!changed || saving}>{$_('modals.speakers.save')}</Button>
 				</div>
 			</div>
 		</form>

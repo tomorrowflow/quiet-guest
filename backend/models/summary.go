@@ -104,6 +104,19 @@ func (t *Transcription) SpeakersReady() bool {
 	return diarized
 }
 
+// OpenTasks counts the action items that are not done yet.
+func (s *Summary) OpenTasks() int {
+	open := 0
+	if s != nil {
+		for _, item := range s.ActionItems {
+			if !item.Done {
+				open++
+			}
+		}
+	}
+	return open
+}
+
 // SummarySourceHash identifies the text and speaker names a summary is based on.
 func (t *Transcription) SummarySourceHash() string {
 	h := sha256.New()

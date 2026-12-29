@@ -28,7 +28,7 @@
 	import IconButton from './ui/IconButton.svelte';
 	import Spinner from './ui/Spinner.svelte';
 	import CorrectionCard from './CorrectionCard.svelte';
-	import { BookA, ChevronDown, ChevronUp, X } from 'lucide-svelte';
+	import { ChevronDown, ChevronUp, X } from 'lucide-svelte';
 
 	// The words to correct, as cards beside their passages like comments in Word. On
 	// narrow screens only the open one is shown, at the bottom.
@@ -403,53 +403,48 @@
 		aria-label={$_('reader.corrector.title')}
 		class={beside
 			? 'relative'
-			: 'fixed inset-x-0 z-20 max-h-[60vh] overflow-y-auto border-t border-border bg-background px-4 pb-3 shadow-2xl'}
+			: 'fixed inset-x-0 z-30 max-h-[60vh] overflow-y-auto border-t border-border bg-background px-4 pb-4 shadow-lg lg:left-[var(--nav)]'}
 		style={beside ? `min-height: ${layout.height + bottom}px` : `bottom: ${bottom}px`}
 	>
 		<div
 			bind:offsetHeight={headHeight}
-			class="sticky z-[5] bg-background pb-2 text-[0.8rem] {beside ? 'pt-5' : 'pt-3'}"
-			style="top: {beside ? top : 0}px"
+			class="sticky top-0 z-[5] bg-background pb-3 {beside ? '' : 'pt-3'}"
 		>
-			<div class="flex items-center gap-1.5">
-				<h2 class="flex flex-1 items-center gap-2 text-[0.88rem] font-semibold text-foreground">
-					<BookA size={15} class="text-primary" />
-					{$_('reader.corrector.title')}
-					{#if items.length}
-						<span class="font-normal text-muted-foreground tabular-nums">
-							{position >= 0 ? `${position + 1} / ` : ''}{items.length}
-						</span>
-					{/if}
-				</h2>
+			<div class="flex items-center gap-1">
+				<span class="flex-1 tabular-nums text-muted-foreground" class:font-semibold={!beside}>
+					{#if !beside}{$_('reader.corrector.title')}{/if}
+					{#if position >= 0}{$_('reader.search.matches', {
+							values: { current: position + 1, total: items.length }
+						})}{/if}
+				</span>
 				<IconButton
 					size="sm"
 					title={$_('reader.corrector.previous')}
 					disabled={!items.length}
-					on:click={() => step(-1)}><ChevronUp size={14} /></IconButton
+					on:click={() => step(-1)}><ChevronUp size={17} /></IconButton
 				>
 				<IconButton
 					size="sm"
 					title={$_('reader.corrector.next')}
 					disabled={!items.length}
-					on:click={() => step(1)}><ChevronDown size={14} /></IconButton
+					on:click={() => step(1)}><ChevronDown size={17} /></IconButton
 				>
-				<IconButton size="sm" title={$_('reader.corrector.hide')} on:click={() => (open = false)}>
-					<X size={14} />
-				</IconButton>
+				{#if !beside}
+					<IconButton size="sm" title={$_('reader.corrector.hide')} on:click={() => (open = false)}>
+						<X size={17} />
+					</IconButton>
+				{/if}
 			</div>
 
 			{#if notice}
-				<p class="mt-2 text-foreground" role="status">
+				<p class="mt-1" role="status">
 					{notice.text}
-					<button
-						type="button"
-						class="font-semibold text-primary hover:underline"
-						disabled={busy}
-						on:click={undo}>{$_('reader.corrector.undo')}</button
+					<button type="button" class="font-semibold underline" disabled={busy} on:click={undo}
+						>{$_('reader.corrector.undo')}</button
 					>
 				</p>
 			{:else if !active}
-				<p class="mt-2 text-muted-foreground">{$_('reader.corrector.hint')}</p>
+				<p class="mt-1 text-muted-foreground">{$_('reader.corrector.hint')}</p>
 			{/if}
 			{#if running}
 				<p class="mt-2 flex items-center gap-2 text-muted-foreground" data-checking>
@@ -457,15 +452,15 @@
 					{$_('reader.corrector.running')}
 				</p>
 			{:else if error}
-				<p class="mt-2 text-red-400" role="alert">{$_('reader.corrector.failed')}: {error}</p>
-				<Button size="sm" variant="secondary" class="mt-2" on:click={check}
+				<p class="mt-2 text-warn" role="alert">{$_('reader.corrector.failed')}: {error}</p>
+				<Button variant="secondary" class="mt-2" on:click={check}
 					>{$_('reader.corrector.retry')}</Button
 				>
 			{/if}
 			{#if ordinaryCount}
 				<button
 					type="button"
-					class="mt-1 text-primary hover:underline"
+					class="mt-1 min-h-9 font-semibold underline"
 					on:click={() => (showOrdinary = !showOrdinary)}
 				>
 					{showOrdinary

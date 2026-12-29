@@ -1,301 +1,130 @@
-<script context="module">
-	import { derived } from 'svelte/store';
-	import { currentTranscription as transcriptionStore } from '$lib/stores';
-	import { speakerLabels, nextSpeakerLabel } from '$lib/utils';
-
-	// The speakers a segment can be assigned to, computed once per change for all rows
-	// rather than by each of the (possibly thousands of) segments.
-	const speakerChoices = derived(transcriptionStore, ($t) => {
-		const segments = $t?.result?.segments ?? [];
-		return { labels: speakerLabels(segments), next: nextSpeakerLabel(segments) };
-	});
-</script>
-
 <script>
-	import { editorSettings } from '$lib/stores';
-	import { speakerName, speakerPalette } from '$lib/utils';
-	import { currentVideoPlayerTime, currentTranscription, editorHistory } from '$lib/stores';
-	import { afterUpdate } from 'svelte';
 	import { _ } from 'svelte-i18n';
+	import { ArrowDownToLine, ArrowUpToLine, Clock, Split, Trash2 } from 'lucide-svelte';
+	import { editorSettings, currentVideoPlayerTime } from '$lib/stores';
+	import { speakerName } from '$lib/utils';
+	import ClockInput from './ClockInput.svelte';
 	import IconButton from './ui/IconButton.svelte';
-	import { Clock, ArrowUpToLine, ArrowDownToLine, Split, Trash2 } from 'lucide-svelte';
-	export let index;
+	import Select from './ui/Select.svelte';
+
 	export let segment;
-	export let translationIndex;
+	export let speakers; // {labels, next}: who can have said it, and the label of a new voice
+	export let names; // the names given to the labels
+	export let onChange; // (patch) => void
+	export let onType; // (text) => void
+	export let onInsert; // (offset) => void, 0 above and 1 below
+	export let onSplit; // () => void
+	export let onDelete; // () => void
 
-	let isActive = false;
+	const FAST = 16; // characters per second that are hard to read
 
-	function getCps(s) {
-		let duration = s.end - s.start;
-		let charCount = s.text.length;
-		let cps = charCount / duration;
-		cps = Math.round(cps * 100) / 100;
-		return Math.trunc(cps);
+	$: length = segment.end - segment.start;
+	$: speed = length > 0 ? Math.trunc(segment.text.length / length) : 0;
+	$: playing = segment.start <= $currentVideoPlayerTime && $currentVideoPlayerTime < segment.end;
+
+	const seek = (time) => ($currentVideoPlayerTime = time);
+	const seekOnClick = (time) => $editorSettings.seekOnClick && seek(time);
+
+	function setTime(patch) {
+		onChange(patch);
+		seek(Object.values(patch)[0]);
 	}
 
-	function deleteSegment(index, callback) {
-		const source =
-			translationIndex == -1
-				? $currentTranscription.result.segments
-				: $currentTranscription.translations[translationIndex].result.segments;
-		source.splice(index, 1);
-		$currentTranscription = { ...$currentTranscription };
-		callback();
-	}
-
-	function splitSegment(index, callback) {
-		const source =
-			translationIndex == -1
-				? $currentTranscription.result.segments
-				: $currentTranscription.translations[translationIndex].result.segments;
-
-		const segment = source[index];
-		const words = segment.text.split(' ');
-		const half = Math.ceil(words.length / 2);
-		const firstHalf = words.slice(0, half).join(' ');
-		const secondHalf = words.slice(half).join(' ');
-
-		const duration = segment.end - segment.start;
-		const midTime = segment.start + duration / 2;
-
-		segment.text = firstHalf;
-		segment.end = midTime;
-
-		const newSegment = {
-			id: JSON.stringify(Date.now()),
-			start: midTime,
-			end: segment.end + duration / 2,
-			text: secondHalf,
-			words: []
+	// As high as its text
+	function grow(node) {
+		const fit = () => {
+			node.style.height = 'auto';
+			node.style.height = `${node.scrollHeight + 2}px`;
 		};
-		source.splice(index + 1, 0, newSegment);
-
-		$currentTranscription = { ...$currentTranscription };
-		callback();
+		const observer = new ResizeObserver(fit);
+		observer.observe(node.parentElement);
+		return { update: fit, destroy: () => observer.disconnect() };
 	}
 
-	// Text changes only save after 6 keystrokes
-	let keystrokes = 0;
-	function handleKeystrokes() {
-		keystrokes++;
-		if (keystrokes > 6) {
-			handleHistory();
-			keystrokes = 0;
-		}
-	}
-
-	function handleHistory() {
-		let currentT = JSON.parse(JSON.stringify($currentTranscription));
-		editorHistory.update((value) => {
-			return [...value, currentT];
-		});
-	}
-
-	function insertSegmentAbove(index, callback) {
-		const source =
-			translationIndex == -1
-				? $currentTranscription.result.segments
-				: $currentTranscription.translations[translationIndex].result.segments;
-		source.splice(index, 0, {
-			id: JSON.stringify(Date.now()),
-			start: 0,
-			end: 0,
-			text: '',
-			words: []
-		});
-		$currentTranscription = { ...$currentTranscription };
-		callback();
-	}
-
-	function insertSegmentBelow(index, callback) {
-		const source =
-			translationIndex == -1
-				? $currentTranscription.result.segments
-				: $currentTranscription.translations[translationIndex].result.segments;
-		source.splice(index + 1, 0, {
-			id: JSON.stringify(Date.now()),
-			start: 0,
-			end: 0,
-			text: '',
-			words: []
-		});
-		$currentTranscription = { ...$currentTranscription };
-		callback();
-	}
-
-	// For custom tab navigation
-	let textInputEl;
-	function handleTab(e) {
-		if (e.key === 'Tab') {
-			e.preventDefault();
-			const allInputs = Array.from(document.querySelectorAll('[data-segment-text-input]'));
-			const idx = allInputs.indexOf(textInputEl);
-			if (e.shiftKey) {
-				if (idx > 0) {
-					allInputs[idx - 1].focus();
-				}
-			} else {
-				if (idx !== -1 && idx < allInputs.length - 1) {
-					allInputs[idx + 1].focus();
-				}
-			}
-		}
-	}
-	afterUpdate(() => {
-		if (textInputEl) {
-			textInputEl.setAttribute('data-segment-text-input', '');
-		}
-	});
-
-	$: if (segment.start <= $currentVideoPlayerTime && $currentVideoPlayerTime <= segment.end) {
-		isActive = true;
-	} else {
-		isActive = false;
-	}
-
-	$: cpsValue = getCps(segment);
-	$: cpsHigh = cpsValue > 16;
-
-	$: speakerNames = $currentTranscription?.speakerNames;
-	$: palette = speakerPalette(segment.speaker, speakerNames);
-	// Abbreviate the same name the speaker-aware exports use ("Speaker 1" -> "S1"),
-	// so the badge numbering matches a downloaded transcript. Custom names are kept.
-	$: speakerBadge = (speakerName(segment.speaker, speakerNames) ?? '').replace(/^Speaker /, 'S');
-	const shortName = (label) => (speakerName(label, speakerNames) ?? '').replace(/^Speaker /, 'S');
-
-	// Diarization can attribute a sentence to the wrong person; the badge doubles as
-	// a picker to correct it. Saved together with the other edits.
-	function changeSpeaker(label) {
-		segment.speaker = label;
-		$currentTranscription = { ...$currentTranscription };
-		handleHistory();
+	// Tab goes from text to text.
+	function onTab(e) {
+		if (e.key !== 'Tab') return;
+		const fields = [...document.querySelectorAll('[data-segment-text]')];
+		const next = fields[fields.indexOf(e.currentTarget) + (e.shiftKey ? -1 : 1)];
+		if (!next) return;
+		e.preventDefault();
+		next.focus();
 	}
 </script>
 
-<div
+<li
 	data-segment-row
-	data-start={segment.start}
-	class="group rounded-xl border bg-card transition-all px-4 py-3 {isActive
-		? 'border-amber-400/50 ring-1 ring-amber-400/30 bg-amber-500/5'
-		: palette
-		? palette.box + ' border-border'
-		: 'border-border hover:border-border/80'}"
+	class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-2 border-t border-border px-4 py-4 transition-colors sm:grid-cols-[auto_minmax(0,1fr)_auto] {playing
+		? 'bg-hit'
+		: ''}"
 >
-	<div class="flex items-start gap-3">
-		<!-- Index -->
-		<span class="text-muted-foreground text-[0.7rem] font-mono mt-2.5 w-6 text-right shrink-0 tabular-nums">
-			{index}
-		</span>
-
-		{#if $speakerChoices.labels.length}
-		<!-- Speaker badge, doubling as the picker to correct the speaker -->
-		<select
-			value={segment.speaker ?? ''}
-			on:change={(e) => changeSpeaker(e.currentTarget.value)}
-			title={$_('editor.speaker', { values: { name: speakerBadge || '–' } })}
-			aria-label={$_('editor.speaker', { values: { name: speakerBadge || '–' } })}
-			class="mt-2 shrink-0 max-w-[7rem] cursor-pointer appearance-none truncate px-1.5 py-0.5 rounded border text-[0.65rem] font-mono font-semibold focus:outline-none focus:ring-2 focus:ring-primary/40 {palette
-				? palette.badge
-				: 'border-border bg-muted text-muted-foreground'}"
-		>
-			{#if !segment.speaker}<option value="">–</option>{/if}
-			{#each $speakerChoices.labels as label (label)}
-				<option value={label}>{shortName(label)}</option>
-			{/each}
-			<option value={$speakerChoices.next}>{$_('editor.newSpeaker', { values: { name: shortName($speakerChoices.next) } })}</option>
-		</select>
-		{/if}
-
-		<!-- Timestamps -->
-		<div class="flex flex-col gap-1.5 shrink-0">
-			<div class="flex items-center gap-1">
-				<input
-					class="w-20 px-2 py-1.5 rounded-lg bg-muted border border-border text-foreground text-[0.78rem] font-mono focus:outline-none focus:ring-2 focus:ring-primary/40"
-					type="number"
-					step="0.01"
-					bind:value={segment.start}
-					on:input={(e) => ($currentVideoPlayerTime = e.target.value)}
-					on:input={handleHistory}
-					on:click={(e) => {
-						if ($editorSettings.seekOnClick) $currentVideoPlayerTime = e.target.value;
-					}}
+	<div class="space-y-2">
+		{#each [['start', 'editor.table.start'], ['end', 'editor.table.end']] as [key, label]}
+			<div class="flex items-center">
+				<ClockInput
+					value={segment[key]}
+					label={$_(label)}
+					onFocus={() => seekOnClick(segment[key])}
+					onChange={(seconds) => setTime({ [key]: seconds })}
 				/>
 				<IconButton
-					variant="primary"
-					class="w-7 h-7"
+					size="sm"
 					title={$_('editor.segment.setToCurrentTime')}
-					on:click={() => {
-						segment.start = $currentVideoPlayerTime;
-						handleHistory();
-					}}
+					on:click={() => onChange({ [key]: $currentVideoPlayerTime })}><Clock size={15} /></IconButton
 				>
-					<Clock size={13} />
-				</IconButton>
 			</div>
-			<div class="flex items-center gap-1">
-				<input
-					class="w-20 px-2 py-1.5 rounded-lg bg-muted border border-border text-foreground text-[0.78rem] font-mono focus:outline-none focus:ring-2 focus:ring-primary/40"
-					type="number"
-					step="0.01"
-					bind:value={segment.end}
-					on:input={(e) => ($currentVideoPlayerTime = e.target.value)}
-					on:input={handleHistory}
-					on:click={(e) => {
-						if ($editorSettings.seekOnClick) $currentVideoPlayerTime = e.target.value;
-					}}
-				/>
-				<IconButton
-					variant="primary"
-					class="w-7 h-7"
-					title={$_('editor.segment.setToCurrentTime')}
-					on:click={() => {
-						segment.end = $currentVideoPlayerTime;
-						handleHistory();
-					}}
+		{/each}
+	</div>
+
+	<div class="min-w-0 space-y-2">
+		<textarea
+			data-segment-text
+			rows="2"
+			use:grow={segment.text}
+			value={segment.text.trimStart()}
+			aria-label={$_('editor.table.text')}
+			on:input={(e) => onType(e.currentTarget.value)}
+			on:keydown={onTab}
+			on:focus={() => seekOnClick(segment.start)}
+			class="block w-full resize-none overflow-hidden rounded-lg border border-edge bg-card px-3 py-2.5 leading-relaxed"
+		/>
+		<div class="flex flex-wrap items-center gap-x-4 gap-y-2">
+			{#if speakers.labels.length}
+				<Select
+					class="min-w-[9rem]"
+					aria-label={$_('editor.speaker')}
+					value={segment.speaker ?? ''}
+					on:change={(e) => onChange({ speaker: e.currentTarget.value })}
 				>
-					<Clock size={13} />
-				</IconButton>
-			</div>
-		</div>
-
-		<!-- Text -->
-		<div class="flex-1 min-w-0">
-			<!-- svelte-ignore a11y-no-static-element-interactions -->
-			<div
-				bind:this={textInputEl}
-				bind:textContent={segment.text}
-				on:input={handleKeystrokes}
-				on:keydown={handleTab}
-				on:focus={() => {
-					if ($editorSettings.seekOnClick) $currentVideoPlayerTime = segment.start;
-				}}
-				class="w-full min-h-[2.5rem] p-2.5 rounded-lg bg-muted border text-[0.85rem] font-mono leading-relaxed text-foreground focus:outline-none focus:ring-2 focus:ring-primary/40 {cpsHigh
-					? 'border-red-500/60'
-					: 'border-border'}"
-				contenteditable="true"
-				tabindex="0"
-			/>
-			<div class="flex items-center gap-3 mt-1.5 text-[0.68rem] font-mono text-muted-foreground">
-				<span class={cpsHigh ? 'text-red-400' : ''}>{$_('editor.segment.cps', { values: { value: cpsValue } })}</span>
-				<span class="text-border">·</span>
-				<span>{$_('editor.segment.duration', { values: { value: Math.round((segment.end - segment.start) * 100) / 100 } })}</span>
-			</div>
-		</div>
-
-		<!-- Actions -->
-		<div class="flex flex-col gap-1 shrink-0 opacity-60 group-hover:opacity-100 transition-opacity">
-			<IconButton variant="primary" size="sm" title={$_('editor.segment.insertAbove')} on:click={() => insertSegmentAbove(index, handleHistory)}>
-				<ArrowUpToLine size={13} />
-			</IconButton>
-			<IconButton variant="primary" size="sm" title={$_('editor.segment.insertBelow')} on:click={() => insertSegmentBelow(index, handleHistory)}>
-				<ArrowDownToLine size={13} />
-			</IconButton>
-			<IconButton variant="primary" size="sm" title={$_('editor.segment.split')} on:click={() => splitSegment(index, handleHistory)}>
-				<Split size={13} />
-			</IconButton>
-			<IconButton variant="danger" size="sm" title={$_('transcription.actions.delete')} on:click={() => deleteSegment(index, handleHistory)}>
-				<Trash2 size={13} />
-			</IconButton>
+					{#if !segment.speaker}<option value="">–</option>{/if}
+					{#each speakers.labels as label (label)}
+						<option value={label}>{speakerName(label, names)}</option>
+					{/each}
+					<option value={speakers.next}>
+						{$_('editor.newSpeaker', { values: { name: speakerName(speakers.next, names) } })}
+					</option>
+				</Select>
+			{/if}
+			<span class="text-[0.9375rem] {speed > FAST ? 'font-semibold text-warn' : 'text-muted-foreground'}">
+				{$_(speed > FAST ? 'editor.segment.tooFast' : 'editor.segment.pace', {
+					values: { seconds: Math.round(length * 10) / 10, speed }
+				})}
+			</span>
 		</div>
 	</div>
-</div>
+
+	<div class="grid grid-cols-4 self-start max-sm:col-span-2 max-sm:justify-self-end sm:grid-cols-2">
+		<IconButton size="sm" title={$_('editor.segment.insertAbove')} on:click={() => onInsert(0)}>
+			<ArrowUpToLine size={16} />
+		</IconButton>
+		<IconButton size="sm" title={$_('editor.segment.insertBelow')} on:click={() => onInsert(1)}>
+			<ArrowDownToLine size={16} />
+		</IconButton>
+		<IconButton size="sm" title={$_('editor.segment.split')} on:click={onSplit}>
+			<Split size={16} />
+		</IconButton>
+		<IconButton size="sm" title={$_('common.delete')} on:click={onDelete}>
+			<Trash2 size={16} />
+		</IconButton>
+	</div>
+</li>

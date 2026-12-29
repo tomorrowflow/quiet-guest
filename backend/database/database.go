@@ -43,6 +43,7 @@ type Db interface {
 	GetTranscription(string) *models.Transcription
 	GetAllTranscriptions() []*models.Transcription
 	EachTranscript(func(*models.Transcription)) error
+	EachSummary(func(*models.Transcription)) error
 	GetPendingTranscriptions() []*models.Transcription
 	GetRunningTranscription() []*models.Transcription
 }

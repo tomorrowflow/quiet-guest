@@ -69,6 +69,13 @@ func (s *Server) handleListTranscriptions(c *fiber.Ctx) error {
 			Progress:                t.Progress,
 			DownloadingModel:        t.DownloadingModel,
 			Translations:            make([]models.TranslationListItem, 0, len(t.Translations)),
+			Meeting:                 t.RecordedAt != nil || len(t.SpeechIntervals) > 0,
+			RecordedAt:              t.RecordedAt,
+			NeedsNames:              t.Diarize && t.Status == models.TranscriptionStatusDone && !t.SpeakersReady(),
+			OpenTasks:               t.Summary.OpenTasks(),
+		}
+		if t.Summary != nil {
+			item.Overview = t.Summary.Overview
 		}
 		for _, tr := range t.Translations {
 			item.Translations = append(item.Translations, models.TranslationListItem{
@@ -388,22 +395,32 @@ func (s *Server) handleTranslate(c *fiber.Ctx) error {
 	targetLang := c.Params("target")
 
 	transcription := s.Db.GetTranscription(id)
+	if transcription == nil {
+		return fiber.NewError(fiber.StatusNotFound, "Transcription not found")
+	}
 
 	// Set status as translating
 	transcription.Status = models.TrannscriptionStatusTranslating
 	s.Db.UpdateTranscription(transcription)
 	s.BroadcastTranscription(transcription)
 
+	before := len(transcription.Translations)
 	err := transcription.Translate(targetLang)
-	if err != nil {
-		log.Debug().Err(err).Msg("Error with translation")
-		return err
-	}
 
-	// Set as done
-	transcription.Status = models.TranscriptionStatusDone
-	s.Db.UpdateTranscription(transcription)
-	s.BroadcastTranscription(transcription)
+	// The recording may have been changed, or deleted, while this was running.
+	fresh := s.Db.GetTranscription(id)
+	if fresh == nil {
+		return fiber.NewError(fiber.StatusNotFound, "Transcription not found")
+	}
+	fresh.Translations = append(fresh.Translations, transcription.Translations[before:]...)
+	fresh.Status = models.TranscriptionStatusDone
+	s.Db.UpdateTranscription(fresh)
+	s.BroadcastTranscription(fresh)
+
+	if err != nil {
+		log.Error().Err(err).Msg("Error with translation")
+		return fiber.NewError(fiber.StatusBadGateway, "The translation failed")
+	}
 	return nil
 }
 

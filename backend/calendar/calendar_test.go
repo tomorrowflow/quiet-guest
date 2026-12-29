@@ -185,3 +185,17 @@ func TestPlan(t *testing.T) {
 		t.Error("recorded without a category")
 	}
 }
+
+func TestPlanPaused(t *testing.T) {
+	now := time.Now()
+	booking := func(id string) models.CalendarBooking {
+		return models.CalendarBooking{EventID: id, Start: now.Add(time.Hour), End: now.Add(2 * time.Hour), Skipped: id == "skipped"}
+	}
+	bookings := []models.CalendarBooking{booking("scheduled"), booking("started"), booking("skipped")}
+	bots := map[string]BotState{"scheduled": BotScheduled, "started": BotStarted}
+	events := []Event{{ID: "new", URL: "https://example.com", Categories: []string{"Red"}, Start: now.Add(time.Hour), End: now.Add(2 * time.Hour)}}
+	steps := Plan(events, bookings, bots, models.CalendarSettings{Category: "Red", Paused: true}, now)
+	if len(steps) != 1 || steps[0].Action != Cancel || steps[0].Booking.EventID != "scheduled" {
+		t.Errorf("got %+v", steps)
+	}
+}

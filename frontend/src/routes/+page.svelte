@@ -1,468 +1,257 @@
 <script>
-	import { Toaster } from 'svelte-french-toast';
-	import { transcriptions, uploadProgress, currentPage, loadingTranscriptions } from '$lib/stores';
-	import { browser } from '$app/environment';
-	import { CLIENT_WS_HOST } from '$lib/utils';
-	import { containsAll, fold, searchTerms, searchTranscripts } from '$lib/search';
-	import { onMount, onDestroy } from 'svelte';
-	import ModalTranscriptionForm from '$lib/components/ModalTranscriptionForm.svelte';
-	import ModalDownloadOptions from '$lib/components/ModalDownloadOptions.svelte';
-	import ModalTranslationForm from '$lib/components/ModalTranslationForm.svelte';
-	import ModalRenameFile from '$lib/components/ModalRenameFile.svelte';
-	import ModalUploadJSON from '$lib/components/ModalUploadJSON.svelte';
-	import Meetings from '$lib/components/Meetings.svelte';
-	import ModalConfirmDelete from '$lib/components/ModalConfirmDelete.svelte';
-	import SuccessTranscription from '$lib/components/SuccessTranscription.svelte';
-	import RunningTranscription from '$lib/components/RunningTranscription.svelte';
-	import PendingTranscription from '$lib/components/PendingTranscription.svelte';
-	import PendingTranslation from '$lib/components/PendingTranslation.svelte';
-	import ErrorTranscription from '$lib/components/ErrorTranscription.svelte';
-	import Button from '$lib/components/ui/Button.svelte';
-	import SearchPassages from '$lib/components/SearchPassages.svelte';
-	import SearchField from '$lib/components/ui/SearchField.svelte';
+	import { onDestroy, onMount } from 'svelte';
+	import toast from 'svelte-french-toast';
+	import { _, locale } from 'svelte-i18n';
+	import { Link, Upload } from 'lucide-svelte';
+	import { ask } from '$lib/confirm';
+	import { formatDay, formatLongDay, formatTime, startOfDay } from '$lib/dates';
+	import { calendarRequest } from '$lib/defaults';
+	import { loadTranscriptions, serviceAvailable } from '$lib/live';
+	import { idDate, recordingDate, recordingState, recordingTitle } from '$lib/recordings';
+	import { dialog, transcriptions, uploadProgress } from '$lib/stores';
+	import { CLIENT_API_HOST } from '$lib/utils';
+	import ModalRecordMeeting from '$lib/components/ModalRecordMeeting.svelte';
 	import Banner from '$lib/components/ui/Banner.svelte';
-	import Pagination from '$lib/components/ui/Pagination.svelte';
-	import Spinner from '$lib/components/ui/Spinner.svelte';
-	import ThemeToggle from '$lib/components/ui/ThemeToggle.svelte';
-	import { BookA, Settings, Plus, Layers, Search, Video } from 'lucide-svelte';
-	import { _ } from 'svelte-i18n';
-	import { env } from '$env/dynamic/public';
+	import Button from '$lib/components/ui/Button.svelte';
+	import PageTitle from '$lib/components/ui/PageTitle.svelte';
 
-	let availableLanguages = [];
-	let languagesError = null;
-	let languagesLoading = true;
-	let languagesAvailable = false;
-	let transcriptionServiceAvailable = false;
-	let transcriptionServiceStatus = '';
-	let transcriptionServiceError = '';
-	let intervalId;
-	const itemsPerPage = 10;
+	const POLL_INTERVAL = 5000;
 
-	$: totalPages = Math.ceil($transcriptions.length / itemsPerPage);
+	let state = null; // of the meetings, see GET /api/meetings
+	let calendar = null;
+	let failed = false;
+	let busy = {}; // meetings being changed, by id
+	let recordOpen = false;
+	let planned = null;
+	let now = new Date();
+	let timer;
 
-	$: paginatedTranscriptions = $transcriptions
-		.slice()
-		.reverse()
-		.slice(($currentPage - 1) * itemsPerPage, $currentPage * itemsPerPage);
+	onMount(() => {
+		loadTranscriptions(); // summaries and names may have changed
+		refresh();
+		timer = setInterval(refresh, POLL_INTERVAL);
+	});
+	onDestroy(() => clearInterval(timer));
 
-	// --- Search ---------------------------------------------------------------
-	// File names are looked through here, what was said on the server.
-	const SEARCH_DELAY = 300; // ms after the last key
-
-	let searchText = '';
-	let searchTimeout;
-	let searchRequest;
-	let searchState = 'idle'; // idle | searching | done | failed
-	let found = new Map(); // transcription id -> where the search was found in its text
-
-	$: terms = searchTerms(searchText);
-	$: searching = terms.length > 0;
-	$: filteredTranscriptions = searching
-		? $transcriptions
-				.filter((tr) => found.has(tr.id) || containsAll(fold(displayName(tr)), terms))
-				.reverse()
-		: [];
-
-	const displayName = (tr) => tr.fileName.split('_WHSHPR_')[1] ?? tr.fileName;
-
-	function onSearchInput() {
-		clearTimeout(searchTimeout);
-		searchRequest?.abort();
-		found = new Map();
-		rememberSearch();
-		if (!searchTerms(searchText).length) {
-			searchState = 'idle';
-			return;
-		}
-		searchState = 'searching';
-		searchTimeout = setTimeout(searchTexts, SEARCH_DELAY);
+	async function request(path = '', options = {}) {
+		const res = await fetch(`${CLIENT_API_HOST}/api/meetings${path}`, options);
+		if (!res.ok) throw new Error(await res.text());
+		return res;
 	}
 
-	async function searchTexts() {
-		const request = new AbortController();
-		searchRequest = request;
+	async function refresh() {
+		now = new Date();
 		try {
-			const results = await searchTranscripts(searchText, request.signal);
-			if (request.signal.aborted) return;
-			found = new Map(results.map((result) => [result.id, result]));
-			searchState = 'done';
-		} catch (error) {
-			if (request.signal.aborted) return;
-			console.error(error);
-			searchState = 'failed';
+			const [meetings, settings] = await Promise.all([request(), calendarRequest()]);
+			state = await meetings.json();
+			calendar = await settings.json();
+			failed = false;
+		} catch (err) {
+			console.warn('Could not load the meetings:', err);
+			failed = true;
 		}
 	}
 
-	// Keeps the search in the address, so that it is still there when coming back from a
-	// transcript.
-	function rememberSearch() {
-		const url = new URL(window.location.href);
-		if (searchText.trim()) url.searchParams.set('q', searchText);
-		else url.searchParams.delete('q');
-		history.replaceState(history.state, '', url);
+	$: days = groupByDay(
+		[
+			...$transcriptions
+				.filter((tr) => tr.meeting && +startOfDay(recordingDate(tr)) === +startOfDay(now))
+				.map((tr) => ({ kind: 'recording', id: tr.id, at: recordingDate(tr), title: recordingTitle(tr), tr })),
+			...(state?.meetings ?? []).map((m) => ({
+				kind: 'meeting',
+				id: m.id,
+				at: m.joinAt ? new Date(m.joinAt) : idDate(m.id),
+				title: m.title,
+				meeting: m
+			})),
+			...(state?.unlinked ?? [])
+				.filter((m) => !(state.meetings ?? []).some((other) => isSame(m, other)))
+				.map((m) => ({ kind: 'unlinked', id: m.id, at: new Date(m.start), title: m.title, start: m.start })),
+			...(state?.skipped ?? []).map((m) => ({ kind: 'skipped', id: m.id, at: new Date(m.start), title: m.title }))
+		],
+		now
+	);
+
+	// A link was added here, but not in the calendar.
+	const isSame = (event, meeting) =>
+		meeting.title === event.title &&
+		(!meeting.joinAt || Math.abs(new Date(meeting.joinAt) - new Date(event.start)) < 60000);
+
+	// Whatever is still listed from an earlier day has to be seen, so it counts as today.
+	function groupByDay(rows, now) {
+		const today = startOfDay(now);
+		const groups = new Map([[+today, []]]);
+		for (const row of rows.sort((a, b) => a.at - b.at)) {
+			const day = Math.max(+startOfDay(row.at), +today);
+			groups.set(day, [...(groups.get(day) ?? []), row]);
+		}
+		return [...groups].sort(([a], [b]) => a - b).map(([day, rows]) => ({ day: new Date(day), rows }));
 	}
 
-	const getAvailableLangs = async () => {
-		return fetch(`${env.PUBLIC_TRANSLATION_API_HOST}/languages`)
-			.then((res) => res.json())
-			.then((data) => {
-				if (data && data.length > 0) {
-					availableLanguages = data;
-					languagesAvailable = true;
-					languagesError = null;
-					languagesLoading = false;
-				} else {
-					throw new Error('No languages returned');
-				}
-			})
-			.catch(() => {
-				languagesError = $_('layout.serviceErrors.languagesFetch');
-				languagesLoading = false;
-			});
-	};
-
-	const checkTranscriptionsAvailability = async () => {
-		return fetch(`${env.PUBLIC_API_HOST}/api/status`)
-			.then((res) => {
-				if (!res.ok) throw new Error('Transcription service unavailable');
-				return res.json();
-			})
-			.then((data) => {
-				if (data.status === 'ok') {
-					transcriptionServiceAvailable = true;
-					transcriptionServiceStatus = data.service_message || '';
-					transcriptionServiceError = '';
-				} else {
-					transcriptionServiceAvailable = false;
-					transcriptionServiceStatus = data.service_message || '';
-					transcriptionServiceError = $_('layout.serviceErrors.serviceReporting');
-				}
-			})
-			.catch(() => {
-				transcriptionServiceAvailable = false;
-				transcriptionServiceStatus = '';
-				transcriptionServiceError = $_('layout.serviceErrors.serviceUnreachable');
-			});
-	};
-
-	const fetchData = async () => {
-		loadingTranscriptions.set(true);
-		const endpoint = browser
-			? `${env.PUBLIC_API_HOST}/api/list-transcriptions`
-			: `${env.PUBLIC_INTERNAL_API_HOST}/api/list-transcriptions`;
-
-		return fetch(endpoint)
-			.then((response) => response.json())
-			.then((ts) => {
-				if (ts) {
-					transcriptions.update((_) => (ts.length > 0 ? ts : []));
-				} else {
-					transcriptions.update((_) => []);
-				}
-			})
-			.finally(() => {
-				loadingTranscriptions.set(false);
-			});
-	};
-
-	onMount(async () => {
-		searchText = new URLSearchParams(window.location.search).get('q') ?? '';
-		if (searchText) onSearchInput();
-
-		if ($transcriptions.length === 0) {
-			await Promise.all([getAvailableLangs(), checkTranscriptionsAvailability(), fetchData()]);
-		} else {
-			await Promise.all([getAvailableLangs(), checkTranscriptionsAvailability()]);
+	async function change(id, action, failure) {
+		busy = { ...busy, [id]: true };
+		try {
+			await action();
+			await refresh();
+		} catch (err) {
+			toast.error(`${$_(failure)}: ${err.message}`);
+		} finally {
+			busy = { ...busy, [id]: false };
 		}
-
-		intervalId = setInterval(checkTranscriptionsAvailability, 30_000);
-		connect();
-	});
-
-	onDestroy(() => {
-		clearInterval(intervalId);
-		clearTimeout(searchTimeout);
-		searchRequest?.abort();
-		if (socket) {
-			socket.close(1000);
-		}
-	});
-
-	let socket;
-	export let data;
-
-	function connect() {
-		if (!browser) {
-			console.log('Server, not connecting');
-			return;
-		}
-
-		let new_uri = '';
-		var loc = window.location;
-		if (loc.protocol === 'https:') {
-			new_uri = 'wss:';
-		} else {
-			new_uri = 'ws:';
-		}
-		new_uri += '//' + (CLIENT_WS_HOST == '' ? loc.host : CLIENT_WS_HOST);
-		new_uri += '/ws/transcriptions';
-		console.log('Connecting to: ', new_uri);
-		socket = new WebSocket(new_uri);
-
-		socket.onopen = () => console.log('WebSocket is connected...');
-		socket.onerror = (error) => console.log('WebSocket Error: ', error);
-		socket.onclose = (event) => {
-			console.log('WebSocket is closed with code: ', event.code, ' and reason: ', event.reason);
-			setTimeout(() => {
-				console.log('Reconnecting...');
-				connect();
-			}, 1000);
-		};
-
-		socket.onmessage = (event) => {
-			let update = JSON.parse(event.data);
-			transcriptions.update((transcriptions) => {
-				let index = transcriptions.findIndex((tr) => tr.id === update.id);
-				if (index >= 0) {
-					transcriptions[index] = update;
-				} else {
-					transcriptions.push(update);
-				}
-				return transcriptions;
-			});
-		};
 	}
 
-	// --- Modal state ---
-	let newTranscriptionOpen = false;
-	let meetingOpen = false;
-	let meetingsEnabled = false;
-	let downloadOpen = false;
-	let translateOpen = false;
-	let renameOpen = false;
-	let uploadOpen = false;
+	async function stop(meeting) {
+		if (meeting.phase === 'recording') {
+			const sure = await ask({
+				title: $_('meetings.stopTitle'),
+				text: $_('meetings.confirmStop'),
+				yes: $_('meetings.stop'),
+				danger: true
+			});
+			if (sure !== 'yes') return;
+		}
+		change(meeting.id, () => request(`/${meeting.id}`, { method: 'DELETE' }), 'meetings.stopFailed');
+	}
 
-	let downloadTranscription = null;
-	let translateTranscription = null;
-	let renameTranscription = null;
-	let uploadTranscription = null;
+	const unskip = (id) =>
+		change(
+			id,
+			async () => {
+				await calendarRequest('/unskip', {
+					method: 'POST',
+					headers: { 'Content-Type': 'application/json' },
+					body: JSON.stringify({ id })
+				});
+				toast.success($_('calendar.unskipped'));
+			},
+			'calendar.failed'
+		);
 
-	const handleDownload = (event) => {
-		downloadTranscription = event.detail;
-		downloadOpen = true;
-	};
-	const handleTranslate = (event) => {
-		translateTranscription = event.detail;
-		translateOpen = true;
-	};
-	const handleRename = (event) => {
-		renameTranscription = event.detail;
-		renameOpen = true;
-	};
-	const handleUpload = (event) => {
-		uploadTranscription = event.detail;
-		uploadOpen = true;
-	};
+	function record(event = null) {
+		planned = event;
+		recordOpen = true;
+	}
+
+	function stopLabel(meeting) {
+		if (meeting.phase === 'recording') return 'meetings.stop';
+		if (meeting.phase === 'failed') return 'meetings.dismiss';
+		return meeting.calendar && meeting.phase === 'scheduled' ? 'calendar.skip' : 'meetings.cancel';
+	}
+
+	function hint(calendar) {
+		if (!calendar?.available) return state?.enabled ? '' : 'settings.noAttendee';
+		if (!calendar.connected) return 'agenda.notConnected';
+		if (calendar.settings.paused) return 'agenda.paused';
+		return calendar.settings.category ? 'agenda.category' : 'agenda.noCategory';
+	}
 </script>
 
-<Toaster
-	toastOptions={{
-		style: 'background: var(--card); color: var(--foreground); border: 1px solid var(--border);'
-	}}
-/>
-<ModalDownloadOptions bind:open={downloadOpen} tr={downloadTranscription} />
-<ModalRenameFile bind:open={renameOpen} tr={renameTranscription} />
-<ModalUploadJSON bind:open={uploadOpen} tr={uploadTranscription} />
-<ModalConfirmDelete />
+<ModalRecordMeeting bind:open={recordOpen} {planned} on:sent={refresh} />
 
-{#if !languagesError}
-	<ModalTranslationForm bind:open={translateOpen} tr={translateTranscription} {availableLanguages} {languagesLoading} />
-{/if}
-{#if transcriptionServiceAvailable}
-	<ModalTranscriptionForm bind:open={newTranscriptionOpen} />
-{/if}
-
-<div class="min-h-screen bg-background">
-	<!-- Header -->
-	<header class="border-b border-border/50 bg-card/40 backdrop-blur-sm sticky top-0 z-10">
-		<div class="max-w-5xl mx-auto px-6 py-4 flex items-center justify-between">
-			<div class="flex items-center gap-3">
-				<div
-					class="w-9 h-9 rounded-xl bg-primary/15 border border-primary/30 flex items-center justify-center overflow-hidden"
-				>
-					<img class="w-6 h-6" src="/logo.svg" alt={$_('header.logoAlt')} />
-				</div>
-				<div>
-					<h1 class="text-foreground text-[1.05rem] font-semibold leading-tight">
-						{$_('header.title')}
-					</h1>
-					<p class="text-muted-foreground text-[0.72rem]">{$_(`taglines.${data.taglineIndex}`)}</p>
-				</div>
-			</div>
-			<div class="flex items-center gap-2">
-				<a
-					href="/glossary"
-					title={$_('glossary.title')}
-					aria-label={$_('glossary.title')}
-					class="flex h-8 items-center gap-1.5 rounded-lg border border-border bg-muted px-2.5 text-[0.78rem] text-muted-foreground transition-all hover:bg-secondary hover:text-foreground"
-				>
-					<BookA size={14} />
-					<span class="hidden sm:inline">{$_('glossary.title')}</span>
-				</a>
-				<a
-					href="/settings"
-					title={$_('settings.title')}
-					aria-label={$_('settings.title')}
-					class="flex h-8 items-center gap-1.5 rounded-lg border border-border bg-muted px-2.5 text-[0.78rem] text-muted-foreground transition-all hover:bg-secondary hover:text-foreground"
-				>
-					<Settings size={14} />
-					<span class="hidden sm:inline">{$_('settings.title')}</span>
-				</a>
-				<ThemeToggle />
-				<span
-					class="px-2 py-0.5 rounded-md bg-muted border border-border text-muted-foreground text-[0.72rem] font-mono"
-				>
-					v{data.version}
-				</span>
-			</div>
-		</div>
-	</header>
-
-	<div class="max-w-5xl mx-auto px-6 py-8 space-y-6">
-		<!-- Service errors -->
-		{#if !transcriptionServiceAvailable}
-			<Banner variant="error" retryLabel={$_('common.refresh')} on:click={checkTranscriptionsAvailability}>
-				{$_('home.serviceUnavailable', { values: { error: transcriptionServiceError } })}
-			</Banner>
+<div class="max-w-4xl space-y-8">
+	<PageTitle title={formatLongDay(now, $locale)}>
+		{#if state?.enabled}
+			<Button variant="secondary" on:click={() => record()}>
+				<Link size={17} />
+				{$_('meetings.record')}
+			</Button>
 		{/if}
-		{#if languagesError}
-			<Banner variant="warning" retryLabel={$_('common.refresh')} on:click={getAvailableLangs}>
-				{$_('home.languagesUnavailable', { values: { error: languagesError } })}
-			</Banner>
-		{/if}
+		<Button disabled={!$serviceAvailable || $uploadProgress > 0} on:click={() => dialog.set({ name: 'transcribe' })}>
+			<Upload size={17} />
+			{$_('home.newTranscription')}
+		</Button>
+	</PageTitle>
 
-		<!-- Upload progress -->
-		{#if $uploadProgress > 0}
-			<div class="flex flex-col items-center justify-center gap-2 rounded-xl border border-border bg-card px-4 py-4">
-				<div class="h-2 w-full rounded-full bg-muted overflow-hidden">
-					<div class="h-full rounded-full bg-primary transition-all duration-300" style="width:{$uploadProgress}%"></div>
-				</div>
-				<span class="text-muted-foreground text-[0.8rem]">{$_('common.uploading')}</span>
-			</div>
-		{:else}
-			<!-- Actions row -->
-			<div class="flex flex-wrap items-center gap-3">
-				<Button on:click={() => (newTranscriptionOpen = true)} disabled={!transcriptionServiceAvailable}>
-					<Plus size={16} />
-					{$_('home.newTranscription')}
-				</Button>
-				{#if meetingsEnabled}
-					<Button variant="secondary" on:click={() => (meetingOpen = true)}>
-						<Video size={16} />
-						{$_('meetings.record')}
-					</Button>
-				{/if}
+	{#if failed}
+		<Banner retryLabel={$_('common.refresh')} on:click={refresh}>{$_('agenda.loadFailed')}</Banner>
+	{/if}
+	{#if calendar?.error}
+		<Banner variant="warning">
+			<strong class="text-warn">{$_('agenda.calendarError')}</strong>
+			<span class="whitespace-pre-line">{calendar.error}</span>
+			<a href="/settings" class="font-semibold underline">{$_('settings.title')}</a>
+		</Banner>
+	{/if}
 
-				<SearchField
-					class="flex-1 max-sm:order-last max-sm:basis-full"
-					bind:value={searchText}
-					placeholder={$_('home.search.placeholder')}
-					on:input={onSearchInput}
-					on:clear={onSearchInput}
-				/>
-
-				<div class="flex items-center gap-1.5 text-muted-foreground text-[0.78rem] shrink-0">
-					<Layers size={13} />
-					<span>{$_('home.fileCount', { values: { count: $transcriptions.length } })}</span>
-				</div>
-			</div>
-		{/if}
-
-		<Meetings bind:open={meetingOpen} bind:enabled={meetingsEnabled} />
-
-		<!-- Search hints -->
-		{#if searchState === 'failed'}
-			<Banner variant="warning" retryLabel={$_('common.refresh')} on:click={onSearchInput}>
-				{$_('home.search.failed')}
-			</Banner>
-		{:else if searching}
-			<p class="-mt-3 flex items-center gap-2 text-xs text-muted-foreground" role="status">
-				{#if searchState === 'searching'}
-					<Spinner size={12} />
-					{$_('home.search.searching')}
+	{#each days as { day, rows }, index (+day)}
+		<section>
+			{#if index}<h2 class="mb-3 text-xl font-semibold">{formatDay(day, $locale)}</h2>{/if}
+			<ul>
+				{#each rows as row (row.kind + row.id)}
+					<li class="flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-border py-4">
+						<span class="w-14 shrink-0 self-start text-lg font-semibold tabular-nums {row.kind === 'skipped' ? 'text-muted-foreground' : ''}">
+							{formatTime(row.at, $locale)}
+						</span>
+						<div class="min-w-0 flex-1 basis-52">
+							<p class="break-words text-lg font-semibold {row.kind === 'skipped' ? 'text-muted-foreground' : ''}">
+								{row.title}
+							</p>
+							{#if row.kind === 'recording'}
+								{@const kind = recordingState(row.tr)}
+								<p class={kind === 'failed' ? 'font-semibold text-warn' : 'text-muted-foreground'}>
+									{$_(`recordings.state.${kind}`, { values: { percent: Math.round((row.tr.progress ?? 0) * 100) } })}
+								</p>
+							{:else if row.kind === 'unlinked'}
+								<p class="text-warn">{$_('calendar.noLink')}</p>
+							{:else if row.kind === 'skipped'}
+								<p class="text-muted-foreground">{$_('calendar.skipped')}</p>
+							{:else}
+								{@const m = row.meeting}
+								<p
+									class={m.phase === 'recording'
+										? 'font-semibold text-live'
+										: ['waiting', 'failed'].includes(m.phase)
+										? 'text-warn'
+										: 'text-muted-foreground'}
+									role="status"
+								>
+									{$_(`meetings.phase.${m.phase}`)}
+								</p>
+								{#if m.phase === 'scheduled' && m.calendar === 'kept'}
+									<p class="text-warn">{$_('calendar.kept')}</p>
+								{/if}
+								{#if m.notice === 'not_announced'}
+									<p class="text-warn">{$_('settings.notAnnounced')}</p>
+								{/if}
+								{#if m.error}<p class="break-words text-warn">{m.error}</p>{/if}
+							{/if}
+						</div>
+						{#if row.kind === 'recording' && row.tr.status === 2}
+							{@const kind = recordingState(row.tr)}
+							<Button variant="secondary" href="/read/{row.id}{kind === 'names' ? '?names' : ''}">
+								{$_(kind === 'summary' ? 'agenda.readSummary' : kind === 'names' ? 'reader.renameSpeakers' : 'transcription.actions.read')}
+							</Button>
+						{:else if row.kind === 'unlinked'}
+							<Button variant="secondary" on:click={() => record({ title: row.title, start: row.start })}>
+								{$_('agenda.addLink')}
+							</Button>
+						{:else if row.kind === 'skipped'}
+							<Button variant="secondary" disabled={busy[row.id]} on:click={() => unskip(row.id)}>
+								{$_('calendar.unskip')}
+							</Button>
+						{:else if row.kind === 'meeting' && row.meeting.phase !== 'finishing'}
+							<Button
+								variant={row.meeting.phase === 'recording' ? 'danger' : 'secondary'}
+								disabled={busy[row.id]}
+								on:click={() => stop(row.meeting)}
+							>
+								{$_(stopLabel(row.meeting))}
+							</Button>
+						{/if}
+					</li>
 				{:else}
-					{$_('home.search.results', { values: { count: filteredTranscriptions.length } })}
-					{#if terms.length > 1 && !searchText.includes('"')}
-						{$_('home.search.phraseHint')}
-					{/if}
-				{/if}
-			</p>
-		{:else if searchText.trim()}
-			<p class="text-xs text-amber-400 -mt-3">{$_('home.search.minChars')}</p>
-		{/if}
-
-		<!-- List -->
-		{#if $loadingTranscriptions}
-			<div class="flex justify-center items-center py-20 text-muted-foreground">
-				<Spinner size={32} />
-			</div>
-		{:else if searching}
-			{#if filteredTranscriptions.length > 0}
-				<div class="space-y-2">
-					{#each filteredTranscriptions as tr (tr.id)}
-						{#if tr.status == 2}
-							<SuccessTranscription {tr} on:rename={handleRename} on:download={handleDownload} on:translate={handleTranslate} on:upload={handleUpload} {languagesAvailable} />
-						{/if}
-						{#if tr.status == 1}<RunningTranscription {tr} />{/if}
-						{#if tr.status == 0}<PendingTranscription {tr} />{/if}
-						{#if tr.status == 3}<PendingTranslation {tr} />{/if}
-						{#if tr.status < 0}<ErrorTranscription {tr} />{/if}
-						{#if found.has(tr.id)}
-							<SearchPassages result={found.get(tr.id)} query={searchText.trim()} {terms} />
-						{/if}
-					{/each}
-				</div>
-			{:else if searchState === 'done'}
-				<div class="text-center py-16 text-muted-foreground">
-					<Search size={32} class="mx-auto mb-3 opacity-30" />
-					<p class="text-[0.9rem]">{$_('home.empty.noResults')}</p>
-				</div>
-			{/if}
-		{:else if $transcriptions.length > 0}
-			<div class="space-y-2">
-				{#each paginatedTranscriptions as tr (tr.id)}
-					{#if tr.status == 2}
-						<SuccessTranscription {tr} on:rename={handleRename} on:download={handleDownload} on:translate={handleTranslate} on:upload={handleUpload} {languagesAvailable} />
-					{/if}
-					{#if tr.status == 1}<RunningTranscription {tr} />{/if}
-					{#if tr.status == 0}<PendingTranscription {tr} />{/if}
-					{#if tr.status == 3}<PendingTranslation {tr} />{/if}
-					{#if tr.status < 0}<ErrorTranscription {tr} />{/if}
+					{#if state}<li class="border-t border-border py-4 text-muted-foreground">{$_('agenda.empty')}</li>{/if}
 				{/each}
-			</div>
+			</ul>
+		</section>
+	{/each}
 
-			<Pagination
-				bind:page={$currentPage}
-				{totalPages}
-				prevLabel={$_('home.pagination.first')}
-				nextLabel={$_('home.pagination.last')}
-			/>
-		{:else}
-			<div class="text-center py-16 text-muted-foreground">
-				<Layers size={32} class="mx-auto mb-3 opacity-30" />
-				<p class="text-[0.9rem]">{$_('home.empty.none')}</p>
-			</div>
-		{/if}
-	</div>
-
-	<!-- Footer -->
-	<footer class="border-t border-border/30 py-4 mt-8">
-		<div class="max-w-5xl mx-auto px-6 text-center text-muted-foreground text-[0.72rem]">
-			{$_('footer.version', { values: { version: data.version } })} ·
-			<a href="https://github.com/DevDema/whishper" class="hover:text-foreground transition-colors underline">Whishper-Reloaded</a>
-			{$_('footer.forkOf')}
-			<a href="https://github.com/pluja/whishper" class="hover:text-foreground transition-colors underline">Whishper</a>.
-			{$_('footer.praise')}
-		</div>
-	</footer>
+	{#if state && calendar && hint(calendar)}
+		<p class="text-[0.9375rem] text-muted-foreground">
+			{$_(hint(calendar), { values: { category: calendar.settings.category } })}
+			{#if calendar.available}
+				<a href="/settings" class="font-semibold text-foreground underline">{$_('settings.title')}</a>
+			{/if}
+		</p>
+	{/if}
 </div>

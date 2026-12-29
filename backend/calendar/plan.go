@@ -80,6 +80,17 @@ func Plan(events []Event, bookings []models.CalendarBooking, bots map[string]Bot
 	add := func(action Action, booking models.CalendarBooking) { steps = append(steps, Step{action, booking}) }
 	slot := func(url string, start time.Time) string { return url + " " + start.UTC().Format(time.RFC3339) }
 
+	// The other bookings are kept, so that nothing that was skipped or recorded starts again
+	// afterwards.
+	if settings.Paused {
+		for _, b := range bookings {
+			if bots[b.EventID] == BotScheduled {
+				add(Cancel, b)
+			}
+		}
+		return steps
+	}
+
 	byID := map[string]Event{}
 	for _, event := range events {
 		if !event.Cancelled && !event.AllDay && event.URL != "" && event.End.After(now) {

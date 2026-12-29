@@ -34,11 +34,11 @@
 {#if status && status.connection !== 'failed' && !(hideWhenSettled && !trouble && (status.save === 'saved' || status.save === 'unavailable'))}
 	<div class="min-w-0 {className}">
 		<p
-			class="flex min-w-0 items-center gap-1.5 text-[0.7rem] {status.connection === 'reconnecting' ||
+			class="flex min-w-0 items-center gap-1.5 text-sm {status.connection === 'reconnecting' ||
 			(!trouble && status.save === 'waiting')
-				? 'text-amber-500'
+				? 'text-warn'
 				: !trouble && status.save === 'saved'
-					? 'text-emerald-500'
+					? 'text-muted-foreground'
 					: 'text-muted-foreground'}"
 		>
 			{#if status.connection === 'reconnecting'}
@@ -55,7 +55,7 @@
 				<Download size={12} class="shrink-0" />
 				<span class="truncate">
 					{$_('media.saving', { values: { percent } })}{#if status.total}
-						<span class="font-mono tabular-nums">
+						<span class="tabular-nums">
 							{' · '}{$_('media.savingSize', { values: { saved: mb(status.saved), total: mb(status.total) } })}</span
 						>{/if}
 				</span>
@@ -74,7 +74,7 @@
 			<div class="mt-1 h-0.5 w-full overflow-hidden rounded-full bg-border">
 				<div
 					class="h-full rounded-full transition-[width] duration-300 {status.save === 'waiting'
-						? 'bg-amber-500'
+						? 'bg-primary'
 						: 'bg-primary'}"
 					style="width: {percent}%"
 				/>

@@ -94,14 +94,14 @@ func calendarError(err error) error {
 }
 
 func (s *Server) handleGetCalendar(c *fiber.Ctx) error {
-	if !calendarAvailable() {
-		return c.JSON(fiber.Map{"available": false})
-	}
-	sealed, err := s.Db.GetCalendarLogin()
+	settings, err := s.Db.GetCalendarSettings()
 	if err != nil {
 		return calendarError(err)
 	}
-	settings, err := s.Db.GetCalendarSettings()
+	if !calendarAvailable() {
+		return c.JSON(fiber.Map{"available": false, "settings": settings})
+	}
+	sealed, err := s.Db.GetCalendarLogin()
 	if err != nil {
 		return calendarError(err)
 	}
@@ -354,6 +354,9 @@ func (s *Server) syncCalendar(sealed string, now time.Time) error {
 	}
 	sort.Strings(categories)
 	unlinked := []calendarEntry{}
+	if settings.Paused {
+		events = nil
+	}
 	for _, event := range calendar.WithoutLink(events, settings.Category, now) {
 		title := calendarTitle(models.CalendarBooking{Title: event.Title})
 		unlinked = append(unlinked, calendarEntry{ID: event.ID, Title: title, Start: event.Start})
