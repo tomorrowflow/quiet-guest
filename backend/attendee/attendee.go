@@ -113,7 +113,10 @@ func call(method, path string, body, out any) error {
 
 // CreateBot sends a bot to a meeting, right away or at joinAt. It only records: the
 // transcription is made here, so nothing is sent to a transcription provider.
-func CreateBot(meetingURL, name string, joinAt *time.Time) (*Bot, error) {
+//
+// With a key there is never more than one active bot of that key: if there is one
+// already, for example because an earlier answer got lost, that one is returned.
+func CreateBot(meetingURL, name string, joinAt *time.Time, key string) (*Bot, error) {
 	body := map[string]any{
 		"meeting_url":            meetingURL,
 		"bot_name":               name,
@@ -126,8 +129,39 @@ func CreateBot(meetingURL, name string, joinAt *time.Time) (*Bot, error) {
 	if joinAt != nil {
 		body["join_at"] = joinAt.UTC().Format(time.RFC3339)
 	}
+	if key != "" {
+		body["deduplication_key"] = key
+	}
 	var bot Bot
-	return &bot, call(http.MethodPost, "", body, &bot)
+	err := call(http.MethodPost, "", body, &bot)
+	if err != nil && key != "" {
+		if existing := activeBot(key); existing != nil {
+			return existing, nil
+		}
+	}
+	return &bot, err
+}
+
+func activeBot(key string) *Bot {
+	var page struct {
+		Results []Bot `json:"results"`
+	}
+	if call(http.MethodGet, "?deduplication_key="+url.QueryEscape(key), nil, &page) != nil {
+		return nil
+	}
+	for i := range page.Results {
+		if _, ended := page.Results[i].Phase(); !ended {
+			return &page.Results[i]
+		}
+	}
+	return nil
+}
+
+// UpdateBot changes a bot that is still scheduled. Attendee refuses it afterwards.
+func UpdateBot(id, meetingURL, name string, joinAt time.Time) error {
+	return call(http.MethodPatch, "/"+id, map[string]any{
+		"meeting_url": meetingURL, "bot_name": name, "join_at": joinAt.UTC().Format(time.RFC3339),
+	}, nil)
 }
 
 func GetBot(id string) (*Bot, error) {

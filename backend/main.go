@@ -73,6 +73,7 @@ func main() {
 	server := api.NewServer(*listenAddr, dabs)
 	go monitor.StartMonitor(server)
 	go server.WatchMeetings()
+	go server.WatchCalendar()
 	server.NewTranscriptionCh <- true
 	server.Run()
 }

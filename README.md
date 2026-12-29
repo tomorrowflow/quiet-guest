@@ -220,6 +220,19 @@ To use an existing Attendee server instead, set `ATTENDEE_URL` and `ATTENDEE_API
 - The bot is visible to everyone. Make sure that all participants agree to being recorded.
 - Each running bot is a Chrome browser. Attendee suggests up to 4 CPU cores per bot.
 
+#### Meetings from Outlook
+
+Whishper can read your Outlook calendar and send the bot to every meeting with a category you choose, for example "Red category". It looks a week ahead, checks once a minute, and follows meetings that are moved or cancelled. It never changes the calendar.
+
+1. Register an app in the [Entra admin center](https://entra.microsoft.com). Add the delegated Microsoft Graph permission `Calendars.Read`, and turn on "Allow public client flows" under Authentication. No client secret is needed, and several people can use the same app, each with their own Whishper.
+2. Set `OUTLOOK_CLIENT_ID`, `OUTLOOK_TENANT_ID` and `CALENDAR_KEY` in `.backend.env`, see `example.backend.env`.
+3. Restart the backend, choose "Record a meeting" > "Record meetings from Outlook", connect Outlook and enter the category.
+
+- In a recurring meeting, the category applies to every date. Use "Skip this one" in Whishper to leave out a single one.
+- The computer has to be awake. If it wakes up during a meeting, the bot joins late.
+- If two people with their own Whishper mark the same meeting, two bots join.
+- Whishper has no user accounts: everyone who can open it sees the titles of the scheduled meetings and can change these settings.
+
 ### Trying it on a Mac
 
 Docker cannot use the graphics chip of a Mac. The [`mac-test`](mac-test/README.md) folder tests how well transcription, speaker detection and summaries run directly on Apple silicon.

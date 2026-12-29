@@ -333,6 +333,25 @@
 			"failed": "Non riuscita"
 		}
 	},
+	"calendar": {
+		"title": "Registra le riunioni di Outlook",
+		"intro": "Assegna una categoria a una riunione in Outlook e il bot parteciperà da solo. Whishper legge soltanto il tuo calendario.",
+		"connect": "Collega Outlook",
+		"reconnect": "Collega di nuovo",
+		"disconnect": "Scollega",
+		"confirmDisconnect": "Scollegare Outlook? I bot che non sono ancora entrati verranno annullati.",
+		"enterCode": "Apri questa pagina e inserisci il codice:",
+		"connected": "Outlook è collegato.",
+		"checked": "Ultimo controllo alle {time}.",
+		"category": "Categoria delle riunioni da registrare",
+		"categoryHint": "Ad esempio «Categoria rossa». Lascia vuoto per non registrare nulla. In una riunione ricorrente, la categoria vale per tutte le date.",
+		"save": "Salva",
+		"saved": "Salvato",
+		"failed": "Non ha funzionato",
+		"fromCalendar": "dal tuo calendario",
+		"kept": "la categoria è scomparsa quando la riunione è stata modificata. Saltala se non va registrata.",
+		"skip": "Salta questa"
+	},
 	"reader": {
 		"back": "Torna all’elenco",
 		"openEditor": "Apri nell’editor",

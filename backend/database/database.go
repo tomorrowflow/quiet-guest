@@ -17,8 +17,19 @@ type Db interface {
 	NewMeeting(*models.Meeting) error
 	GetMeeting(string) (*models.Meeting, error)
 	GetMeetings() ([]*models.Meeting, error)
-	UpdateMeeting(*models.Meeting) error
+	UpdateMeetingPhase(*models.Meeting) error
+	UpdateMeetingPlan(*models.Meeting) error
 	DeleteMeeting(primitive.ObjectID) error
+	GetCalendarLogin() (string, error)
+	SaveCalendarLogin(string) error
+	ReplaceCalendarLogin(string, string) error
+	DeleteCalendarLogin() error
+	GetCalendarSettings() (models.CalendarSettings, error)
+	SaveCalendarSettings(models.CalendarSettings) error
+	GetCalendarBookings() ([]models.CalendarBooking, error)
+	SaveCalendarBooking(models.CalendarBooking) error
+	DeleteCalendarBooking(string) error
+	SkipCalendarBooking(primitive.ObjectID) error
 	GetGlossary() ([]models.GlossaryTerm, error)
 	SaveGlossaryTerm(models.GlossaryTerm) error
 	DeleteGlossaryTerm(primitive.ObjectID) error

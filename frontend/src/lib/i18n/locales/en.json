@@ -333,6 +333,25 @@
 			"failed": "Failed"
 		}
 	},
+	"calendar": {
+		"title": "Record meetings from Outlook",
+		"intro": "Give a meeting a category in Outlook, and the bot joins it by itself. Whishper only reads your calendar.",
+		"connect": "Connect Outlook",
+		"reconnect": "Connect again",
+		"disconnect": "Disconnect",
+		"confirmDisconnect": "Disconnect Outlook? Bots that have not joined yet are cancelled.",
+		"enterCode": "Open this page and enter the code:",
+		"connected": "Outlook is connected.",
+		"checked": "Last checked at {time}.",
+		"category": "Category of the meetings to record",
+		"categoryHint": "For example “Red category”. Leave it empty to record nothing. In a recurring meeting, the category applies to every date.",
+		"save": "Save",
+		"saved": "Saved",
+		"failed": "That did not work",
+		"fromCalendar": "from your calendar",
+		"kept": "the category disappeared when the meeting was changed. Skip it if it should not be recorded.",
+		"skip": "Skip this one"
+	},
 	"reader": {
 		"back": "Back to the list",
 		"openEditor": "Open in the editor",

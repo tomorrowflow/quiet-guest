@@ -46,11 +46,25 @@ func (m *MongoDb) GetMeetings() ([]*models.Meeting, error) {
 	return meetings, cursor.All(ctx, &meetings)
 }
 
-// UpdateMeeting does nothing when the meeting was deleted in the meantime.
-func (m *MongoDb) UpdateMeeting(meeting *models.Meeting) error {
+// UpdateMeetingPhase saves the phase and the error. It does nothing when the meeting was
+// deleted in the meantime.
+func (m *MongoDb) UpdateMeetingPhase(meeting *models.Meeting) error {
+	return m.setMeeting(meeting.ID, bson.M{"phase": meeting.Phase, "error": meeting.Error})
+}
+
+// UpdateMeetingPlan saves everything that can change before the bot joins, but not the
+// phase, which is followed separately.
+func (m *MongoDb) UpdateMeetingPlan(meeting *models.Meeting) error {
+	return m.setMeeting(meeting.ID, bson.M{
+		"title": meeting.Title, "join_at": meeting.JoinAt, "language": meeting.Language,
+		"model_size": meeting.ModelSize, "device": meeting.Device, "calendar": meeting.Calendar,
+	})
+}
+
+func (m *MongoDb) setMeeting(id primitive.ObjectID, fields bson.M) error {
 	collection, ctx, cancel := m.meetings()
 	defer cancel()
-	_, err := collection.UpdateOne(ctx, bson.M{"_id": meeting.ID}, bson.M{"$set": meeting})
+	_, err := collection.UpdateOne(ctx, bson.M{"_id": id}, bson.M{"$set": fields})
 	return err
 }
 

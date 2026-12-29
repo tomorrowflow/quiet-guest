@@ -5,11 +5,12 @@
 	import { env } from '$env/dynamic/public';
 	import { DEFAULT_MODEL, MODEL_GROUPS, languagesFor, modelLabel } from '$lib/models';
 	import { CLIENT_API_HOST } from '$lib/utils';
+	import CalendarDialog from './CalendarDialog.svelte';
 	import Button from './ui/Button.svelte';
 	import Input from './ui/Input.svelte';
 	import Modal from './ui/Modal.svelte';
 	import Select from './ui/Select.svelte';
-	import { Video, X } from 'lucide-svelte';
+	import { CalendarCheck, Video, X } from 'lucide-svelte';
 
 	export let open = false; // the dialog for sending a bot
 	export let enabled = false; // whether the backend can record meetings
@@ -18,6 +19,8 @@
 	const LANGUAGES = ['auto', 'de', 'en', 'es', 'fr', 'it', 'nl', 'pl', 'pt'];
 
 	let meetings = [];
+	let calendarAvailable = false;
+	let calendarOpen = false;
 	let link = '';
 	let title = '';
 	let joinAt = '';
@@ -31,6 +34,14 @@
 	let timer;
 
 	onMount(refresh);
+	onMount(async () => {
+		try {
+			const res = await fetch(`${CLIENT_API_HOST}/api/calendar`);
+			calendarAvailable = res.ok && (await res.json()).available;
+		} catch (err) {
+			console.warn('Could not load the calendar:', err);
+		}
+	});
 	onDestroy(() => clearInterval(timer));
 
 	async function request(path = '', options = {}) {
@@ -111,6 +122,9 @@
 						{:else}
 							{$_(`meetings.phase.${meeting.phase}`)}
 						{/if}
+						{#if meeting.phase === 'scheduled' && meeting.calendar}
+							· {$_(meeting.calendar === 'kept' ? 'calendar.kept' : 'calendar.fromCalendar')}
+						{/if}
 						{#if meeting.error}<span class="text-red-400">{meeting.error}</span>{/if}
 					</p>
 				</div>
@@ -119,7 +133,7 @@
 						{#if isLive(meeting)}
 							{$_('meetings.stop')}
 						{:else if meeting.phase === 'scheduled'}
-							{$_('meetings.cancel')}
+							{$_(meeting.calendar ? 'calendar.skip' : 'meetings.cancel')}
 						{:else}
 							{$_('meetings.dismiss')}
 						{/if}
@@ -186,4 +200,21 @@
 			{$_('meetings.send')}
 		</Button>
 	</form>
+	{#if calendarAvailable}
+		<div class="border-t border-border px-6 py-4">
+			<Button
+				size="sm"
+				variant="ghost"
+				on:click={() => {
+					close();
+					calendarOpen = true;
+				}}
+			>
+				<CalendarCheck size={15} />
+				{$_('calendar.title')}
+			</Button>
+		</div>
+	{/if}
 </Modal>
+
+<CalendarDialog bind:open={calendarOpen} languages={LANGUAGES} />

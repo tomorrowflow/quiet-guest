@@ -26,6 +26,7 @@ type Server struct {
 	termChecks         *summaryJobs
 	glossary           sync.Mutex // held while the glossary is checked and changed
 	corrections        sync.Mutex // held while the text of segments is changed
+	calendar           *calendarJob
 }
 
 func NewServer(listenAddr string, db database.Db) *Server {
@@ -42,6 +43,7 @@ func NewServer(listenAddr string, db database.Db) *Server {
 		NewTranscriptionCh: make(chan bool, 100),
 		summaries:          newSummaryJobs(),
 		termChecks:         newSummaryJobs(),
+		calendar:           newCalendarJob(),
 	}
 }
 
@@ -219,6 +221,7 @@ func (s *Server) RegisterRoutes() {
 
 	// Recording online meetings, see meetings.go.
 	s.registerMeetingRoutes()
+	s.registerCalendarRoutes()
 
 	// Register HTTP route for receiving the form data and creating new transcription job.
 	s.Router.Delete("/api/transcriptions/:id", func(c *fiber.Ctx) error {

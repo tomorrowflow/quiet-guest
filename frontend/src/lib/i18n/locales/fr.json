@@ -333,6 +333,25 @@
 			"failed": "Échec"
 		}
 	},
+	"calendar": {
+		"title": "Enregistrer les réunions d’Outlook",
+		"intro": "Attribuez une catégorie à une réunion dans Outlook et le bot la rejoindra tout seul. Whishper ne fait que lire votre calendrier.",
+		"connect": "Connecter Outlook",
+		"reconnect": "Reconnecter",
+		"disconnect": "Déconnecter",
+		"confirmDisconnect": "Déconnecter Outlook ? Les bots qui n’ont pas encore rejoint leur réunion seront annulés.",
+		"enterCode": "Ouvrez cette page et saisissez le code :",
+		"connected": "Outlook est connecté.",
+		"checked": "Dernière vérification à {time}.",
+		"category": "Catégorie des réunions à enregistrer",
+		"categoryHint": "Par exemple « Catégorie rouge ». Laissez vide pour ne rien enregistrer. Pour une réunion périodique, la catégorie s’applique à toutes les dates.",
+		"save": "Enregistrer",
+		"saved": "Enregistré",
+		"failed": "Cela n’a pas fonctionné",
+		"fromCalendar": "de votre calendrier",
+		"kept": "la catégorie a disparu lors d’une modification de la réunion. Ignorez-la si elle ne doit pas être enregistrée.",
+		"skip": "Ignorer celle-ci"
+	},
 	"reader": {
 		"back": "Retour à la liste",
 		"openEditor": "Ouvrir dans l'éditeur",

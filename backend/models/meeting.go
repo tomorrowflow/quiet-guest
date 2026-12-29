@@ -29,6 +29,8 @@ type Meeting struct {
 	Language  string             `bson:"language" json:"language"`
 	ModelSize string             `bson:"model_size" json:"modelSize"`
 	Device    string             `bson:"device" json:"device"`
+	// Calendar is empty for meetings that were not found in the calendar.
+	Calendar string `bson:"calendar,omitempty" json:"calendar,omitempty"`
 }
 
 // SpeechInterval is a time, in seconds from the start of the recording, at which the

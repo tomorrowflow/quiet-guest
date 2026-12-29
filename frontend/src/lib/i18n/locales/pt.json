@@ -333,6 +333,25 @@
 			"failed": "Falhou"
 		}
 	},
+	"calendar": {
+		"title": "Gravar reuniões do Outlook",
+		"intro": "Atribua uma categoria a uma reunião no Outlook e o bot entra sozinho. O Whishper apenas lê o seu calendário.",
+		"connect": "Ligar o Outlook",
+		"reconnect": "Ligar novamente",
+		"disconnect": "Desligar",
+		"confirmDisconnect": "Desligar o Outlook? Os bots que ainda não entraram serão cancelados.",
+		"enterCode": "Abra esta página e introduza o código:",
+		"connected": "O Outlook está ligado.",
+		"checked": "Última verificação às {time}.",
+		"category": "Categoria das reuniões a gravar",
+		"categoryHint": "Por exemplo, «Categoria vermelha». Deixe vazio para não gravar nada. Numa reunião periódica, a categoria aplica-se a todas as datas.",
+		"save": "Guardar",
+		"saved": "Guardado",
+		"failed": "Não funcionou",
+		"fromCalendar": "do seu calendário",
+		"kept": "a categoria desapareceu quando a reunião foi alterada. Ignore-a se não deve ser gravada.",
+		"skip": "Ignorar esta"
+	},
 	"reader": {
 		"back": "Voltar para a lista",
 		"openEditor": "Abrir no editor",

@@ -78,7 +78,7 @@ func (s *Server) handleCreateMeeting(c *fiber.Ctx) error {
 		title = "Meeting"
 	}
 
-	bot, err := attendee.CreateBot(link.String(), name, body.JoinAt)
+	bot, err := attendee.CreateBot(link.String(), name, body.JoinAt, "")
 	if err != nil {
 		log.Error().Err(err).Msg("Error creating meeting bot")
 		return fiber.NewError(fiber.StatusBadGateway, err.Error())
@@ -115,8 +115,11 @@ func cleanTitle(title string) string {
 }
 
 // handleStopMeeting cancels a scheduled bot, clears a failed meeting, or makes the bot
-// leave. In the last case the meeting stays listed until its recording is imported.
+// leave. In the last case the meeting stays listed until its recording is imported. The
+// calendar does not send a bot again, unless the previous one failed.
 func (s *Server) handleStopMeeting(c *fiber.Ctx) error {
+	s.calendar.bots.Lock()
+	defer s.calendar.bots.Unlock()
 	id := c.Params("id")
 	meeting, err := s.Db.GetMeeting(id)
 	if err != nil {
@@ -132,7 +135,15 @@ func (s *Server) handleStopMeeting(c *fiber.Ctx) error {
 		if err := attendee.Leave(meeting.BotID); err != nil {
 			return fiber.NewError(fiber.StatusBadGateway, err.Error())
 		}
+		if err := s.Db.SkipCalendarBooking(meeting.ID); err != nil {
+			return calendarError(err)
+		}
 		return c.SendStatus(fiber.StatusAccepted)
+	}
+	if meeting.Phase == models.MeetingScheduled {
+		if err := s.Db.SkipCalendarBooking(meeting.ID); err != nil {
+			return calendarError(err)
+		}
 	}
 	if err := s.Db.DeleteMeeting(meeting.ID); err != nil {
 		return fiber.NewError(fiber.StatusInternalServerError, "Internal server error")
@@ -190,7 +201,7 @@ func (s *Server) updateMeeting(m *models.Meeting) {
 	if done {
 		err = s.Db.DeleteMeeting(m.ID)
 	} else if m.Phase != before.Phase || m.Error != before.Error {
-		err = s.Db.UpdateMeeting(m)
+		err = s.Db.UpdateMeetingPhase(m)
 	} else {
 		return
 	}
