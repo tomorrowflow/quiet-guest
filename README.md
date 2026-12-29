@@ -217,6 +217,7 @@ docker compose -f docker-compose.local.yml -f docker-compose.attendee.yml up -d
 To use an existing Attendee server instead, set `ATTENDEE_URL` and `ATTENDEE_API_KEY` in `.backend.env`.
 
 - The bot joins as a guest. Meetings that do not admit guests need a [signed-in bot](https://docs.attendee.dev/guides/signedinbots), and Zoom needs credentials. Both are set up in Attendee's own interface at `http://localhost:8002`.
+- The bot shows the picture `backend/attendee/avatar.png`. To use your own, replace it with a PNG of 1280x640 pixels and rebuild the backend.
 - The bot is visible to everyone. Make sure that all participants agree to being recorded.
 - Each running bot is a Chrome browser. Attendee suggests up to 4 CPU cores per bot.
 

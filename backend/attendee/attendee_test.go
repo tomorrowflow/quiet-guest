@@ -1,7 +1,11 @@
 package attendee
 
 import (
+	"bytes"
+	"encoding/base64"
+	"encoding/json"
 	"fmt"
+	"image/png"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -44,6 +48,27 @@ func TestSpeechIntervals(t *testing.T) {
 	want := []models.SpeechInterval{{Name: "Anna", Start: 1, End: 4}, {Name: "Ben", Start: 3, End: 5}, {Name: "Anna", Start: 6, End: 9}}
 	if fmt.Sprint(got) != fmt.Sprint(want) {
 		t.Errorf("got %v", got)
+	}
+}
+
+func TestAvatar(t *testing.T) {
+	config, err := png.DecodeConfig(bytes.NewReader(avatar))
+	if err != nil || config.Width != 1280 || config.Height != 640 {
+		t.Fatalf("got %vx%v, %v", config.Width, config.Height, err)
+	}
+	serve(t, func(w http.ResponseWriter, r *http.Request) {
+		var body struct {
+			Image struct{ Type, Data string } `json:"bot_image"`
+		}
+		json.NewDecoder(r.Body).Decode(&body)
+		data, err := base64.StdEncoding.DecodeString(body.Image.Data)
+		if err != nil || body.Image.Type != "image/png" || !bytes.Equal(data, avatar) {
+			t.Error("the bot was sent without its picture")
+		}
+		w.Write([]byte(`{"id":"bot_1","state":"ready"}`))
+	})
+	if _, err := CreateBot("https://meet.google.com/abc-defg-hij", "Bot", nil, ""); err != nil {
+		t.Error(err)
 	}
 }
 

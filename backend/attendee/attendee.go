@@ -5,6 +5,8 @@ package attendee
 import (
 	"bytes"
 	"context"
+	_ "embed"
+	"encoding/base64"
 	"errors"
 	"fmt"
 	"io"
@@ -24,6 +26,12 @@ const (
 	requestTimeout  = 30 * time.Second
 	downloadTimeout = 30 * time.Minute
 )
+
+// avatar is what the bot shows instead of a camera picture. Attendee draws it on 1280x640
+// pixels; other formats get black bars.
+//
+//go:embed avatar.png
+var avatar []byte
 
 // ErrNotFound is returned when the bot, or its recording, does not exist.
 var ErrNotFound = errors.New("not found")
@@ -120,6 +128,7 @@ func CreateBot(meetingURL, name string, joinAt *time.Time, key string) (*Bot, er
 	body := map[string]any{
 		"meeting_url":            meetingURL,
 		"bot_name":               name,
+		"bot_image":              map[string]any{"type": "image/png", "data": base64.StdEncoding.EncodeToString(avatar)},
 		"transcription_settings": map[string]any{"enabled": false},
 		"recording_settings": map[string]any{
 			"format": "mp3",
