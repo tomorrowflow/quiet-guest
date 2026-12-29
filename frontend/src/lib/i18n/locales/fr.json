@@ -44,10 +44,14 @@
 		"serviceUnavailable": "🛑 Le service de transcription est indisponible : {error}",
 		"languagesUnavailable": "⚠️ Les fonctions de langue sont indisponibles : {error}",
 		"search": {
-			"placeholder": "Rechercher des transcriptions...",
+			"placeholder": "Rechercher dans les noms et transcriptions...",
 			"clear": "Effacer",
-			"results": "{count, plural, one {# résultat trouvé.} other {# résultats trouvés.}}",
-			"minChars": "Saisissez au moins 4 caractères pour rechercher."
+			"results": "{count, plural, one {Trouvé dans # transcription.} other {Trouvé dans # transcriptions.}}",
+			"minChars": "Saisissez au moins 2 caractères pour rechercher.",
+			"searching": "Recherche...",
+			"allPlaces": "Les {count} passages",
+			"phraseHint": "Pour une expression exacte, utilisez des \"guillemets\".",
+			"failed": "Impossible de rechercher dans les transcriptions. Seuls les noms de fichiers sont affichés."
 		},
 		"pagination": {
 			"first": "Premier",

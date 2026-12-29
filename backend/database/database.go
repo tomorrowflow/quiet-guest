@@ -40,6 +40,7 @@ type Db interface {
 	DeleteTranscription(string) error
 	GetTranscription(string) *models.Transcription
 	GetAllTranscriptions() []*models.Transcription
+	EachTranscript(func(*models.Transcription)) error
 	GetPendingTranscriptions() []*models.Transcription
 	GetRunningTranscription() []*models.Transcription
 }

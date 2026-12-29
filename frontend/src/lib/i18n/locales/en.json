@@ -44,10 +44,14 @@
 		"serviceUnavailable": "🛑 Transcription service is unavailable: {error}",
 		"languagesUnavailable": "⚠️ Language features are unavailable: {error}",
 		"search": {
-			"placeholder": "Search transcriptions...",
+			"placeholder": "Search names and transcripts...",
 			"clear": "Clear",
-			"results": "{count, plural, one {# result found.} other {# results found.}}",
-			"minChars": "Type at least 4 characters to search."
+			"results": "{count, plural, one {Found in # transcript.} other {Found in # transcripts.}}",
+			"minChars": "Type at least 2 characters to search.",
+			"searching": "Searching...",
+			"allPlaces": "All {count} places",
+			"phraseHint": "For an exact phrase, use \"quotation marks\".",
+			"failed": "The transcripts could not be searched. Only file names are shown."
 		},
 		"pagination": {
 			"first": "First",
