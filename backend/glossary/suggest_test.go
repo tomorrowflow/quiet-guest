@@ -126,3 +126,17 @@ func TestLearn(t *testing.T) {
 		t.Errorf("empty: got %v", err)
 	}
 }
+
+func TestIsCommon(t *testing.T) {
+	for text, want := range map[string]bool{
+		"Projektleiter": true, "Meeting": true, "ein großer Vertragsentwurf": true, "zu": true,
+		"Zorbix": false, "mit Zorbix": false,
+	} {
+		if got := IsCommon("de", text); got != want {
+			t.Errorf("%q: got %v, want %v", text, got, want)
+		}
+	}
+	if !IsCommon("xx", "Zorbix") {
+		t.Error("a language without a list must count as common")
+	}
+}

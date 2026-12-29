@@ -276,6 +276,22 @@ func (m *MongoDb) UpdateSegmentSpeakers(id string, paths map[string]string) (*mo
 	return m.GetTranscription(id), nil
 }
 
+// UpdateSegmentTexts changes the text of single segments, and the full text along with
+// them, provided the segments still have the text they are changed from. It reports
+// whether they did.
+func (m *MongoDb) UpdateSegmentTexts(id string, changes []models.SegmentChange, fullText string) (bool, error) {
+	where := bson.D{}
+	fields := bson.D{primitive.E{Key: "result.text", Value: fullText}}
+	for _, change := range changes {
+		segment := fmt.Sprintf("result.segments.%d.", change.Index)
+		where = append(where, primitive.E{Key: segment + "text", Value: change.Was})
+		fields = append(fields,
+			primitive.E{Key: segment + "text", Value: change.Text},
+			primitive.E{Key: segment + "corrections", Value: change.Corrections})
+	}
+	return m.setFields(id, where, fields)
+}
+
 // UpdateSummary replaces only the summary of a transcription.
 func (m *MongoDb) UpdateSummary(id string, summary *models.Summary) error {
 	matched, err := m.setFields(id, nil, bson.D{primitive.E{Key: "summary", Value: summary}})

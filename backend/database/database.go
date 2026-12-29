@@ -11,6 +11,7 @@ type Db interface {
 	UpdateTranscription(*models.Transcription) (*models.Transcription, error)
 	UpdateSpeakerNames(string, map[string]string) (*models.Transcription, error)
 	UpdateSegmentSpeakers(string, map[string]string) (*models.Transcription, error)
+	UpdateSegmentTexts(string, []models.SegmentChange, string) (bool, error)
 	UpdateSummary(string, *models.Summary) error
 	UpdateActionItems(string, string, []models.ActionItem) (bool, error)
 	NewMeeting(*models.Meeting) error

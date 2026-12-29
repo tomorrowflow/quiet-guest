@@ -100,9 +100,8 @@ func Suggest(t *models.Transcription, terms []models.GlossaryTerm, ignored []str
 		for _, at := range wordPattern.FindAllStringIndex(segment.Text, -1) {
 			word := segment.Text[at[0]:at[1]]
 			lower, folded := strings.ToLower(word), fold(word)
-			if known[lower] || common[folded] || english[folded] ||
-				utf8.RuneCountInString(word) < minWordLength || strings.IndexFunc(word, unicode.IsDigit) >= 0 ||
-				language == "de" && isCompound(folded, common) {
+			if known[lower] || isOrdinary(language, folded, common, english) ||
+				utf8.RuneCountInString(word) < minWordLength || strings.IndexFunc(word, unicode.IsDigit) >= 0 {
 				continue
 			}
 			s := found[lower]
@@ -143,6 +142,25 @@ func Suggest(t *models.Transcription, terms []models.GlossaryTerm, ignored []str
 		suggestions = suggestions[:maxSuggestions]
 	}
 	return suggestions
+}
+
+func isOrdinary(language, folded string, common, english map[string]bool) bool {
+	return common[folded] || english[folded] || language == "de" && isCompound(folded, common)
+}
+
+// IsCommon reports whether a text consists of ordinary words only. Without a word list
+// for the language that is assumed, and so it is for words too short for the lists.
+func IsCommon(language, text string) bool {
+	common, english := commonWords(language), commonWords("en")
+	if common == nil {
+		return true
+	}
+	for _, word := range wordPattern.FindAllString(text, -1) {
+		if utf8.RuneCountInString(word) >= minWordLength && !isOrdinary(language, fold(word), common, english) {
+			return false
+		}
+	}
+	return true
 }
 
 // isCompound reports whether a German word is put together from ordinary ones, with or

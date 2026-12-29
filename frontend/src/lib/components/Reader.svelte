@@ -4,11 +4,12 @@
 	import { _ } from 'svelte-i18n';
 	import { currentTranscription, currentVideoPlayerTime } from '$lib/stores';
 	import { buildSpeakerTurns, CLIENT_API_HOST } from '$lib/utils';
+	import { placeInTurns, wholeWords } from '$lib/corrections';
 	import { isWaitingForAudio, resilientMedia } from '$lib/resilientMedia';
 	import MediaStatus from './MediaStatus.svelte';
 	import ReaderTurn from './ReaderTurn.svelte';
 	import SummaryPanel from './SummaryPanel.svelte';
-	import TermSuggestions from './TermSuggestions.svelte';
+	import CorrectionBar from './CorrectionBar.svelte';
 	import GoToSegment from './GoToSegment.svelte';
 	import ModalDownloadOptions from './ModalDownloadOptions.svelte';
 	import ModalSpeakerNames from './ModalSpeakerNames.svelte';
@@ -29,6 +30,7 @@
 		Pencil,
 		Play,
 		Save,
+		SpellCheck,
 		Users
 	} from 'lucide-svelte';
 
@@ -138,6 +140,7 @@
 	// Set once the user has played or positioned the media; until then the time is 0
 	// and highlighting would light up the first paragraph of every transcript.
 	let engaged = false;
+	let stopAt = null; // seconds, while only a short passage is played
 	let duration = 0;
 	let mediaError = '';
 	// True while the source is being swapped; the element's time reads 0 meanwhile.
@@ -171,6 +174,7 @@
 	// catch that surfaces as an unhandled rejection on every click.
 	function togglePlay() {
 		if (!media) return;
+		stopAt = null;
 		if (!media.paused) {
 			media.pause();
 			return;
@@ -191,6 +195,7 @@
 
 	function seekTo(time) {
 		engaged = true;
+		stopAt = null;
 		$currentVideoPlayerTime = time;
 	}
 
@@ -216,6 +221,107 @@
 		seekTo(time);
 		if (media) media.currentTime = time;
 		if (media?.paused) togglePlay();
+	}
+
+	// --- Correcting words -----------------------------------------------------
+	const ROOM_BESIDE = '(min-width: 1024px)'; // for the correction bar
+
+	let bar;
+	let barOpen = false;
+	let beside = true;
+	let barItems = [];
+	let activeKey = null;
+	let suggestionCount = 0;
+	let textColumn;
+	let headerHeight = 0;
+	let playerHeight = 0;
+	let selected = null; // {turn, start, end, x, y}: words selected in the text
+
+	$: original = language === 'original';
+	$: anchors = barOpen && original ? anchorsByTurn(barItems, activeKey, turns) : new Map();
+
+	// The first place of every word in the bar, and all places of the open one.
+	function anchorsByTurn(items, active, turns) {
+		const byTurn = new Map();
+		const add = (at, key) => at && byTurn.set(at.turn, [...(byTurn.get(at.turn) ?? []), { ...at, key }]);
+		for (const item of [...items].sort((a, b) => (b.key === active) - (a.key === active))) {
+			add(item, item.key);
+			if (item.key !== active) continue;
+			for (const place of item.pieces?.slice(1) ?? item.places.slice(1)) {
+				add(placeInTurns(turns, place), item.key);
+			}
+		}
+		return byTurn;
+	}
+
+	// Where a point of the selection is in the text of its turn.
+	function positionInText(node, offset) {
+		const piece = (node.nodeType === Node.TEXT_NODE ? node.parentElement : node)?.closest('[data-at]');
+		return piece && node.nodeType === Node.TEXT_NODE ? Number(piece.dataset.at) + offset : null;
+	}
+
+	function onSelectionChange() {
+		selected = null;
+		const selection = window.getSelection();
+		if (!original || !selection?.rangeCount || selection.isCollapsed) return;
+		const range = selection.getRangeAt(0);
+		const paragraph = (
+			range.startContainer.nodeType === Node.TEXT_NODE
+				? range.startContainer.parentElement
+				: range.startContainer
+		)?.closest('[data-turn-text]');
+		const row = paragraph?.closest('[data-reader-turn]');
+		if (!row || !textColumn?.contains(row)) return;
+		const turn = [...document.querySelectorAll('[data-reader-turn]')].indexOf(row);
+		const text = turns[turn]?.text ?? '';
+		const start = positionInText(range.startContainer, range.startOffset);
+		if (start === null) return;
+		// A triple click ends the selection in the next paragraph.
+		const end = paragraph.contains(range.endContainer)
+			? positionInText(range.endContainer, range.endOffset) ?? text.length
+			: text.length;
+		const words = wholeWords(text, start, end);
+		if (!words) return;
+		const box = [...range.getClientRects()].filter((r) => r.width > 1);
+		const last = box[box.length - 1] ?? range.getBoundingClientRect();
+		selected = { turn, ...words, x: Math.min(last.right, window.innerWidth - 120), y: last.bottom + 6 };
+	}
+
+	function correctSelected() {
+		const { turn, start, end } = selected;
+		selected = null;
+		window.getSelection()?.removeAllRanges();
+		bar.correct(turn, start, end);
+	}
+
+	async function revealWord(turn, key) {
+		if (turn >= turnsToShow) turnsToShow = turn + 10;
+		await tick();
+		const mark = textColumn?.querySelector(`[data-anchor="${CSS.escape(key)}"]`);
+		if (mark) mark.scrollIntoView({ behavior: 'smooth', block: 'center' });
+		else scrollToTurn(turn);
+	}
+
+	onMount(() => {
+		const room = window.matchMedia(ROOM_BESIDE);
+		const update = () => (beside = room.matches);
+		update();
+		room.addEventListener('change', update);
+		return () => room.removeEventListener('change', update);
+	});
+
+	// Plays only a word, to hear what was really said.
+	function listenTo(from, to) {
+		listenAt(from);
+		stopAt = to;
+	}
+
+	function onTimeUpdate(time) {
+		if (reloading) return;
+		$currentVideoPlayerTime = time;
+		if (stopAt === null || time < stopAt) return;
+		stopAt = null;
+		media.pause();
 	}
 
 	function openCorrection(turn) {
@@ -275,6 +381,24 @@
 	onSaved={(updated) => currentTranscription.set(updated)}
 />
 
+<svelte:document on:selectionchange={onSelectionChange} />
+<svelte:window on:scroll={() => (selected = null)} />
+
+{#if selected}
+	<!-- Without preventDefault the click would clear the selection first. -->
+	<button
+		type="button"
+		data-correct-selection
+		class="fixed z-30 flex items-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 text-[0.8rem] font-semibold text-primary-foreground shadow-lg"
+		style="left: {selected.x}px; top: {selected.y}px"
+		on:mousedown|preventDefault
+		on:click={correctSelected}
+	>
+		<SpellCheck size={14} />
+		{$_('reader.corrector.correct')}
+	</button>
+{/if}
+
 {#if $currentTranscription.status != 2}
 	<div class="flex items-center justify-center gap-3 py-20 text-muted-foreground">
 		<Spinner size={24} />
@@ -282,8 +406,11 @@
 	</div>
 {:else}
 	<!-- Header -->
-	<div class="sticky top-0 z-10 border-b border-border bg-card/70 px-4 py-3 backdrop-blur-sm">
-		<div class="mx-auto flex max-w-3xl flex-col gap-2.5">
+	<div
+		bind:offsetHeight={headerHeight}
+		class="sticky top-0 z-10 border-b border-border bg-card/70 px-4 py-3 backdrop-blur-sm"
+	>
+		<div class="mx-auto flex flex-col gap-2.5 {barOpen && original && beside ? 'max-w-6xl' : 'max-w-3xl'}">
 			<div class="flex items-center justify-between gap-4">
 				<div class="flex min-w-0 items-center gap-3">
 					<a
@@ -298,7 +425,7 @@
 						<h1 class="truncate text-[1rem] font-semibold text-foreground" title={displayName}>
 							{displayName}
 						</h1>
-						<p class="flex items-center gap-2 text-[0.7rem] text-muted-foreground">
+						<p class="flex flex-wrap items-center gap-x-2 text-[0.7rem] text-muted-foreground">
 							<span>{$_('reader.paragraphs', { values: { count: turns.length } })}</span>
 							{#if speakerCount > 0}
 								<span class="text-border">·</span>
@@ -330,6 +457,23 @@
 
 				<div class="flex shrink-0 items-center gap-1.5">
 					<ThemeToggle />
+					{#if original}
+						<button
+							type="button"
+							title={$_('reader.corrector.show')}
+							aria-label={$_('reader.corrector.show')}
+							aria-pressed={barOpen}
+							on:click={() => (barOpen = !barOpen)}
+							class="flex h-8 min-w-8 shrink-0 items-center justify-center gap-1 rounded-lg border border-border px-1.5 transition-all hover:scale-105 active:scale-95 {barOpen
+								? 'bg-primary/15 text-primary'
+								: 'bg-muted text-muted-foreground hover:bg-secondary hover:text-foreground'}"
+						>
+							<SpellCheck size={16} />
+							{#if suggestionCount}
+								<span class="text-[0.72rem] font-semibold tabular-nums">{suggestionCount}</span>
+							{/if}
+						</button>
+					{/if}
 					<a
 						href={`/editor/${$currentTranscription.id}`}
 						title={$_('reader.openEditor')}
@@ -416,12 +560,16 @@
 	</div>
 
 	<!-- Conversation -->
-	<div class="mx-auto max-w-3xl px-4 pb-28 pt-5 sm:pl-12">
+	<div
+		class="mx-auto {barOpen && original && beside
+			? 'grid max-w-6xl grid-cols-[minmax(0,1fr)_20rem] gap-4 pr-4'
+			: 'max-w-3xl'}"
+	>
+	<div bind:this={textColumn} class="min-w-0 px-4 pt-5 sm:pl-12 {barOpen && !beside ? 'pb-[60vh]' : 'pb-28'}">
 		{#if turns.length === 0}
 			<p class="py-16 text-center text-[0.85rem] text-muted-foreground">{$_('reader.empty')}</p>
 		{:else}
 			<SummaryPanel title={displayName} onSeek={jumpTo} onNameSpeakers={() => openSpeakers()} />
-			<TermSuggestions onListen={listenAt} />
 			<div class="space-y-1">
 				{#each turns.slice(0, turnsToShow) as turn, index (turn.start + '-' + index)}
 					<ReaderTurn
@@ -433,6 +581,9 @@
 						onSeek={seekTo}
 						onRename={openSpeakers}
 						onCorrect={openCorrection}
+						anchors={anchors.get(index) ?? []}
+						activeAnchor={activeKey}
+						onAnchor={(key) => bar.openItem(key)}
 					/>
 				{/each}
 			</div>
@@ -446,16 +597,37 @@
 			{/if}
 		</button>
 	</div>
+	{#if original}
+		<CorrectionBar
+			bind:this={bar}
+			bind:open={barOpen}
+			bind:items={barItems}
+			bind:activeKey
+			bind:count={suggestionCount}
+			{turns}
+			{beside}
+			{textColumn}
+			turnsShown={turnsToShow}
+			top={headerHeight}
+			bottom={playerHeight}
+			onListen={listenTo}
+			onPause={togglePlay}
+			{paused}
+			{mediaStatus}
+			onReveal={revealWord}
+		/>
+	{/if}
+	</div>
 
 	<!-- Player -->
-	<div class="fixed bottom-0 left-0 right-0 border-t border-border bg-card/80 p-3 backdrop-blur-md">
+	<div bind:offsetHeight={playerHeight} class="fixed bottom-0 left-0 right-0 border-t border-border bg-card/80 p-3 backdrop-blur-md">
 		<div class="mx-auto flex max-w-3xl items-center gap-3">
 			<!-- No `type` hint: the file may be any of the supported audio formats, and a
 			     wrong hint makes the browser skip the source. -->
 			<audio
 				bind:this={media}
 				use:resilientMedia={mediaSrc}
-				on:timeupdate={(e) => !reloading && ($currentVideoPlayerTime = e.target.currentTime)}
+				on:timeupdate={(e) => onTimeUpdate(e.target.currentTime)}
 				on:canplay={() => (canPlay = true)}
 				on:loadedmetadata={(e) => {
 					canPlay = true;

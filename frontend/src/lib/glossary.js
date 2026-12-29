@@ -63,3 +63,26 @@ export async function checkTermSuggestions(id) {
 	const res = await fetch(`${CLIENT_API_HOST}/api/transcriptions/${id}/terms/check`, { method: 'POST' });
 	if (!res.ok) throw new Error(`Error: ${res.status} ${await res.text()}`);
 }
+
+// Whether a text consists of ordinary words only.
+export async function isCommon(id, text) {
+	const res = await fetch(
+		`${CLIENT_API_HOST}/api/transcriptions/${id}/terms/common?text=${encodeURIComponent(text)}`
+	);
+	if (!res.ok) throw new Error(`Error: ${res.status} ${await res.text()}`);
+	return (await res.json()).common;
+}
+
+// Changes the text of single segments, see buildChanges. Returns the transcription. The
+// error has the status 409 if the text is no longer the one the changes are based on.
+export async function saveSegmentTexts(id, changes) {
+	const res = await fetch(`${CLIENT_API_HOST}/api/transcriptions/${id}/segment-texts`, {
+		method: 'PUT',
+		headers: { 'Content-Type': 'application/json' },
+		body: JSON.stringify(changes)
+	});
+	if (!res.ok) {
+		throw Object.assign(new Error(`Error: ${res.status} ${await res.text()}`), { status: res.status });
+	}
+	return res.json();
+}

@@ -25,6 +25,7 @@ type Server struct {
 	summaries          *summaryJobs
 	termChecks         *summaryJobs
 	glossary           sync.Mutex // held while the glossary is checked and changed
+	corrections        sync.Mutex // held while the text of segments is changed
 }
 
 func NewServer(listenAddr string, db database.Db) *Server {
@@ -214,6 +215,7 @@ func (s *Server) RegisterRoutes() {
 	// Names and terms that are corrected in transcriptions, see glossary.go.
 	s.registerGlossaryRoutes()
 	s.registerTermRoutes()
+	s.registerCorrectionRoutes()
 
 	// Recording online meetings, see meetings.go.
 	s.registerMeetingRoutes()

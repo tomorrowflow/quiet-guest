@@ -53,3 +53,12 @@ func (t *Transcription) SpokenLanguage() string {
 	}
 	return t.Language
 }
+
+// SegmentChange replaces the text of one segment.
+type SegmentChange struct {
+	Index       int          `json:"index"`
+	Start       float64      `json:"start"` // of the segment, to recognize it
+	Was         string       `json:"was"`   // the text that is replaced
+	Text        string       `json:"text"`
+	Corrections []Correction `json:"corrections"` // all of the new text
+}

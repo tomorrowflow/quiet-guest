@@ -16,6 +16,7 @@ import (
 func (s *Server) registerTermRoutes() {
 	s.Router.Get("/api/transcriptions/:id/terms", s.handleGetTerms)
 	s.Router.Post("/api/transcriptions/:id/terms/check", s.handleCheckTerms)
+	s.Router.Get("/api/transcriptions/:id/terms/common", s.handleIsCommon)
 	s.Router.Post("/api/glossary/learn", s.handleLearnTerm)
 	s.Router.Post("/api/glossary/ignore", s.handleIgnoreWord)
 	s.Router.Post("/api/glossary/unignore", s.handleIgnoreWord)
@@ -125,6 +126,16 @@ func (s *Server) checkTerms(id string) (err error) {
 		return err
 	}
 	return s.Db.UpdateTermAdvice(id, append(t.TermAdvice, advice...))
+}
+
+// handleIsCommon tells whether ?text= consists of ordinary words. As a misspelling in the
+// glossary, it would then be replaced where it is right.
+func (s *Server) handleIsCommon(c *fiber.Ctx) error {
+	t := s.Db.GetTranscription(c.Params("id"))
+	if t == nil {
+		return fiber.NewError(fiber.StatusNotFound, "Not found")
+	}
+	return c.JSON(fiber.Map{"common": glossary.IsCommon(t.SpokenLanguage(), c.Query("text"))})
 }
 
 // handleLearnTerm adds a misspelling to a term, and the term itself if it is new.

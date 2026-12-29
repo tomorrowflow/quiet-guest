@@ -188,9 +188,13 @@ Speech recognition often misspells names and terms it does not know. List them o
 
 - Only the listed misspellings are replaced, regardless of case, and whether their words are joined by a space, a hyphen or not at all. A word that also has its own meaning should not be listed.
 - A term written with other capitals or an extra hyphen is corrected, too ("Cloud-IT" becomes "CloudIT"), unless it is all lower case.
-- Existing transcriptions are not changed.
+- Changing the glossary does not change existing transcriptions.
 
-**Suggested terms** in the reading view helps to extend the glossary. It lists the words of a transcription that are capitalized and not common in its language or in English. With a language model set up for summaries, opening the list also asks it for the correct spellings and moves ordinary words out of the way. Each word can be played, added to the glossary or ignored for good; nothing is added without your confirmation, and the transcription itself is not changed. This works for German, English, Spanish, French, Italian and Portuguese.
+**Corrections in the reading view** also extend the glossary. The button with the check mark opens a bar beside the text:
+
+- Select words in the text and choose **Correct** to change them, in one place or in the whole transcript. "Remember for future transcripts" adds the misspelling to the glossary.
+- Words that may be misheard names or terms are proposed: those that are capitalized and not common in the language of the transcription or in English. With a language model set up for summaries, opening the bar also asks it for the correct spellings and moves ordinary words out of the way. This works for German, English, Spanish, French, Italian and Portuguese.
+- Each word can be listened to, and the last correction can be undone.
 
 The glossary can be exported and imported as a CSV file with the columns `Term`, `Sounds like` and `Context`. Importing adds to the glossary and never deletes from it.
 
