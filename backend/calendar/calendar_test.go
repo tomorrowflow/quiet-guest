@@ -165,6 +165,8 @@ func TestPlan(t *testing.T) {
 		{"skipped, then moved", []Event{event(later)}, []models.CalendarBooking{booking(func(b *models.CalendarBooking) { b.Skipped = true })}, BotGone, "save"},
 		{"skipped, then unmarked", []Event{event(unmark)}, []models.CalendarBooking{booking(func(b *models.CalendarBooking) { b.Skipped = true })}, BotGone, "forget"},
 		{"moved after the bot was there", []Event{event(later)}, []models.CalendarBooking{booking(begun)}, BotStarted, "create"},
+		{"moved to now after the bot left", []Event{event(func(e *Event) { e.Start = now.Add(-time.Minute) })}, []models.CalendarBooking{booking(nil)}, BotGone, "create"},
+		{"moved to now while recording", []Event{event(func(e *Event) { e.Start = now.Add(-time.Minute) })}, []models.CalendarBooking{booking(nil)}, BotStarted, "save"},
 		{"over", nil, []models.CalendarBooking{booking(func(b *models.CalendarBooking) { b.End = now })}, BotGone, "forget"},
 	} {
 		got := []string{}

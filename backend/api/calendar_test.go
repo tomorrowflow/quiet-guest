@@ -221,6 +221,22 @@ func TestCalendar(t *testing.T) {
 	if len(bots) != 0 || len(db.meetings) != 0 {
 		t.Fatal("a skipped meeting came back")
 	}
+	if got := call("GET", "/api/meetings", "", 200); !strings.Contains(got, `"skipped":[{"id":"event","title":"Budget 2027"`) {
+		t.Errorf("skipped: got %v", got)
+	}
+	call("POST", "/api/calendar/unskip", `{"id":"other"}`, 404)
+	call("POST", "/api/calendar/unskip", `{"id":"event"}`, 204)
+	check()
+	if got := call("GET", "/api/meetings", "", 200); len(bots) != 1 || !strings.Contains(got, `"skipped":[]`) {
+		t.Errorf("not skipped any more: got %v, %v", got, bots)
+	}
+	for key := range db.meetings {
+		call("DELETE", "/api/meetings/"+key.Hex(), "", 204)
+	}
+	check()
+	if len(bots) != 0 {
+		t.Fatal("skipped again, but it came back")
+	}
 	category = "Other"
 	check()
 	category = "Red category"

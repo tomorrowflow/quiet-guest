@@ -229,7 +229,7 @@ Whishper can read your Outlook calendar and send the bot to every meeting with a
 2. Set `OUTLOOK_CLIENT_ID`, `OUTLOOK_TENANT_ID` and `CALENDAR_KEY` in `.backend.env`, see `example.backend.env`.
 3. Restart the backend, choose "Record a meeting" > "Record meetings from Outlook", connect Outlook and enter the category.
 
-- In a recurring meeting, the category applies to every date. Use "Skip this one" in Whishper to leave out a single one.
+- In a recurring meeting, the category applies to every date. Use "Skip this one" in Whishper to leave out a single one. It stays skipped when it is moved, until you choose "Record after all".
 - A marked meeting without a Teams, Zoom, Google Meet or Webex link is shown as a warning, because the bot cannot join it.
 - The computer has to be awake. If it wakes up during a meeting, the bot joins late.
 - If two people with their own Whishper mark the same meeting, two bots join.

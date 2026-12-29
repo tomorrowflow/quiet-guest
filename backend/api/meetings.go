@@ -38,7 +38,13 @@ func (s *Server) handleListMeetings(c *fiber.Ctx) error {
 		log.Error().Err(err).Msg("Error loading meetings")
 		return fiber.NewError(fiber.StatusInternalServerError, "Internal server error")
 	}
-	return c.JSON(fiber.Map{"enabled": attendee.Enabled(), "meetings": meetings, "unlinked": s.calendar.withoutLink()})
+	skipped, err := s.skippedMeetings(meetings)
+	if err != nil {
+		return calendarError(err)
+	}
+	return c.JSON(fiber.Map{
+		"enabled": attendee.Enabled(), "meetings": meetings, "unlinked": s.calendar.withoutLink(), "skipped": skipped,
+	})
 }
 
 // handleCreateMeeting sends a bot to an online meeting. The recording is transcribed

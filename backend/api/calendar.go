@@ -40,20 +40,20 @@ type calendarJob struct {
 	err        string
 	checkedAt  *time.Time
 	categories []string
-	unlinked   []unlinkedMeeting
-	access     calendar.Token // of the refresh token in it
+	unlinked   []calendarEntry // marked, but without a link to join
+	access     calendar.Token  // of the refresh token in it
 	expires    time.Time
 }
 
-// unlinkedMeeting is marked in the calendar, but has no link with which a bot can join.
-type unlinkedMeeting struct {
+// calendarEntry is a meeting in the calendar to which no bot is sent.
+type calendarEntry struct {
 	ID    string    `json:"id"`
 	Title string    `json:"title"`
 	Start time.Time `json:"start"`
 }
 
 func newCalendarJob() *calendarJob {
-	return &calendarJob{wake: make(chan struct{}, 1), categories: []string{}, unlinked: []unlinkedMeeting{}}
+	return &calendarJob{wake: make(chan struct{}, 1), categories: []string{}, unlinked: []calendarEntry{}}
 }
 
 func (j *calendarJob) checkSoon() {
@@ -63,7 +63,7 @@ func (j *calendarJob) checkSoon() {
 	}
 }
 
-func (j *calendarJob) withoutLink() []unlinkedMeeting {
+func (j *calendarJob) withoutLink() []calendarEntry {
 	j.Lock()
 	defer j.Unlock()
 	return j.unlinked
@@ -85,6 +85,7 @@ func (s *Server) registerCalendarRoutes() {
 	s.Router.Post("/api/calendar/login", s.handleCalendarLogin)
 	s.Router.Delete("/api/calendar/login", s.handleCalendarLogout)
 	s.Router.Put("/api/calendar/settings", s.handleCalendarSettings)
+	s.Router.Post("/api/calendar/unskip", s.handleCalendarUnskip)
 }
 
 func calendarError(err error) error {
@@ -192,7 +193,7 @@ func (s *Server) handleCalendarLogout(c *fiber.Ctx) error {
 	j.Lock()
 	defer j.Unlock()
 	j.err, j.checkedAt, j.categories, j.access = "", nil, []string{}, calendar.Token{}
-	j.unlinked = []unlinkedMeeting{}
+	j.unlinked = []calendarEntry{}
 	return c.SendStatus(fiber.StatusNoContent)
 }
 
@@ -220,6 +221,54 @@ func (s *Server) handleCalendarSettings(c *fiber.Ctx) error {
 	}
 	s.calendar.checkSoon()
 	return c.JSON(settings)
+}
+
+// skippedMeetings returns the meetings that are not over yet and that the user cancelled
+// in Whishper.
+func (s *Server) skippedMeetings(meetings []*models.Meeting) ([]calendarEntry, error) {
+	bookings, err := s.Db.GetCalendarBookings()
+	if err != nil {
+		return nil, err
+	}
+	listed := map[primitive.ObjectID]bool{} // for example while its bot is leaving
+	for _, m := range meetings {
+		listed[m.ID] = true
+	}
+	skipped := []calendarEntry{}
+	for _, b := range bookings {
+		if b.Skipped && b.End.After(time.Now()) && !listed[b.MeetingID] {
+			skipped = append(skipped, calendarEntry{ID: b.EventID, Title: calendarTitle(b), Start: b.Start})
+		}
+	}
+	sort.Slice(skipped, func(i, j int) bool { return skipped[i].Start.Before(skipped[j].Start) })
+	return skipped, nil
+}
+
+// handleCalendarUnskip forgets that a meeting was skipped, so that the next check sends a
+// bot to it again.
+func (s *Server) handleCalendarUnskip(c *fiber.Ctx) error {
+	var body struct {
+		ID string `json:"id"`
+	}
+	if err := json.Unmarshal(c.Body(), &body); err != nil {
+		return fiber.NewError(fiber.StatusBadRequest, "Bad request")
+	}
+	s.calendar.bots.Lock()
+	defer s.calendar.bots.Unlock()
+	bookings, err := s.Db.GetCalendarBookings()
+	if err != nil {
+		return calendarError(err)
+	}
+	for _, b := range bookings {
+		if b.EventID == body.ID && b.Skipped {
+			if err := s.Db.DeleteCalendarBooking(b.EventID); err != nil {
+				return calendarError(err)
+			}
+			s.calendar.checkSoon()
+			return c.SendStatus(fiber.StatusNoContent)
+		}
+	}
+	return fiber.NewError(fiber.StatusNotFound, "Not found")
 }
 
 // WatchCalendar keeps the scheduled bots in line with the calendar.
@@ -281,7 +330,7 @@ func (s *Server) syncCalendar(sealed string, now time.Time) error {
 	for _, booking := range bookings {
 		if m := meetings[booking.MeetingID]; m != nil && m.Phase == models.MeetingScheduled {
 			bots[booking.EventID] = calendar.BotScheduled
-		} else if m != nil {
+		} else if m != nil && m.Phase != models.MeetingFailed {
 			bots[booking.EventID] = calendar.BotStarted
 		}
 	}
@@ -304,10 +353,10 @@ func (s *Server) syncCalendar(sealed string, now time.Time) error {
 		}
 	}
 	sort.Strings(categories)
-	unlinked := []unlinkedMeeting{}
+	unlinked := []calendarEntry{}
 	for _, event := range calendar.WithoutLink(events, settings.Category, now) {
 		title := calendarTitle(models.CalendarBooking{Title: event.Title})
-		unlinked = append(unlinked, unlinkedMeeting{ID: event.ID, Title: title, Start: event.Start})
+		unlinked = append(unlinked, calendarEntry{ID: event.ID, Title: title, Start: event.Start})
 	}
 	j.Lock()
 	j.categories, j.unlinked, j.checkedAt = categories, unlinked, &now

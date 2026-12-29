@@ -355,6 +355,9 @@
 		"fromCalendar": "de tu calendario",
 		"kept": "la categoría desapareció al modificarse la reunión. Omítela si no debe grabarse.",
 		"noLink": "No se ha encontrado ningún enlace de Teams ni de otra reunión, así que el bot no puede unirse. Añade uno en Outlook o quita la categoría.",
+		"skipped": "omitida, no se grabará",
+		"unskip": "Grabar de todos modos",
+		"unskipped": "La reunión se grabará",
 		"skip": "Omitir esta"
 	},
 	"reader": {

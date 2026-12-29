@@ -10,7 +10,7 @@
 	import Input from './ui/Input.svelte';
 	import Modal from './ui/Modal.svelte';
 	import Select from './ui/Select.svelte';
-	import { CalendarCheck, TriangleAlert, Video, X } from 'lucide-svelte';
+	import { CalendarCheck, TriangleAlert, Video, VideoOff, X } from 'lucide-svelte';
 
 	export let open = false; // the dialog for sending a bot
 	export let enabled = false; // whether the backend can record meetings
@@ -20,6 +20,7 @@
 
 	let meetings = [];
 	let unlinked = []; // marked in the calendar, but without a link to join
+	let skipped = []; // in the calendar, but cancelled here
 	let calendarAvailable = false;
 	let calendarOpen = false;
 	let link = '';
@@ -59,6 +60,7 @@
 			enabled = state.enabled;
 			meetings = state.meetings;
 			unlinked = state.unlinked ?? [];
+			skipped = state.skipped ?? [];
 		} catch (err) {
 			console.warn('Could not load the meetings:', err);
 		}
@@ -90,6 +92,24 @@
 			toast.error(`${$_('meetings.sendFailed')}: ${err.message}`);
 		} finally {
 			sending = false;
+		}
+	}
+
+	async function unskip(meeting) {
+		busy = { ...busy, [meeting.id]: true };
+		try {
+			const res = await fetch(`${CLIENT_API_HOST}/api/calendar/unskip`, {
+				method: 'POST',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify({ id: meeting.id })
+			});
+			if (!res.ok) throw new Error(await res.text());
+			toast.success($_('calendar.unskipped'));
+			await refresh();
+		} catch (err) {
+			toast.error(`${$_('calendar.failed')}: ${err.message}`);
+		} finally {
+			busy = { ...busy, [meeting.id]: false };
 		}
 	}
 
@@ -157,6 +177,25 @@
 						{/if}
 					</Button>
 				{/if}
+			</li>
+		{/each}
+	</ul>
+{/if}
+
+{#if skipped.length}
+	<ul class="space-y-2">
+		{#each skipped as meeting (meeting.id)}
+			<li class="flex items-center gap-3 rounded-xl border border-dashed border-border px-4 py-3 text-[0.85rem]">
+				<VideoOff size={16} class="shrink-0 text-muted-foreground" />
+				<div class="min-w-0 flex-1">
+					<p class="truncate font-medium text-muted-foreground">{meeting.title}</p>
+					<p class="text-[0.75rem] text-muted-foreground">
+						{new Date(meeting.start).toLocaleString()} · {$_('calendar.skipped')}
+					</p>
+				</div>
+				<Button size="sm" variant="secondary" disabled={busy[meeting.id]} on:click={() => unskip(meeting)}>
+					{$_('calendar.unskip')}
+				</Button>
 			</li>
 		{/each}
 	</ul>

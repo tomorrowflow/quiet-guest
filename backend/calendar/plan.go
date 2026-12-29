@@ -20,9 +20,9 @@ const (
 type BotState int
 
 const (
-	BotGone      BotState = iota // imported, cancelled or removed
+	BotGone      BotState = iota // imported, cancelled, removed or failed
 	BotScheduled                 // can still be changed
-	BotStarted                   // joining, recording, or failed
+	BotStarted                   // joining or recording
 )
 
 type Action int
@@ -137,7 +137,7 @@ func Plan(events []Event, bookings []models.CalendarBooking, bots map[string]Bot
 			if changed || now.Sub(next.Start) > overdue {
 				add(Update, next)
 			}
-		case moved && next.Start.After(now):
+		case moved && (bot == BotGone || next.Start.After(now)):
 			add(Create, next) // the bot was there at the old time
 		case changed:
 			add(Save, next)
