@@ -140,7 +140,10 @@
 	// Set once the user has played or positioned the media; until then the time is 0
 	// and highlighting would light up the first paragraph of every transcript.
 	let engaged = false;
-	let stopAt = null; // seconds, while only a short passage is played
+	// While only a short passage is played: {from, to} in seconds. The slider then marks
+	// where it is in the recording, instead of following it.
+	let passage = null;
+	$: shownTime = passage?.from ?? $currentVideoPlayerTime;
 	let duration = 0;
 	let mediaError = '';
 	// True while the source is being swapped; the element's time reads 0 meanwhile.
@@ -174,7 +177,7 @@
 	// catch that surfaces as an unhandled rejection on every click.
 	function togglePlay() {
 		if (!media) return;
-		stopAt = null;
+		passage = null;
 		if (!media.paused) {
 			media.pause();
 			return;
@@ -195,7 +198,7 @@
 
 	function seekTo(time) {
 		engaged = true;
-		stopAt = null;
+		passage = null;
 		$currentVideoPlayerTime = time;
 	}
 
@@ -313,15 +316,19 @@
 	// Plays only a word, to hear what was really said.
 	function listenTo(from, to) {
 		listenAt(from);
-		stopAt = to;
+		passage = { from, to };
+	}
+
+	// Leaves the player at the passage, so that it can be played on from there.
+	function stopListening() {
+		media?.pause();
+		if (passage) seekTo(passage.from);
 	}
 
 	function onTimeUpdate(time) {
 		if (reloading) return;
 		$currentVideoPlayerTime = time;
-		if (stopAt === null || time < stopAt) return;
-		stopAt = null;
-		media.pause();
+		if (passage && time >= passage.to) stopListening();
 	}
 
 	function openCorrection(turn) {
@@ -611,7 +618,7 @@
 			top={headerHeight}
 			bottom={playerHeight}
 			onListen={listenTo}
-			onPause={togglePlay}
+			onPause={stopListening}
 			{paused}
 			{mediaStatus}
 			onReveal={revealWord}
@@ -675,12 +682,13 @@
 						class="w-full accent-[var(--primary)]"
 						min="0"
 						max="100"
+						step="0.01"
 						aria-label={$_('reader.seek')}
-						value={duration ? ($currentVideoPlayerTime / duration) * 100 : 0}
+						value={duration ? (shownTime / duration) * 100 : 0}
 						on:input={seekFromSlider}
 					/>
 					<div class="mt-0.5 flex justify-between text-[0.7rem] font-mono text-muted-foreground tabular-nums">
-						<span>{fmt($currentVideoPlayerTime)}</span>
+						<span>{fmt(shownTime)}</span>
 						<span>{fmt(duration)}</span>
 					</div>
 					<MediaStatus status={mediaStatus} class="mt-1" />
