@@ -74,6 +74,67 @@
             NSApp.terminate(nil)
         }
 
+        /// Goes through the pages in the real menu window and draws what is visible in it.
+        private static func walk(_ model: AppModel, _ idle: Snapshot, to folder: URL) async {
+            let flyout = Flyout(Panel(model: model))
+            let screen = NSScreen.screens[0].frame
+            let steps: [(String, () async -> Void)] = [
+                ("1-lost", { model.show(nil, .lost) }),
+                ("2-idle", { model.show(idle, .connected) }),
+                ("3-room", { model.page = .room; await model.room.test() }),
+                ("4-recording", { model.room.start(); model.page = .menu }),
+                ("5-reopened", { flyout.close(); try? await Task.sleep(for: .seconds(1)); flyout.open(at: NSPoint(x: screen.midX, y: screen.maxY - 10)) }),
+                ("6-discard", { model.page = .discard }),
+                ("7-back", { model.page = .menu }),
+                ("8-changed-while-closed", { flyout.close(); model.page = .discard; try? await Task.sleep(for: .milliseconds(300)); model.page = .menu; flyout.open(at: NSPoint(x: screen.midX, y: screen.maxY - 10)) }),
+            ]
+            flyout.open(at: NSPoint(x: screen.midX, y: screen.maxY - 10))
+            for (name, prepare) in steps {
+                await prepare()
+                try? await Task.sleep(for: .milliseconds(700))
+                guard let view = flyout.contentView, let image = view.bitmapImageRepForCachingDisplay(in: view.bounds) else { continue }
+                view.cacheDisplay(in: view.bounds, to: image)
+                try? image.representation(using: .png, properties: [:])?.write(to: folder.appendingPathComponent(name + ".png"))
+                print(name, "| window:", view.bounds.size, "| content:", view.subviews.map(\.frame))
+            }
+            // The page also has to fit after a click, which lays the window out differently.
+            func click(_ x: CGFloat, _ y: CGFloat) async {
+                for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
+                    let event = NSEvent.mouseEvent(with: type, location: NSPoint(x: x, y: y), modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: flyout.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1)!
+                    NSApp.postEvent(event, atStart: false)
+                    try? await Task.sleep(for: .milliseconds(80))
+                }
+                try? await Task.sleep(for: .milliseconds(500))
+            }
+            func look(_ step: String, _ done: Bool) {
+                guard let view = flyout.contentView, let content = view.subviews.first else { return }
+                let shown = content.layer?.presentation()?.frame ?? content.frame
+                print(done && content.frame == view.bounds && shown == view.bounds ? "ok" : "WRONG", step, view.bounds.size, content.frame, shown)
+                if let image = view.bitmapImageRepForCachingDisplay(in: view.bounds) {
+                    view.cacheDisplay(in: view.bounds, to: image)
+                    try? image.representation(using: .png, properties: [:])?.write(to: folder.appendingPathComponent("click-\(step).png"))
+                }
+            }
+            for (number, screen) in NSScreen.screens.map(\.frame).enumerated() {
+                model.discardRoom()
+                flyout.close()
+                flyout.open(at: NSPoint(x: screen.midX, y: screen.maxY - 10))
+                try? await Task.sleep(for: .milliseconds(300))
+                await click(100, flyout.frame.height - 84) // Record in the room…
+                try? await Task.sleep(for: .milliseconds(500))
+                look("\(number)-room", model.page == .room)
+                await click(265, 33) // Start recording
+                look("\(number)-recording", model.room.isRecording && model.page == .menu)
+                await click(100, flyout.frame.height - 147) // Delete this recording…
+                look("\(number)-discard", model.page == .discard)
+                await click(265, 33) // Delete
+                look("\(number)-deleted", !model.room.isRecording && model.page == .menu)
+            }
+            flyout.close()
+            model.discardRoom()
+            NSApp.terminate(nil)
+        }
+
         private static func draw(_ model: AppModel, to folder: URL) async {
             let now = Date()
             let time = { ISO8601DateFormatter().string(from: now.addingTimeInterval($0 * 60)) }
@@ -98,6 +159,10 @@
                 unlinked: #"{"id":"u","title":"Interview: Dana Keller","start":"\#(time(2))"}"#
             )
             let pending = [Recording(title: "Workshop day 1"), Recording(title: "Workshop day 2")]
+            if value("QG_FLYOUT") != nil {
+                await walk(model, idle, to: folder)
+                return
+            }
             let shots: [(String, () async -> Void)] = [
                 ("idle", { model.show(idle, .connected) }),
                 ("busy", { model.show(busy, .connected) }),

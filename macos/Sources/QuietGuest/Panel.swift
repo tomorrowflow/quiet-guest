@@ -65,8 +65,15 @@ private struct MenuPage: View {
         ForEach(model.pending.filter { $0.id != room.recording?.id }) { recording in
             Waiting(recording: recording, upload: model.uploads[recording.id])
         }
+        if model.snapshot?.transcripts.isEmpty == false {
+            Text("Latest recordings")
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(.secondary)
+                .padding(.horizontal, 10)
+                .padding(.vertical, 3)
+        }
         ForEach(model.snapshot?.transcripts.prefix(3) ?? []) { item in
-            Row(title: item.title, detail: item.label, detailColor: item.status < 0 ? .warn : .secondary) { model.open(item.path) }
+            Row(title: item.title, detail: item.label(), detailColor: item.status < 0 ? .warn : .secondary) { model.open(item.path) }
                 .disabled(model.connection != .connected)
         }
         Row(title: "Open Quiet Guest") { model.open("/") }

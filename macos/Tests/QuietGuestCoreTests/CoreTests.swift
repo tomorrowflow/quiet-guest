@@ -136,6 +136,21 @@ final class CoreTests: XCTestCase {
         XCTAssertEqual(try news(from: snapshot(), to: done, at: now), [], "a file added in the browser")
     }
 
+    func testLabels() throws {
+        let label = { [self] (status: Int, now: Date) in try snapshot(transcripts: transcript(status)).transcripts[0].label(at: now) }
+        let recorded = try snapshot(transcripts: transcript(2)).transcripts[0].date
+        let noon = Calendar.current.startOfDay(for: recorded).addingTimeInterval(12 * 3600)
+        let time = recorded.formatted(date: .omitted, time: .shortened)
+        XCTAssertEqual(try label(2, noon), "Today, \(time)")
+        XCTAssertEqual(try label(2, noon.addingTimeInterval(86400)), "Yesterday, \(time)")
+        for days in [2.0, 400] {
+            let text = try label(2, noon.addingTimeInterval(days * 86400))
+            XCTAssertTrue(text.contains("29") && text.hasSuffix(time) && text.contains("2026") == (days > 100), text)
+        }
+        XCTAssertEqual(try label(1, noon), "Transcribing")
+        XCTAssertEqual(try label(-1, noon), "Failed")
+    }
+
     func testClock() {
         XCTAssertEqual([7, 754, 3723].map { clock($0) }, ["0:07", "12:34", "1:02:03"])
     }

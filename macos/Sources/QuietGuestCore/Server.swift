@@ -49,7 +49,6 @@ public struct Transcript: Decodable, Identifiable, Equatable, Sendable {
     public var progress: Double?
     public var needsNames: Bool
     public var overview: String
-    public var openTasks: Int
     public var recordedAt: Date?
 
     /// As in the web app, see recordings.js.
@@ -66,17 +65,25 @@ public struct Transcript: Decodable, Identifiable, Equatable, Sendable {
     public var isDone: Bool { status == 2 }
     public var path: String { isDone ? "/read/\(id)" + (needsNames && overview.isEmpty ? "?names" : "") : "/recordings" }
 
-    public var label: String {
+    /// What is still going on with it, and otherwise when it was recorded. Many have the
+    /// same title.
+    public func label(at now: Date = Date()) -> String {
         switch status {
         case ..<0: "Failed"
         case 0: "Waiting"
         case 1: (progress ?? 0) > 0 && progress! < 1 ? "\(Int(progress! * 100)) %" : "Transcribing"
         case 3: "Translating"
-        default:
-            if openTasks > 0 { openTasks == 1 ? "1 open task" : "\(openTasks) open tasks" }
-            else if needsNames, overview.isEmpty { "Name the speakers" }
-            else { overview.isEmpty ? "Transcript" : "Summary" }
+        default: "\(day(at: now)), \(date.formatted(date: .omitted, time: .shortened))"
         }
+    }
+
+    private func day(at now: Date) -> String {
+        let calendar = Calendar.current
+        let days = calendar.dateComponents([.day], from: calendar.startOfDay(for: date), to: calendar.startOfDay(for: now)).day ?? 0
+        if days == 0 { return "Today" }
+        if days == 1 { return "Yesterday" }
+        let sameYear = calendar.isDate(date, equalTo: now, toGranularity: .year)
+        return date.formatted(sameYear ? .dateTime.day().month(.abbreviated) : .dateTime.day().month(.abbreviated).year())
     }
 }
 

@@ -3,10 +3,10 @@ import QuietGuestCore
 import SwiftUI
 
 @MainActor
-final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
+final class AppDelegate: NSObject, NSApplicationDelegate {
     private var model: AppModel!
     private var notifier: Notifier?
-    private let popover = NSPopover()
+    private var flyout: Flyout!
     private let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
     private var shown = ""
 
@@ -30,17 +30,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
             self.notifier = notifier
             model.notify = { notifier.show($0) }
         }
-        model.closePanel = { [weak self] in self?.popover.performClose(nil) }
+        model.closePanel = { [weak self] in self?.flyout.close() }
 
-        let content = NSHostingController(rootView: Panel(model: model))
-        content.sizingOptions = .preferredContentSize
-        popover.contentViewController = content
-        popover.behavior = .transient
-        popover.delegate = self
+        flyout = Flyout(Panel(model: model))
+        flyout.onClose = { [weak self] in
+            self?.item.button?.highlight(false)
+            self?.model.panel(open: false)
+        }
         item.button?.image = markImage
         item.button?.imagePosition = .imageLeading
         item.button?.target = self
         item.button?.action = #selector(toggle)
+        item.button?.sendAction(on: .leftMouseDown)
         model.begin()
         follow()
         #if DEBUG
@@ -49,14 +50,27 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     }
 
     @objc private func toggle() {
-        if popover.isShown {
-            popover.performClose(nil)
-        } else if let button = item.button {
-            model.panel(open: true)
-            NSApp.activate()
-            popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
-            popover.contentViewController?.view.window?.makeKey()
+        if flyout.isVisible {
+            flyout.close()
+        } else if Date().timeIntervalSince(flyout.closed) > 0.3 {
+            open(at: place)
         }
+    }
+
+    private func open(at point: NSPoint) {
+        model.panel(open: true)
+        flyout.open(at: point)
+        // The button forgets this when the mouse is released.
+        DispatchQueue.main.async { [self] in item.button?.highlight(flyout.isVisible) }
+    }
+
+    /// Where the item was clicked. Its own window can be on another screen than the mouse,
+    /// see Flyout. VoiceOver presses it without a mouse.
+    private var place: NSPoint {
+        let frame = item.button?.window?.frame ?? .zero
+        let mouse = NSEvent.mouseLocation
+        guard NSApp.currentEvent?.type == .leftMouseDown, !frame.contains(mouse) else { return NSPoint(x: frame.midX, y: frame.midY) }
+        return mouse
     }
 
     #if DEBUG
@@ -64,11 +78,27 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         private func check() {
             Task {
                 let say = { [self] (step: String) in
-                    print(step, "| open:", popover.isShown, "| size:", popover.contentSize, "| item:", item.button?.title ?? "", "|", item.button?.accessibilityLabel() ?? "")
+                    print(step, "| open:", flyout.isVisible, "| key:", flyout.isKeyWindow, "| frame:", flyout.frame, "| item:", item.button?.title ?? "", "|", item.button?.accessibilityLabel() ?? "")
                 }
                 try? await Task.sleep(for: .seconds(2))
                 say("start")
-                toggle()
+                for screen in NSScreen.screens {
+                    for part in [0.5, 0.99] {
+                        // As if the item was clicked there. The upper edge may not move.
+                        open(at: NSPoint(x: screen.frame.minX + screen.frame.width * part, y: screen.frame.maxY - 10))
+                        var frames: [NSRect] = []
+                        for step in 0 ..< 40 {
+                            if step == 20 { model.page = .address }
+                            if frames.last != flyout.frame { frames.append(flyout.frame) }
+                            try? await Task.sleep(for: .milliseconds(10))
+                        }
+                        let inside = frames.allSatisfy { screen.visibleFrame.contains($0) }
+                        print(screen.localizedName, part, "| inside:", inside, "| one upper edge:", Set(frames.map(\.maxY)).count == 1, "|", frames)
+                        model.page = .menu
+                        flyout.close()
+                    }
+                }
+                open(at: place)
                 try? await Task.sleep(for: .seconds(1))
                 say("menu")
                 model.openRoom()
@@ -88,8 +118,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
             }
         }
     #endif
-
-    func popoverDidClose(_: Notification) { model.panel(open: false) }
 
     /// Draws the menu bar item again whenever something in it changes.
     private func follow() {
