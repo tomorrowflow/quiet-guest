@@ -33,6 +33,8 @@ final class AppModel {
     private var lastRefresh = Date.distantPast
     private var lastUpload = Date.distantPast
     private var timer: Timer?
+    private var triedDocker = false
+    private var startingUntil = Date.distantPast
     var notify: (News) -> Void = { _ in }
     var closePanel: () -> Void = {}
 
@@ -46,6 +48,11 @@ final class AppModel {
 
     func begin() {
         pending = store.all()
+        #if !DEBUG
+            // Meetings are only recorded while everything runs, so this is on until the user
+            // switches it off. macOS tells the user about it.
+            if !UserDefaults.standard.bool(forKey: "choseLogin") { setLogin(true) }
+        #endif
         let timer = Timer(timeInterval: 1, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.tick() }
         }
@@ -82,12 +89,19 @@ final class AppModel {
             if snapshot != new { snapshot = new }
             if connection != .connected {
                 connection = .connected
+                startingUntil = .distantPast
+                triedDocker = true
                 send()
             }
         } catch {
             guard asked == address else { return }
             server = nil
-            connection = .lost
+            #if !DEBUG
+                // Once, so that Docker stays closed if the user quits it later.
+                if !triedDocker, canStartDocker { startDocker() }
+                triedDocker = true
+            #endif
+            connection = isStarting ? .connecting : .lost
         }
     }
 
@@ -215,13 +229,18 @@ final class AppModel {
     }
 
     func toggleLogin() {
+        setLogin(!opensAtLogin)
+        if SMAppService.mainApp.status == .requiresApproval { SMAppService.openSystemSettingsLoginItems() }
+    }
+
+    private func setLogin(_ on: Bool) {
+        UserDefaults.standard.set(true, forKey: "choseLogin")
         do {
-            if opensAtLogin { try SMAppService.mainApp.unregister() } else { try SMAppService.mainApp.register() }
+            if on { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
         } catch {
             failure = error.localizedDescription
         }
         opensAtLogin = SMAppService.mainApp.status == .enabled
-        if SMAppService.mainApp.status == .requiresApproval { SMAppService.openSystemSettingsLoginItems() }
     }
 
     private static let docker = URL(fileURLWithPath: "/Applications/Docker.app")
@@ -236,9 +255,15 @@ final class AppModel {
     func startDocker() {
         let options = NSWorkspace.OpenConfiguration()
         options.activates = false
+        options.hides = true
         NSWorkspace.shared.openApplication(at: Self.docker, configuration: options)
+        startingUntil = Date().addingTimeInterval(Self.dockerTime)
         connection = .connecting
     }
+
+    /// Docker was started and the server needs a moment.
+    var isStarting: Bool { Date() < startingUntil }
+    private static let dockerTime: TimeInterval = 180
 
     var needsAttention: Bool {
         guard connection != .lost else { return true }

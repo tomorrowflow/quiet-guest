@@ -43,7 +43,7 @@ private struct MenuPage: View {
         }
         switch model.connection {
         case .connected: if let snapshot = model.snapshot { Status(model: model, snapshot: snapshot) }
-        case .connecting: Note(text: "Connecting to Quiet Guest…", color: .secondary)
+        case .connecting: Note(text: model.isStarting ? "Starting Quiet Guest…" : "Connecting to Quiet Guest…", color: .secondary)
         case .lost:
             Note(text: "Quiet Guest is not running", color: .warn, strong: true)
             if model.canStartDocker { Row(title: "Start Docker") { model.startDocker() } }

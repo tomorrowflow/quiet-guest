@@ -19,6 +19,9 @@ Without a certificate, macOS asks for the microphone again after every build.
 The app expects the web pages at `http://localhost:3000` and the backend at the same address or
 beside it on port 8080. If nothing answers there, the menu offers to change the address.
 
+The app opens at login until you switch that off in its menu. If the server runs in Docker on
+the same Mac, the app also starts Docker when it is opened.
+
 ## Recording in the room
 
 - The sound is first saved on the Mac, in `~/Library/Application Support/Quiet Guest`. It is
