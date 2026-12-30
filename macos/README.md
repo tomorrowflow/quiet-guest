@@ -4,6 +4,10 @@ A menu bar app for [Quiet Guest](../README.md). It shows what is being recorded,
 notifications, and records meetings in the room with the microphone. Everything else opens in
 the browser. It needs macOS 14 and a running Quiet Guest server.
 
+## Install
+
+[Download the app](https://github.com/tomorrowflow/whishper-reloaded/releases/latest/download/Quiet-Guest.dmg), open the file and drag Quiet Guest to Applications.
+
 ## Build
 
 With Xcode installed:
@@ -34,6 +38,10 @@ the same Mac, the app also starts Docker when it is opened.
 `./package.sh` makes `build/Quiet Guest.dmg` for Macs with Apple silicon and with Intel. It needs a
 "Developer ID Application" certificate. If the login for it is saved (see the top of the file), Apple
 checks the app, and it opens on other Macs without a warning.
+
+For a new version, raise both version numbers in `Info.plist`, then add the image to a release on
+GitHub as `Quiet-Guest.dmg`, which is the name the download link uses. Its tag must not begin with
+`v`, because such tags publish Docker images.
 
 ## Recording in the room
 
