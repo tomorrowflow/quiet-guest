@@ -2,6 +2,11 @@ package api
 
 import (
 	"errors"
+	"fmt"
+	"os"
+	"os/exec"
+	"strconv"
+	"time"
 
 	"github.com/goccy/go-json"
 	"github.com/gofiber/fiber/v2"
@@ -58,8 +63,13 @@ func (s *Server) handleGetAnnouncement(c *fiber.Ctx) error {
 	return c.Send(mp3)
 }
 
+// Until the bot has unmuted itself and starts to speak.
+const announcementDelay = 3 * time.Second
+
 // announce makes the bot say and write that the meeting is recorded, if the user wants
 // that. It is tried once: hearing it again and again would be worse than not at all.
+//
+// Attendee starts recording by itself, so that is paused until the announcement is over.
 func (s *Server) announce(m *models.Meeting) {
 	settings, err := s.Db.GetMeetingSettings()
 	if err != nil {
@@ -70,14 +80,52 @@ func (s *Server) announce(m *models.Meeting) {
 	if !found {
 		return
 	}
-	m.Announced = true
+	// Saved before pausing, so that it always goes on, even after a restart.
+	from := time.Now().Add(announcementDelay + announcement.Length(mp3))
+	m.Announced, m.RecordFrom = true, &from
 	if err := s.Db.UpdateMeetingPhase(m); err != nil {
 		log.Error().Err(err).Msgf("Error saving meeting %v", m.ID.Hex())
-		m.Announced = false
+		m.Announced, m.RecordFrom = false, nil
 		return
 	}
-	if err := errors.Join(attendee.Say(m.BotID, mp3), attendee.Write(m.BotID, text)); err != nil {
+	if err := attendee.Pause(m.BotID); err != nil {
+		log.Warn().Err(err).Msgf("Meeting %v is recorded during the announcement", m.ID.Hex())
+	}
+	from = time.Now().Add(announcementDelay + announcement.Length(mp3))
+	said := attendee.Say(m.BotID, mp3)
+	if said != nil {
+		from = time.Now() // nothing to wait for
+	}
+	if err := errors.Join(said, attendee.Write(m.BotID, text)); err != nil {
 		log.Error().Err(err).Msgf("Error announcing the recording of meeting %v", m.ID.Hex())
 		m.Notice = models.NoticeNotAnnounced
 	}
+	if err := s.Db.UpdateMeetingPhase(m); err != nil {
+		log.Error().Err(err).Msgf("Error saving meeting %v", m.ID.Hex())
+	}
+}
+
+// startAfterAnnouncement is tried with every check until the bot records again.
+func (s *Server) startAfterAnnouncement(m *models.Meeting) {
+	if m.RecordFrom == nil || time.Now().Before(*m.RecordFrom) {
+		return
+	}
+	if err := attendee.Resume(m.BotID); err != nil {
+		log.Error().Err(err).Msgf("Error starting the recording of meeting %v", m.ID.Hex())
+	}
+}
+
+// cutRecording removes the first seconds of an MP3.
+func cutRecording(path string, seconds float64) error {
+	cut := path + ".cut.mp3"
+	out, err := exec.Command("ffmpeg", "-v", "error", "-y", "-ss", strconv.FormatFloat(seconds, 'f', 3, 64),
+		"-i", "file:"+path, "-c", "copy", "file:"+cut).CombinedOutput()
+	if err == nil {
+		err = os.Rename(cut, path)
+	}
+	if err != nil {
+		os.Remove(cut)
+		return fmt.Errorf("cutting the recording: %w: %s", err, out)
+	}
+	return nil
 }

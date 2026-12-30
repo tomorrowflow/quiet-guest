@@ -51,6 +51,7 @@ func (m *MongoDb) GetMeetings() ([]*models.Meeting, error) {
 func (m *MongoDb) UpdateMeetingPhase(meeting *models.Meeting) error {
 	return m.setMeeting(meeting.ID, bson.M{
 		"phase": meeting.Phase, "error": meeting.Error, "announced": meeting.Announced, "notice": meeting.Notice,
+		"record_from": meeting.RecordFrom,
 	})
 }
 

@@ -277,7 +277,7 @@
 		"title": "Ajustes",
 		"announcement": "Avisar de la grabación",
 		"announcementOff": "No",
-		"announcementHint": "Se dice una vez y se escribe en el chat al empezar la grabación. Algunas reuniones no dejan hablar ni escribir a los invitados. Quien entra más tarde no lo oye.",
+		"announcementHint": "Se dice una vez y se escribe en el chat. La grabación empieza después. Algunas reuniones no dejan hablar ni escribir a los invitados. Quien entra más tarde no lo oye.",
 		"picture": "Imagen que se muestra en la reunión",
 		"pictureOwn": "Tu propia imagen",
 		"pictureStandard": "El logotipo de Quiet Guest con la palabra «Recording»",

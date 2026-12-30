@@ -25,7 +25,8 @@
 		{ href: '/settings', label: 'settings.title', icon: SlidersHorizontal, paths: [] }
 	];
 
-	$: path = $page.url.pathname;
+	// The address ends with a slash if the server redirected to it.
+	$: path = $page.url.pathname.replace(/(.)\/$/, '$1');
 	const isCurrent = (item, path) =>
 		path === item.href || item.paths.some((start) => path.startsWith(start));
 

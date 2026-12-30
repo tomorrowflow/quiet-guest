@@ -55,8 +55,9 @@ type Bot struct {
 	ID     string `json:"id"`
 	State  string `json:"state"`
 	Events []struct {
-		Type    string `json:"type"`
-		SubType string `json:"sub_type"`
+		Type    string    `json:"type"`
+		SubType string    `json:"sub_type"`
+		Time    time.Time `json:"created_at"`
 	} `json:"events"`
 }
 
@@ -80,6 +81,23 @@ func (b *Bot) Phase() (phase string, ended bool) {
 
 // IsRecording reports whether the recording has started and the bot can speak.
 func (b *Bot) IsRecording() bool { return b.State == "joined_recording" }
+
+// IsPaused reports whether the bot is in the meeting without recording.
+func (b *Bot) IsPaused() bool { return b.State == "joined_recording_paused" }
+
+// FirstPause is when the recording was first paused and when it went on. Both are nil
+// if it never was, and the second one if the meeting ended before.
+func (b *Bot) FirstPause() (paused, resumed *time.Time) {
+	for i := range b.Events {
+		switch e := &b.Events[i]; {
+		case e.Type == "recording_paused" && paused == nil:
+			paused = &e.Time
+		case e.Type == "recording_resumed" && paused != nil:
+			return paused, &e.Time
+		}
+	}
+	return paused, nil
+}
 
 // Reason is why the bot stopped, as reported by Attendee.
 func (b *Bot) Reason() string {
@@ -206,6 +224,15 @@ func Say(id string, mp3 []byte) error {
 // Write sends a message to everyone in the chat of the meeting.
 func Write(id, text string) error {
 	return call(http.MethodPost, "/"+id+"/send_chat_message", map[string]any{"to": "everyone", "message": text}, nil)
+}
+
+// Pause makes the bot record silence until Resume. It still hears and speaks.
+func Pause(id string) error {
+	return call(http.MethodPost, "/"+id+"/pause_recording", map[string]any{}, nil)
+}
+
+func Resume(id string) error {
+	return call(http.MethodPost, "/"+id+"/resume_recording", map[string]any{}, nil)
 }
 
 // Leave makes the bot leave the meeting. What it recorded so far is kept.

@@ -22,6 +22,7 @@ import (
 
 const (
 	meetingPollInterval = 10 * time.Second
+	meetingFastInterval = 2 * time.Second // while the recording is about to start
 	maxMeetingTitle     = 120
 	defaultBotName      = "Quiet Guest (recording)"
 )
@@ -163,7 +164,8 @@ func (s *Server) WatchMeetings() {
 	if !attendee.Enabled() {
 		return
 	}
-	for ; ; time.Sleep(meetingPollInterval) {
+	for interval := meetingPollInterval; ; time.Sleep(interval) {
+		interval = meetingPollInterval
 		meetings, err := s.Db.GetMeetings()
 		if err != nil {
 			log.Error().Err(err).Msg("Error loading meetings")
@@ -172,9 +174,18 @@ func (s *Server) WatchMeetings() {
 		for _, meeting := range meetings {
 			if meeting.Phase != models.MeetingFailed {
 				s.updateMeeting(meeting)
+				if isStarting(meeting) {
+					interval = meetingFastInterval
+				}
 			}
 		}
 	}
+}
+
+// isStarting reports whether the announcement is about to begin or to end.
+func isStarting(m *models.Meeting) bool {
+	return m.Phase == models.MeetingJoining || m.Phase == models.MeetingWaiting ||
+		m.Phase == models.MeetingRecording && m.RecordFrom != nil && time.Since(*m.RecordFrom) < meetingPollInterval
 }
 
 func (s *Server) updateMeeting(m *models.Meeting) {
@@ -187,9 +198,11 @@ func (s *Server) updateMeeting(m *models.Meeting) {
 		m.Error = ""
 		if bot.IsRecording() && !m.Announced {
 			s.announce(m)
+		} else if bot.IsPaused() {
+			s.startAfterAnnouncement(m)
 		}
 		if ended {
-			err = s.importMeeting(m)
+			err = s.importMeeting(m, bot)
 			done = err == nil
 			if errors.Is(err, attendee.ErrNotFound) {
 				m.Phase = models.MeetingFailed
@@ -220,13 +233,34 @@ func (s *Server) updateMeeting(m *models.Meeting) {
 }
 
 // importMeeting turns the recording of a finished meeting into a transcription.
-func (s *Server) importMeeting(m *models.Meeting) error {
+func (s *Server) importMeeting(m *models.Meeting, bot *attendee.Bot) error {
+	var from *time.Time
+	if m.RecordFrom != nil {
+		var paused *time.Time
+		if paused, from = bot.FirstPause(); paused != nil && from == nil {
+			// The meeting ended during the announcement.
+			if err := attendee.DeleteData(m.BotID); err != nil {
+				return err
+			}
+			return attendee.ErrNotFound
+		}
+	}
 	if s.Db.GetTranscription(m.ID.Hex()) == nil {
 		filename := m.ID.Timestamp().Format("2006_01_02-150405000") + models.FileNameSeparator + m.Title + ".mp3"
 		path := filepath.Join(os.Getenv("UPLOAD_DIR"), filename)
 		start, err := attendee.Download(m.BotID, path)
 		if err != nil {
 			return err
+		}
+		if from != nil && start > 0 {
+			// The file is up to two seconds behind the clock. What is kept too much is silent.
+			if keep := from.Add(-2 * time.Second).UnixMilli(); keep > start {
+				if err := cutRecording(path, float64(keep-start)/1000); err != nil {
+					os.Remove(path)
+					return err
+				}
+				start = keep
+			}
 		}
 		speech, err := attendee.SpeechIntervals(m.BotID, start)
 		if err != nil {

@@ -277,7 +277,7 @@
 		"title": "Settings",
 		"announcement": "Announce the recording",
 		"announcementOff": "Off",
-		"announcementHint": "Said once and written in the chat when the recording starts. Some meetings do not let guests speak or write. People who join later do not hear it.",
+		"announcementHint": "Said once and written in the chat. The recording starts afterwards. Some meetings do not let guests speak or write. People who join later do not hear it.",
 		"picture": "Picture shown in the meeting",
 		"pictureOwn": "Your own picture",
 		"pictureStandard": "The Quiet Guest logo with the word “Recording”",

@@ -277,7 +277,7 @@
 		"title": "Impostazioni",
 		"announcement": "Annuncia la registrazione",
 		"announcementOff": "No",
-		"announcementHint": "Detto una volta e scritto nella chat all’inizio della registrazione. Alcune riunioni non permettono agli ospiti di parlare o scrivere. Chi entra più tardi non lo sente.",
+		"announcementHint": "Detto una volta e scritto nella chat. La registrazione inizia dopo. Alcune riunioni non permettono agli ospiti di parlare o scrivere. Chi entra più tardi non lo sente.",
 		"picture": "Immagine mostrata nella riunione",
 		"pictureOwn": "La tua immagine",
 		"pictureStandard": "Il logo di Quiet Guest con la parola “Recording”",

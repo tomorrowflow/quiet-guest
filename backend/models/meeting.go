@@ -34,6 +34,8 @@ type Meeting struct {
 	// Announced is set once the bot was told to announce the recording.
 	Announced bool   `bson:"announced,omitempty" json:"-"`
 	Notice    string `bson:"notice,omitempty" json:"notice,omitempty"`
+	// RecordFrom is when the announcement is over. Nothing before it is kept.
+	RecordFrom *time.Time `bson:"record_from,omitempty" json:"-"`
 }
 
 // NoticeNotAnnounced is a Meeting.Notice: the participants may not know of the recording.

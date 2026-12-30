@@ -277,7 +277,7 @@
 		"title": "Paramètres",
 		"announcement": "Annoncer l’enregistrement",
 		"announcementOff": "Non",
-		"announcementHint": "Dit une fois et écrit dans le chat au début de l’enregistrement. Certaines réunions ne laissent pas les invités parler ou écrire. Ceux qui arrivent plus tard ne l’entendent pas.",
+		"announcementHint": "Dit une fois et écrit dans le chat. L’enregistrement commence ensuite. Certaines réunions ne laissent pas les invités parler ou écrire. Ceux qui arrivent plus tard ne l’entendent pas.",
 		"picture": "Image affichée dans la réunion",
 		"pictureOwn": "Votre propre image",
 		"pictureStandard": "Le logo de Quiet Guest avec le mot « Recording »",
