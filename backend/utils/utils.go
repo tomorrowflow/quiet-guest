@@ -296,8 +296,8 @@ func SendTranscriptionRequest(t *models.Transcription, body *bytes.Buffer, write
 // event it invokes onProgress with a value between 0.0 and 1.0. When the
 // transcription service needs to download the model first, it invokes
 // onModelDownload with the model name. It returns the final WhisperResult once
-// the stream is complete.
-func SendTranscriptionRequestStream(t *models.Transcription, body *bytes.Buffer, writer *multipart.Writer, onProgress func(progress float64), onModelDownload func(model string), onDiarizing func()) (*models.WhisperResult, error) {
+// the stream is complete. With voices, the result has the fingerprints of the speakers.
+func SendTranscriptionRequestStream(t *models.Transcription, voices bool, body *bytes.Buffer, writer *multipart.Writer, onProgress func(progress float64), onModelDownload func(model string), onDiarizing func()) (*models.WhisperResult, error) {
 	baseUrl := fmt.Sprintf("http://%v/transcribe-stream/", os.Getenv("ASR_ENDPOINT"))
 
 	params := url.Values{}
@@ -334,6 +334,9 @@ func SendTranscriptionRequestStream(t *models.Transcription, body *bytes.Buffer,
 		}
 		if t.MaxSpeakers != nil {
 			params.Add("max_speakers", fmt.Sprintf("%d", *t.MaxSpeakers))
+		}
+		if voices {
+			params.Add("voices", "true")
 		}
 	}
 

@@ -203,6 +203,18 @@ Term,Sounds like,Context
 Nordwind AG,Nord Wint|Nordwint,Customer
 ```
 
+### Known voices
+
+With "Recognize voices" turned on under "Settings", people are recognized by their voice in new recordings, whether made in a meeting, in the room or uploaded. The "Name the speakers" dialog then suggests their names, and points out a name that does not fit the voice.
+
+- A voice is learned when you save its name and the person speaks for at least 20 seconds in the recording. Correcting the name later also corrects what was learned.
+- Nothing is named without you: every suggestion has to be saved.
+- Recordings made before it was turned on have no voices to learn from.
+- This needs speaker detection with pyannote.audio 4.
+- Voice fingerprints are biometric data. It is off by default, everything stays on your server, and people should agree to it. A recording keeps the fingerprints of everybody in it, so that they can be named later. Deleting a voice in "Settings" also removes it from the recordings, and turning the feature off offers to delete all of them. Everybody who can open the app can see and delete the known voices.
+
+The matching rules follow those of [meeting-transcriber](https://github.com/pasrom/meeting-transcriber).
+
 ### Recording online meetings
 
 Whishper can send a bot to Teams, Zoom, Google Meet and Webex meetings. When the meeting is over, the recording is transcribed with speaker detection, and the "Name the speakers" dialog proposes names based on who the meeting platform saw speaking.

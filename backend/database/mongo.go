@@ -66,7 +66,9 @@ func (m *MongoDb) GetTranscription(id string) *models.Transcription {
 	if result.Summary != nil {
 		result.Summary.Stale = result.Summary.SourceHash != result.SummarySourceHash()
 	}
-	result.SuggestedNames = result.SuggestSpeakerNames()
+	if err := m.suggestNames(&result); err != nil {
+		log.Error().Err(err).Msg("Error recognizing voices")
+	}
 	return &result
 }
 
@@ -192,11 +194,12 @@ func (m *MongoDb) UpdateTranscription(t *models.Transcription) (*models.Transcri
 	defer cancel()
 
 	filter := bson.D{primitive.E{Key: "_id", Value: t.ID}}
-	// The summary and the advice on terms have their own updates. Leaving them out keeps
+	// The summary, the advice on terms and the voices have their own updates. Leaving them out keeps
 	// a full-document save (editor, translation) from bringing back older ones.
 	doc := *t
 	doc.Summary = nil
 	doc.TermAdvice = nil
+	doc.Voices = nil
 	updateQuery := bson.D{primitive.E{Key: "$set", Value: &doc}}
 	updateResult, err := collection.UpdateOne(ctx, filter, updateQuery)
 	if err != nil {

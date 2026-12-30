@@ -57,16 +57,29 @@ def assign_speakers(
     device: str = "cpu",
 ) -> list:
     """Run pyannote diarization and assign a speaker label to every segment."""
+    return label_speakers(audio, segments, hf_token, min_speakers, max_speakers, device)[0]
+
+
+def label_speakers(
+    audio: np.ndarray,
+    segments: list,
+    hf_token: str,
+    min_speakers: Optional[int] = None,
+    max_speakers: Optional[int] = None,
+    device: str = "cpu",
+) -> tuple[list, dict]:
+    """Like assign_speakers, and returns the voice fingerprint of each speaker too."""
+    voices: dict = {}
     try:
         import torch
         from pyannote.audio import Pipeline
     except ImportError as exc:
         print(f"pyannote.audio not available, skipping diarization: {exc}", flush=True)
-        return segments
+        return segments, voices
 
     if not hf_token:
         print("HF_TOKEN not set — skipping diarization")
-        return segments
+        return segments, voices
 
     try:
         pipeline = _load_pipeline(hf_token)
@@ -95,13 +108,33 @@ def assign_speakers(
         labelled = []
         for seg in segments:
             labelled.extend(_split_by_speaker(seg, turns))
-        _renumber_speakers(labelled)
+        new_labels = _renumber_speakers(labelled)
         segments = labelled
+        voices = _voices(diarization, turns, new_labels)
 
     except Exception as exc:
         print(f"Diarization failed: {exc}", flush=True)
 
-    return segments
+    return segments, voices
+
+
+def _voices(diarization, turns: list, new_labels: dict) -> dict:
+    """The fingerprint of each speaker, and the seconds of speech it was made from.
+
+    Only pyannote 4 returns them. Somebody who hardly speaks gets an empty one.
+    """
+    embeddings = getattr(diarization, "speaker_embeddings", None)
+    if embeddings is None:
+        return {}
+    voices = {}
+    for label, embedding in zip(diarization.speaker_diarization.labels(), embeddings):
+        if label not in new_labels or not np.isfinite(embedding).all() or not np.any(embedding):
+            continue
+        voices[new_labels[label]] = {
+            "embedding": [round(float(x), 6) for x in embedding],
+            "seconds": round(float(sum(end - start for start, end, speaker in turns if speaker == label)), 2),
+        }
+    return voices
 
 
 def _dominant_speaker(seg_start: float, seg_end: float, turns: list) -> Optional[str]:
@@ -241,12 +274,12 @@ def _split_by_speaker(seg: dict, turns: list) -> list:
     return parts
 
 
-def _renumber_speakers(segments: list) -> None:
+def _renumber_speakers(segments: list) -> dict[str, str]:
     """Relabel speakers SPEAKER_00, SPEAKER_01, ... in order of first appearance.
 
     pyannote numbers its clusters arbitrarily and some clusters end up with no
     segment at all, which leaves gaps ("Speaker 1, 2, 3, 5"). Numbering by first
-    appearance makes "Speaker 1" whoever speaks first.
+    appearance makes "Speaker 1" whoever speaks first. Returns old label -> new label.
     """
     mapping: dict[str, str] = {}
     for seg in segments:
@@ -256,3 +289,4 @@ def _renumber_speakers(segments: list) -> None:
         if label not in mapping:
             mapping[label] = f"SPEAKER_{len(mapping):02d}"
         seg["speaker"] = mapping[label]
+    return mapping

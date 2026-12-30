@@ -25,7 +25,7 @@ export function toListItem(tr, before = null) {
 		...item,
 		translations: (translations ?? []).map(({ targetLanguage }) => ({ targetLanguage })),
 		duration: result.duration || before?.duration || 0,
-		meeting: before?.meeting || !!tr.recordedAt || !!tr.suggestedNames,
+		meeting: before?.meeting || !!tr.recordedAt,
 		needsNames:
 			tr.status === STATUS.done &&
 			!!tr.diarize &&

@@ -261,7 +261,7 @@
 		"dismiss": "Remover",
 		"stopFailed": "Não funcionou",
 		"confirmStop": "O convidado sai da reunião. O que foi gravado até agora é mantido e transcrito.",
-		"suggested": "Alguns nomes vêm da reunião gravada. Verifique-os antes de guardar.",
+		"suggested": "Alguns nomes são sugestões. Verifique-os antes de guardar.",
 		"phase": {
 			"scheduled": "Será gravada",
 			"joining": "A entrar…",
@@ -519,5 +519,22 @@
 		"summaryAgain": "Escrever o resumo de novo",
 		"replace": "Substituir por um ficheiro JSON",
 		"translating": "A tradução está a ser escrita. Pode continuar a ler."
+	},
+	"voices": {
+		"title": "Vozes conhecidas",
+		"intro": "Reconhece as pessoas pela voz nas novas gravações e sugere os seus nomes. Confirma cada um deles.",
+		"recognize": "Reconhecer vozes",
+		"consent": "Uma voz identifica uma pessoa. Dê nome apenas a quem concordar. As vozes ficam no computador onde esta aplicação funciona.",
+		"how": "Uma voz é aprendida quando guarda o seu nome numa nova gravação e a pessoa fala pelo menos 20 segundos. Para que lhes possa dar nome mais tarde, uma gravação conserva a voz de todos os participantes até ser eliminada.",
+		"recordings": "{count, plural, one {# gravação} other {# gravações}}",
+		"deleteLabel": "Eliminar a voz de {name}",
+		"deleteTitle": "Eliminar a voz de {name}?",
+		"deleteText": "A voz deixa de ser reconhecida e é também removida das gravações. Os nomes nas transcrições mantêm-se.",
+		"offTitle": "Desativar o reconhecimento de vozes?",
+		"offText": "Quer também eliminar todas as vozes guardadas? Não é possível anular. Os nomes nas transcrições mantêm-se.",
+		"offDelete": "Desativar e eliminar",
+		"offKeep": "Desativar e manter",
+		"recognized": "Reconhecido pela voz",
+		"soundsLike": "Parece a voz de {name}"
 	}
 }

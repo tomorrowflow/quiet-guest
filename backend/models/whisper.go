@@ -5,6 +5,8 @@ type WhisperResult struct {
 	Duration float64   `json:"duration"`
 	Segments []Segment `json:"segments"`
 	Text     string    `json:"text"`
+	// Only in the answer of the transcription service, see Transcription.Voices.
+	Voices map[string]Voice `bson:"-" json:"voices,omitempty"`
 }
 
 type Segment struct {

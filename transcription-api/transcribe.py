@@ -123,6 +123,7 @@ def transcribe_from_filename_stream(
     hf_token: str = None,
     min_speakers: Optional[int] = None,
     max_speakers: Optional[int] = None,
+    voices: bool = False,
 ):
     filepath = os.path.join(os.environ["UPLOAD_DIR"], filename)
     if not os.path.exists(filepath):
@@ -131,7 +132,7 @@ def transcribe_from_filename_stream(
     return transcribe_audio_stream(
         audio, model_size, language, device, beam_size, initial_prompt, hotwords,
         vad_filter, vad_threshold, vad_min_speech_duration_ms, vad_min_silence_duration_ms,
-        diarize, hf_token, min_speakers, max_speakers,
+        diarize, hf_token, min_speakers, max_speakers, voices,
     )
 
 
@@ -152,6 +153,7 @@ def transcribe_file_stream(
     hf_token: str = None,
     min_speakers: Optional[int] = None,
     max_speakers: Optional[int] = None,
+    voices: bool = False,
 ):
     if len(contents) < 150 * 1024 * 1024:  # file is smaller than 150MB
         audio = convert_audio(io.BytesIO(contents))
@@ -165,7 +167,7 @@ def transcribe_file_stream(
     return transcribe_audio_stream(
         audio, model_size, language, device, beam_size, initial_prompt, hotwords,
         vad_filter, vad_threshold, vad_min_speech_duration_ms, vad_min_silence_duration_ms,
-        diarize, hf_token, min_speakers, max_speakers,
+        diarize, hf_token, min_speakers, max_speakers, voices,
     )
 
 
@@ -185,6 +187,7 @@ def transcribe_audio_stream(
     hf_token: str = None,
     min_speakers: Optional[int] = None,
     max_speakers: Optional[int] = None,
+    voices: bool = False,
 ):
     """
     Run the transcription in a background thread and yield NDJSON lines.
@@ -229,8 +232,8 @@ def transcribe_audio_stream(
                 )
                 if diarize and hf_token:
                     events.put({"type": "diarizing"})
-                    from backends.diarize import assign_speakers
-                    result["segments"] = assign_speakers(
+                    from backends.diarize import label_speakers
+                    result["segments"], found = label_speakers(
                         audio,
                         result["segments"],
                         hf_token=hf_token,
@@ -238,6 +241,8 @@ def transcribe_audio_stream(
                         max_speakers=max_speakers,
                         device=model.device,
                     )
+                    if voices:
+                        result["voices"] = found
                 events.put({"type": "result", "result": result})
             except Exception as e:  # noqa: BLE001
                 events.put({"type": "error", "error": str(e)})

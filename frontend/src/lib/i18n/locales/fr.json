@@ -261,7 +261,7 @@
 		"dismiss": "Retirer",
 		"stopFailed": "Cela n’a pas fonctionné",
 		"confirmStop": "L’invité quitte la réunion. Ce qui a été enregistré est conservé et transcrit.",
-		"suggested": "Certains noms proviennent de la réunion enregistrée. Vérifiez-les avant d’enregistrer.",
+		"suggested": "Certains noms sont des suggestions. Vérifiez-les avant d’enregistrer.",
 		"phase": {
 			"scheduled": "Sera enregistrée",
 			"joining": "Connexion…",
@@ -519,5 +519,22 @@
 		"summaryAgain": "Réécrire le résumé",
 		"replace": "Remplacer par un fichier JSON",
 		"translating": "La traduction est en cours. Vous pouvez continuer à lire."
+	},
+	"voices": {
+		"title": "Voix connues",
+		"intro": "Reconnaît les personnes à leur voix dans les nouveaux enregistrements et propose leur nom. Vous confirmez chacun.",
+		"recognize": "Reconnaître les voix",
+		"consent": "Une voix identifie une personne. Ne nommez que les personnes qui sont d’accord. Les voix restent sur l’ordinateur où fonctionne cette application.",
+		"how": "Une voix est apprise lorsque vous enregistrez son nom dans un nouvel enregistrement et que la personne parle au moins 20 secondes. Pour que vous puissiez les nommer plus tard, un enregistrement conserve la voix de tous les participants jusqu’à sa suppression.",
+		"recordings": "{count, plural, one {# enregistrement} other {# enregistrements}}",
+		"deleteLabel": "Supprimer la voix de {name}",
+		"deleteTitle": "Supprimer la voix de {name} ?",
+		"deleteText": "La voix n’est plus reconnue et est aussi retirée des enregistrements. Les noms dans les transcriptions restent.",
+		"offTitle": "Désactiver la reconnaissance des voix ?",
+		"offText": "Voulez-vous aussi supprimer toutes les voix enregistrées ? Cette action est irréversible. Les noms dans les transcriptions restent.",
+		"offDelete": "Désactiver et supprimer",
+		"offKeep": "Désactiver et conserver",
+		"recognized": "Reconnu à la voix",
+		"soundsLike": "Ressemble à la voix de {name}"
 	}
 }

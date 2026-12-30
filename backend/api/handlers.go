@@ -17,6 +17,7 @@ import (
 
 	"codeberg.org/pluja/whishper/models"
 	"codeberg.org/pluja/whishper/utils"
+	"codeberg.org/pluja/whishper/voices"
 )
 
 func (s *Server) handleGetAllTranscriptions(c *fiber.Ctx) error {
@@ -518,6 +519,16 @@ func (s *Server) handleUploadJSON(c *fiber.Ctx) error {
 		return fiber.NewError(fiber.StatusBadRequest, "Missing required field: segments")
 	}
 
+	// The speakers of the new result can be others than the ones the voices belong to.
+	if len(transcription.Voices) > 0 {
+		if err := s.Db.UpdateVoices(request.TranscriptionId, nil); err != nil {
+			log.Error().Err(err).Msg("Error removing the voices of a transcription")
+			return fiber.NewError(fiber.StatusInternalServerError, "Error updating transcription")
+		}
+		transcription.Voices, transcription.VoiceNames, transcription.SuggestedNames = nil, nil, nil
+	}
+	whisperResult.Voices = nil
+
 	// Update the transcription with the new result
 	transcription.Result = whisperResult
 	transcription.WordsCount = len(strings.Fields(whisperResult.Text))
@@ -587,6 +598,7 @@ func (s *Server) handleUpdateSpeakerNames(c *fiber.Ctx) error {
 		log.Error().Err(err).Msgf("Error updating speaker names of transcription %v", id)
 		return fiber.NewError(fiber.StatusInternalServerError, "Internal server error")
 	}
+	s.learnVoices(ut)
 
 	s.BroadcastTranscription(ut)
 	return c.JSON(ut)
@@ -709,6 +721,13 @@ func (s *Server) handleMergeSpeakers(c *fiber.Ctx) error {
 		return fiber.NewError(fiber.StatusInternalServerError, "Internal server error")
 	}
 
+	if len(t.Voices) > 0 {
+		if err := s.Db.UpdateVoices(id, voices.Join(t.Voices, req.From, req.Into)); err != nil {
+			log.Error().Err(err).Msgf("Error merging voices of transcription %v", id)
+			return fiber.NewError(fiber.StatusInternalServerError, "Internal server error")
+		}
+	}
+
 	// The merged labels no longer occur, so their names would only linger.
 	names := map[string]string{}
 	for label, name := range t.SpeakerNames {
@@ -721,6 +740,7 @@ func (s *Server) handleMergeSpeakers(c *fiber.Ctx) error {
 		log.Error().Err(err).Msgf("Error updating speaker names of transcription %v", id)
 		return fiber.NewError(fiber.StatusInternalServerError, "Internal server error")
 	}
+	s.learnVoices(ut)
 
 	s.BroadcastTranscription(ut)
 	return c.JSON(ut)

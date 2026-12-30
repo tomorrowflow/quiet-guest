@@ -26,6 +26,7 @@ type Server struct {
 	termChecks         *summaryJobs
 	glossary           sync.Mutex // held while the glossary is checked and changed
 	corrections        sync.Mutex // held while the text of segments is changed
+	voices             sync.Mutex // held while the known voices are changed
 	calendar           *calendarJob
 }
 
@@ -220,6 +221,7 @@ func (s *Server) RegisterRoutes() {
 	s.registerCorrectionRoutes()
 	s.registerSearchRoutes()
 	s.registerOverviewRoutes()
+	s.registerVoiceRoutes()
 
 	// Recording online meetings, see meetings.go.
 	s.registerMeetingRoutes()

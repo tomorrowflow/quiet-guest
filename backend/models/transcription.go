@@ -41,6 +41,11 @@ type Transcription struct {
 	// this suggests for the diarized speakers. The latter is computed on load.
 	SpeechIntervals         []SpeechInterval   `bson:"speech_intervals,omitempty" json:"-"`
 	SuggestedNames          map[string]string  `bson:"-" json:"suggestedNames,omitempty"`
+	// The fingerprints of the diarized speakers, if voices are to be recognized. They have
+	// their own update. VoiceNames is computed on load: the known person each speaker
+	// sounds like, also if the name is not suggested because it fits another one better.
+	Voices                  map[string]Voice   `bson:"voices,omitempty" json:"-"`
+	VoiceNames              map[string]string  `bson:"-" json:"voiceNames,omitempty"`
 	// When the recording of a meeting started; nil for uploads.
 	RecordedAt              *time.Time         `bson:"recorded_at,omitempty" json:"recordedAt,omitempty"`
 	WordsCount              int                `bson:"words_count,omitempty" json:"words_count,omitempty"`

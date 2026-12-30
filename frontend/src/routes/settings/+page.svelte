@@ -11,13 +11,17 @@
 	import { transcriptions } from '$lib/stores';
 	import { THEMES, theme } from '$lib/theme';
 	import { CLIENT_API_HOST } from '$lib/utils';
+	import { voiceRequest } from '$lib/voices';
 	import SettingsSection from '$lib/components/SettingsSection.svelte';
 	import Banner from '$lib/components/ui/Banner.svelte';
 	import Button from '$lib/components/ui/Button.svelte';
 	import Chips from '$lib/components/ui/Chips.svelte';
+	import IconButton from '$lib/components/ui/IconButton.svelte';
 	import Input from '$lib/components/ui/Input.svelte';
 	import PageTitle from '$lib/components/ui/PageTitle.svelte';
 	import Select from '$lib/components/ui/Select.svelte';
+
+	import { Trash2 } from 'lucide-svelte';
 
 	const version = __APP_VERSION__; // see vite.config.js
 	const POLL_INTERVAL = 3000;
@@ -25,6 +29,8 @@
 	let calendar = null; // see GET /api/calendar
 	let meetings = null; // see GET /api/meetings/settings
 	let system = null; // see GET /api/system
+	let voices = null; // see GET /api/voices
+	let recognize = false;
 	let form = null; // the calendar settings being edited, filled once
 	let announcement = '';
 	let failed = false;
@@ -48,7 +54,12 @@
 
 	async function load() {
 		try {
-			[meetings, system] = await Promise.all([get('/api/meetings/settings'), get('/api/system')]);
+			[meetings, system, voices] = await Promise.all([
+				get('/api/meetings/settings'),
+				get('/api/system'),
+				voiceRequest()
+			]);
+			recognize = voices.enabled;
 			announcement = meetings.settings.announcement;
 			await refresh();
 			failed = !calendar;
@@ -134,6 +145,52 @@
 				throw err;
 			}
 		});
+
+	const saveVoices = () =>
+		run(async () => {
+			try {
+				if (!recognize) {
+					const answer = await ask({
+						title: $_('voices.offTitle'),
+						text: $_('voices.offText'),
+						yes: $_('voices.offDelete'),
+						no: $_('voices.offKeep'),
+						danger: true
+					});
+					if (!answer) {
+						recognize = true;
+						return;
+					}
+					// Off first, so that nothing new is learned in between.
+					voices = await switchVoices(false);
+					if (answer === 'yes') voices = await voiceRequest('', { method: 'DELETE' });
+				} else {
+					voices = await switchVoices(true);
+				}
+				toast.success($_('calendar.saved'), { id: 'settings' });
+			} catch (err) {
+				recognize = voices.enabled;
+				throw err;
+			}
+		});
+
+	const switchVoices = (enabled) =>
+		voiceRequest('/settings', {
+			method: 'PUT',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({ enabled })
+		});
+
+	async function deleteVoice(voice) {
+		const sure = await ask({
+			title: $_('voices.deleteTitle', { values: { name: voice.name } }),
+			text: $_('voices.deleteText'),
+			yes: $_('common.delete'),
+			danger: true
+		});
+		if (sure !== 'yes') return;
+		run(async () => (voices = await voiceRequest(`/${voice.id}`, { method: 'DELETE' })));
+	}
 
 	const languageName = (code, locale) =>
 		code === 'auto' ? $_('settings.autoLanguage') : new Intl.DisplayNames([locale ?? 'en'], { type: 'language' }).of(code);
@@ -289,6 +346,45 @@
 			<div>
 				<Button variant="secondary" href="/dictionary">{$_('settings.openDictionary')}</Button>
 			</div>
+		</SettingsSection>
+	{/if}
+
+	{#if voices}
+		<SettingsSection title={$_('voices.title')} text={$_('voices.intro')}>
+			<div class="space-y-1.5">
+				<p class="text-sm font-semibold">{$_('voices.recognize')}</p>
+				<Chips
+					label={$_('voices.recognize')}
+					bind:value={recognize}
+					disabled={busy}
+					on:change={saveVoices}
+					options={[
+						{ value: true, label: $_('calendar.on') },
+						{ value: false, label: $_('settings.announcementOff') }
+					]}
+				/>
+				<p class="text-sm text-muted-foreground">{$_('voices.consent')}</p>
+			</div>
+			{#if voices.voices.length}
+				<ul class="border-b border-border">
+					{#each voices.voices as voice (voice.id)}
+						<li class="flex items-center gap-4 border-t border-border py-1.5">
+							<span class="min-w-0 flex-1 break-words font-semibold">{voice.name}</span>
+							<span class="shrink-0 text-sm text-muted-foreground">
+								{$_('voices.recordings', { values: { count: voice.recordings } })}
+							</span>
+							<IconButton
+								title={$_('voices.deleteLabel', { values: { name: voice.name } })}
+								disabled={busy}
+								on:click={() => deleteVoice(voice)}><Trash2 size={18} /></IconButton
+							>
+						</li>
+					{/each}
+				</ul>
+			{/if}
+			{#if voices.enabled}
+				<p class="text-sm text-muted-foreground">{$_('voices.how')}</p>
+			{/if}
 		</SettingsSection>
 	{/if}
 

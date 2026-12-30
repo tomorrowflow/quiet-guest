@@ -105,10 +105,12 @@ async def transcribe_stream_endpoint(
     diarize: bool = False,
     min_speakers: int | None = None,
     max_speakers: int | None = None,
+    voices: bool = False,
 ):
     """
     Same as /transcribe/ but streams NDJSON progress events while the
-    transcription is running, followed by a final result line.
+    transcription is running, followed by a final result line. With `voices`, the
+    result has the voice fingerprint of each speaker.
     """
     if device != "cpu" and device != "cuda":
         return {"detail": "Device must be either cpu or cuda"}
@@ -139,6 +141,7 @@ async def transcribe_stream_endpoint(
             hf_token,
             min_speakers,
             max_speakers,
+            voices,
         )
     elif filename is not None:
         generator = transcribe_from_filename_stream(
@@ -157,6 +160,7 @@ async def transcribe_stream_endpoint(
             hf_token,
             min_speakers,
             max_speakers,
+            voices,
         )
     else:
         return {"detail": "No file uploaded and no filename provided"}

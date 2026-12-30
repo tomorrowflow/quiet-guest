@@ -261,7 +261,7 @@
 		"dismiss": "Rimuovi",
 		"stopFailed": "Non ha funzionato",
 		"confirmStop": "L’ospite lascia la riunione. Quanto registrato finora viene conservato e trascritto.",
-		"suggested": "Alcuni nomi provengono dalla riunione registrata. Controllali prima di salvare.",
+		"suggested": "Alcuni nomi sono suggerimenti. Controllali prima di salvare.",
 		"phase": {
 			"scheduled": "Verrà registrata",
 			"joining": "Accesso in corso…",
@@ -519,5 +519,22 @@
 		"summaryAgain": "Riscrivi il riepilogo",
 		"replace": "Sostituisci con un file JSON",
 		"translating": "La traduzione è in corso. Puoi continuare a leggere."
+	},
+	"voices": {
+		"title": "Voci conosciute",
+		"intro": "Riconosce le persone dalla voce nelle nuove registrazioni e suggerisce i loro nomi. Sei tu a confermarli.",
+		"recognize": "Riconosci le voci",
+		"consent": "La voce identifica una persona. Dai un nome solo a chi è d’accordo. Le voci restano sul computer su cui funziona questa app.",
+		"how": "Una voce viene appresa quando salvi il suo nome in una nuova registrazione e la persona parla per almeno 20 secondi. Per poterle dare un nome più tardi, una registrazione conserva la voce di tutti i partecipanti finché non viene eliminata.",
+		"recordings": "{count, plural, one {# registrazione} other {# registrazioni}}",
+		"deleteLabel": "Elimina la voce di {name}",
+		"deleteTitle": "Eliminare la voce di {name}?",
+		"deleteText": "La voce non viene più riconosciuta ed è rimossa anche dalle registrazioni. I nomi nelle trascrizioni restano.",
+		"offTitle": "Disattivare il riconoscimento delle voci?",
+		"offText": "Vuoi eliminare anche tutte le voci salvate? Non si può annullare. I nomi nelle trascrizioni restano.",
+		"offDelete": "Disattiva ed elimina",
+		"offKeep": "Disattiva e conserva",
+		"recognized": "Riconosciuto dalla voce",
+		"soundsLike": "Sembra la voce di {name}"
 	}
 }

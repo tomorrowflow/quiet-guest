@@ -4,6 +4,7 @@
 	import { _ } from 'svelte-i18n';
 	import { formatPosition } from '$lib/dates';
 	import { saveSpeakerNames, mergeSpeakers, speakerName } from '$lib/utils';
+	import { sameName, voiceRequest } from '$lib/voices';
 	import Modal from './ui/Modal.svelte';
 	import Button from './ui/Button.svelte';
 	import IconButton from './ui/IconButton.svelte';
@@ -25,6 +26,7 @@
 	// speakers: that keeps a merge reversible, by giving a label its own name again.
 	let drafts = {};
 	let saving = false;
+	let knownNames = []; // proposed while typing, so that a person is always spelled the same
 	let listening = null; // label whose voice sample was started last
 
 	// Joining is permanent (segments are relabelled), so picking a target only asks;
@@ -109,6 +111,9 @@
 
 	async function reset() {
 		drafts = Object.fromEntries(speakers.map((s) => [s.label, tr?.speakerNames?.[s.label] ?? tr?.suggestedNames?.[s.label] ?? '']));
+		voiceRequest()
+			.then(({ enabled, voices }) => (knownNames = enabled ? voices.map((voice) => voice.name) : []))
+			.catch((err) => console.warn('Could not load the known voices:', err));
 		await tick();
 		const target = focusLabel ?? speakers[0]?.label;
 		document.getElementById(inputId(target))?.focus();
@@ -116,6 +121,15 @@
 
 	// Names taken from the recorded meeting are only proposals until they are saved.
 	$: hasSuggestions = speakers.some((s) => !tr?.speakerNames?.[s.label] && tr?.suggestedNames?.[s.label]);
+
+	// What the voice says about the name in the field: null, 'recognized' while the proposed
+	// name is not saved yet, or 'different' if the voice is that of somebody else.
+	function voiceNote(label, draft) {
+		const heard = tr?.voiceNames?.[label];
+		if (!heard) return null;
+		if (!sameName(heard, draft)) return 'different';
+		return tr.speakerNames?.[label] ? null : 'recognized';
+	}
 
 	const inputId = (label) => `speaker-name-${label}`;
 
@@ -158,6 +172,9 @@
 		{#if onListen}<MediaStatus status={mediaStatus} class="mb-4" />{/if}
 
 		<form class="space-y-2.5" on:submit|preventDefault={save}>
+			<datalist id="known-names">
+				{#each knownNames as name}<option value={name} />{/each}
+			</datalist>
 			{#if hasSuggestions}
 				<p class="rounded-lg border border-warn bg-transparent px-3 py-2 text-sm text-foreground">
 					{$_('meetings.suggested')}
@@ -176,6 +193,9 @@
 							id={inputId(speaker.label)}
 							type="text"
 							maxlength="80"
+							list="known-names"
+							autocomplete="off"
+							aria-describedby="{inputId(speaker.label)}-voice"
 							bind:value={drafts[speaker.label]}
 							placeholder={speakerName(speaker.label)}
 							class="min-h-11 min-w-[10rem] flex-1 rounded-lg border border-edge bg-card px-3 text-[0.9375rem] placeholder:text-muted-foreground"
@@ -202,6 +222,15 @@
 							</label>
 						{/if}
 					</div>
+					<p id="{inputId(speaker.label)}-voice" class="text-sm sm:pl-[6.6rem]" aria-live="polite">
+						{#if voiceNote(speaker.label, drafts[speaker.label]) === 'recognized'}
+							<span class="mt-1.5 block text-muted-foreground">{$_('voices.recognized')}</span>
+						{:else if voiceNote(speaker.label, drafts[speaker.label]) === 'different'}
+							<span class="mt-1.5 block text-warn">
+								{$_('voices.soundsLike', { values: { name: tr.voiceNames[speaker.label] } })}
+							</span>
+						{/if}
+					</p>
 					{#if join?.from === speaker.label}
 						<div
 							class="mt-2.5 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-warn bg-transparent px-3 py-2"

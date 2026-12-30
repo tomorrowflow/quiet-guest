@@ -74,10 +74,15 @@ func transcribe(s *api.Server, t *models.Transcription) error {
 		return err
 	}
 
+	voices, err := s.Db.GetVoiceSettings()
+	if err != nil {
+		log.Error().Err(err).Msg("Error reading the voice settings, voices are not recognized")
+	}
+
 	// Send transcription request to transcription service. We use the
 	// streaming endpoint so we can report progress while it runs.
 	var lastBroadcast float64
-	res, err := utils.SendTranscriptionRequestStream(t, body, writer, func(progress float64) {
+	res, err := utils.SendTranscriptionRequestStream(t, voices.Enabled, body, writer, func(progress float64) {
 		// Once real progress arrives the model is loaded, so clear the
 		// downloading flag (force a broadcast on this transition).
 		downloadingCleared := t.DownloadingModel
@@ -116,6 +121,14 @@ func transcribe(s *api.Server, t *models.Transcription) error {
 		return err
 	}
 
+	// Voices may have been switched off in the meantime.
+	if voices, err := s.Db.GetVoiceSettings(); err != nil || !voices.Enabled {
+		res.Voices = nil
+	}
+	if err := s.Db.UpdateVoices(t.ID.Hex(), res.Voices); err != nil {
+		log.Error().Err(err).Msg("Error saving the voices")
+	}
+	res.Voices = nil
 	t.Result = *res
 	correctTerms(s, t)
 	t.Translations = []models.Translation{}
@@ -127,6 +140,10 @@ func transcribe(s *api.Server, t *models.Transcription) error {
 	if err != nil {
 		log.Error().Err(err).Msg("Error updating transcription")
 		return err
+	}
+	// Loaded again, because that adds the suggested names.
+	if saved := s.Db.GetTranscription(t.ID.Hex()); saved != nil {
+		t = saved
 	}
 	s.BroadcastTranscription(t)
 	return nil

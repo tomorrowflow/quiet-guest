@@ -261,7 +261,7 @@
 		"dismiss": "Remove",
 		"stopFailed": "That did not work",
 		"confirmStop": "The guest leaves the meeting. What was recorded so far is kept and transcribed.",
-		"suggested": "Some names come from the recorded meeting. Please check them before saving.",
+		"suggested": "Some names are suggestions. Please check them before saving.",
 		"phase": {
 			"scheduled": "Will be recorded",
 			"joining": "Joining…",
@@ -519,5 +519,22 @@
 		"summaryAgain": "Write the summary again",
 		"replace": "Replace with a JSON file",
 		"translating": "The translation is being written. You can go on reading."
+	},
+	"voices": {
+		"title": "Known voices",
+		"intro": "Recognizes people in new recordings by their voice and suggests their names. You confirm each one.",
+		"recognize": "Recognize voices",
+		"consent": "A voice identifies a person. Only name people who agree to this. The voices stay on the computer this app runs on.",
+		"how": "A voice is learned when you save its name in a new recording and the person speaks for at least 20 seconds. So that you can name them later, a recording keeps the voice of everyone in it until it is deleted.",
+		"recordings": "{count, plural, one {# recording} other {# recordings}}",
+		"deleteLabel": "Delete the voice of {name}",
+		"deleteTitle": "Delete the voice of {name}?",
+		"deleteText": "The voice is no longer recognized, and is also removed from the recordings. Names in transcripts stay.",
+		"offTitle": "Turn off voice recognition?",
+		"offText": "Do you also want to delete all stored voices? This cannot be undone. Names in transcripts stay.",
+		"offDelete": "Turn off and delete",
+		"offKeep": "Turn off and keep",
+		"recognized": "Recognized by voice",
+		"soundsLike": "Sounds like {name}"
 	}
 }

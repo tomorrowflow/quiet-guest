@@ -38,6 +38,14 @@ type Db interface {
 	GetIgnoredWords() ([]string, error)
 	IgnoreWord(string) error
 	UnignoreWord(string) error
+	GetVoiceSettings() (models.VoiceSettings, error)
+	SaveVoiceSettings(models.VoiceSettings) error
+	GetKnownVoices() ([]models.KnownVoice, error)
+	SaveKnownVoice(models.KnownVoice) error
+	DeleteKnownVoice(primitive.ObjectID) error
+	UpdateVoices(string, map[string]models.Voice) error
+	ForgetVoice(string) error
+	ForgetAllVoices() error
 	UpdateTermAdvice(string, []models.TermAdvice) error
 	DeleteTranscription(string) error
 	GetTranscription(string) *models.Transcription
