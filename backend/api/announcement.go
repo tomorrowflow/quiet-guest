@@ -24,7 +24,14 @@ func (s *Server) handleGetMeetingSettings(c *fiber.Ctx) error {
 		log.Error().Err(err).Msg("Error loading the meeting settings")
 		return fiber.NewError(fiber.StatusInternalServerError, "Internal server error")
 	}
-	return c.JSON(fiber.Map{"enabled": attendee.Enabled(), "settings": settings, "announcements": announcement.All})
+	picture, err := s.Db.GetBotPicture()
+	if err != nil {
+		log.Error().Err(err).Msg("Error loading the picture of the bot")
+	}
+	return c.JSON(fiber.Map{
+		"enabled": attendee.Enabled(), "settings": settings, "announcements": announcement.All,
+		"ownPicture": len(picture) > 0,
+	})
 }
 
 func (s *Server) handleSaveMeetingSettings(c *fiber.Ctx) error {

@@ -445,7 +445,7 @@ func (s *Server) applyCalendarStep(step calendar.Step, meetings map[primitive.Ob
 			joinAt = nil // right away
 		}
 		sum := sha256.Sum256([]byte(b.EventID + " " + b.Start.UTC().Format(time.RFC3339)))
-		bot, err := attendee.CreateBot(b.URL, b.Settings.BotName, joinAt, "calendar-"+hex.EncodeToString(sum[:]))
+		bot, err := attendee.CreateBot(b.URL, b.Settings.BotName, s.botPicture(), joinAt, "calendar-"+hex.EncodeToString(sum[:]))
 		if err != nil {
 			return err
 		}

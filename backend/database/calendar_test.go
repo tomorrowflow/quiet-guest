@@ -53,6 +53,12 @@ func TestCalendar(t *testing.T) {
 		t.Errorf("got %+v, %v", got, err)
 	}
 	ok(db.SaveMeetingSettings(models.MeetingSettings{Announcement: "de"}))
+	for _, want := range []string{"", "one", "two", ""} {
+		ok(db.SaveBotPicture([]byte(want)))
+		if got, err := db.GetBotPicture(); string(got) != want || err != nil {
+			t.Fatalf("got picture %q, %v, want %q", got, err, want)
+		}
+	}
 	if got, err := db.GetMeetingSettings(); got.Announcement != "de" || err != nil {
 		t.Errorf("got %+v, %v", got, err)
 	}

@@ -50,6 +50,7 @@ GitHub as `Quiet-Guest.dmg`, which is the name the download link uses. Its tag m
   every 30 seconds.
 - A recording survives a crash. It is sent when the app is opened the next time.
 - The Mac does not fall asleep by itself while it records. Closing the lid still interrupts it.
+- The microphone can be chosen before and during the recording. Until then, it is the one the system uses.
 - Language and speech model are those in the settings of Quiet Guest.
 - Nobody else can see that you are recording, so tell everyone in the room.
 

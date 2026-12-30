@@ -17,6 +17,15 @@ final class Microphone: NSObject, SoundSource, AVCaptureAudioDataOutputSampleBuf
         AVCaptureDevice.DiscoverySession(deviceTypes: [.microphone], mediaType: .audio, position: .unspecified).devices
     }
 
+    /// What can be chosen, and the name of the one the system uses.
+    static var choices: ([(id: String, name: String)], String) {
+        #if DEBUG
+            // Pictures for the README do not show the devices of whoever makes them.
+            if ProcessInfo.processInfo.environment["QG_PICTURES"] != nil { return ([("a", "MacBook Pro Microphone"), ("b", "Conference Speaker")], "MacBook Pro Microphone") }
+        #endif
+        return (all.map { ($0.uniqueID, $0.localizedName) }, AVCaptureDevice.default(for: .audio)?.localizedName ?? "")
+    }
+
     private let device: AVCaptureDevice?
     private let session = AVCaptureSession()
     private let queue = DispatchQueue(label: "microphone", qos: .userInitiated)

@@ -125,7 +125,15 @@
                 look("\(number)-room", model.page == .room)
                 await click(265, 33) // Start recording
                 look("\(number)-recording", model.room.isRecording && model.page == .menu)
-                await click(100, flyout.frame.height - 147) // Delete this recording…
+                if number == 0 {
+                    // Another microphone in the middle: the recording goes on.
+                    let before = model.room.seconds, id = model.room.recording?.id
+                    model.room.microphoneID = "another"
+                    try? await Task.sleep(for: .seconds(1))
+                    look("other-microphone", model.room.recording?.id == id && model.room.seconds - before > 0.7 && model.room.problem == nil)
+                    model.room.microphoneID = nil
+                }
+                await click(100, flyout.frame.height - 177) // Delete this recording…
                 look("\(number)-discard", model.page == .discard)
                 await click(265, 33) // Delete
                 look("\(number)-deleted", !model.room.isRecording && model.page == .menu)

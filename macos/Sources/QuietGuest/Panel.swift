@@ -1,3 +1,4 @@
+import AVFoundation
 import QuietGuestCore
 import SwiftUI
 
@@ -175,12 +176,40 @@ private struct RoomStatus: View {
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 4)
-        Note(text: "\(room.recording?.title ?? ""), \(room.microphone)", color: .secondary)
-        Level(value: room.level).padding(.horizontal, 10).padding(.vertical, 6)
+        Note(text: room.recording?.title ?? "", color: .secondary)
+        MicrophonePicker(room: room).padding(.horizontal, 10).padding(.top, 6)
+        Level(value: room.level).padding(.horizontal, 10).padding(.vertical, 8)
         if let problem = room.problem { Note(text: problem, color: .warn, strong: true) }
         Row(title: "Stop and transcribe") { model.finishRoom() }
         Row(title: room.phase == .paused ? "Continue" : "Pause") { room.togglePause() }
         Row(title: "Delete this recording…") { model.page = .discard }
+    }
+}
+
+/// Can also be changed while recording.
+private struct MicrophonePicker: View {
+    @Bindable var room: Room
+    @State private var microphones: [(id: String, name: String)] = []
+    @State private var standard = ""
+
+    var body: some View {
+        Picker("Microphone", selection: $room.microphoneID) {
+            Text(standard.isEmpty ? "Same as the system" : "System: \(standard)").tag(String?.none)
+            Divider()
+            ForEach(microphones, id: \.id) { Text($0.name).tag(Optional($0.id)) }
+            // Until it is back, the one of the system is used.
+            if let id = room.microphoneID, !microphones.contains(where: { $0.id == id }) {
+                Text("Not connected, using \(standard)").tag(Optional(id))
+            }
+        }
+        .labelsHidden()
+        .onAppear(perform: load)
+        .onReceive(NotificationCenter.default.publisher(for: AVCaptureDevice.wasConnectedNotification)) { _ in load() }
+        .onReceive(NotificationCenter.default.publisher(for: AVCaptureDevice.wasDisconnectedNotification)) { _ in load() }
+    }
+
+    private func load() {
+        (microphones, standard) = Microphone.choices
     }
 }
 
@@ -205,16 +234,10 @@ private struct RoomPage: View {
                 }
                 VStack(alignment: .leading, spacing: 5) {
                     Text("Microphone").font(.system(size: 13, weight: .semibold))
-                    Picker("Microphone", selection: $room.microphoneID) {
-                        Text("Same as the system").tag(String?.none)
-                        ForEach(Microphone.all, id: \.uniqueID) { Text($0.localizedName).tag(Optional($0.uniqueID)) }
-                    }
-                    .labelsHidden()
+                    MicrophonePicker(room: room)
                     Level(value: room.level).padding(.vertical, 4)
                     if let problem = room.problem {
                         Text(problem).foregroundStyle(Color.warn).fixedSize(horizontal: false, vertical: true)
-                    } else if room.microphoneID == nil, !room.microphone.isEmpty {
-                        Text(room.microphone).foregroundStyle(.secondary)
                     }
                 }
                 Text("Nobody else can see that you are recording. Tell everyone in the room and make sure they agree.")

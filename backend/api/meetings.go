@@ -84,7 +84,7 @@ func (s *Server) handleCreateMeeting(c *fiber.Ctx) error {
 		title = "Meeting"
 	}
 
-	bot, err := attendee.CreateBot(link.String(), name, body.JoinAt, "")
+	bot, err := attendee.CreateBot(link.String(), name, s.botPicture(), body.JoinAt, "")
 	if err != nil {
 		log.Error().Err(err).Msg("Error creating meeting bot")
 		return fiber.NewError(fiber.StatusBadGateway, err.Error())

@@ -8,6 +8,7 @@
 	import { chooseLocale, supportedLocales } from '$lib/i18n';
 	import { languages as translationLanguages, serviceAvailable } from '$lib/live';
 	import { MEETING_LANGUAGES, MODEL_GROUPS, languagesFor, modelLabel } from '$lib/models';
+	import { preparePicture } from '$lib/picture';
 	import { transcriptions } from '$lib/stores';
 	import { THEMES, theme } from '$lib/theme';
 	import { CLIENT_API_HOST } from '$lib/utils';
@@ -33,6 +34,8 @@
 	let recognize = false;
 	let form = null; // the calendar settings being edited, filled once
 	let announcement = '';
+	let pictureInput;
+	let pictureVersion = 0; // makes the browser load it again
 	let failed = false;
 	let busy = false;
 	let timer;
@@ -145,6 +148,29 @@
 				throw err;
 			}
 		});
+
+	const changePicture = (options) =>
+		run(async () => {
+			const res = await fetch(`${CLIENT_API_HOST}/api/meeting-picture`, options);
+			if (!res.ok) throw new Error(await res.text());
+			meetings.ownPicture = options.method === 'PUT';
+			pictureVersion++;
+			toast.success($_('calendar.saved'), { id: 'settings' });
+		});
+
+	async function choosePicture() {
+		const file = pictureInput.files[0];
+		pictureInput.value = ''; // so that the same file can be chosen again
+		if (!file) return;
+		let body;
+		try {
+			body = await preparePicture(file);
+		} catch (err) {
+			toast.error($_('settings.pictureFailed'));
+			return;
+		}
+		changePicture({ method: 'PUT', headers: { 'Content-Type': body.type }, body });
+	}
 
 	const saveVoices = () =>
 		run(async () => {
@@ -291,6 +317,37 @@
 				<div class="space-y-1.5">
 					<label class="text-sm font-semibold" for="bot-name">{$_('meetings.botName')}</label>
 					<Input id="bot-name" maxlength="60" bind:value={form.botName} on:change={save} />
+				</div>
+				<div class="space-y-2.5">
+					<p class="text-sm font-semibold">{$_('settings.picture')}</p>
+					<img
+						src="{CLIENT_API_HOST}/api/meeting-picture?v={pictureVersion}"
+						alt={$_(meetings.ownPicture ? 'settings.pictureOwn' : 'settings.pictureStandard')}
+						width="1280"
+						height="640"
+						class="w-full max-w-sm rounded-lg border border-border"
+					/>
+					<input
+						bind:this={pictureInput}
+						type="file"
+						accept="image/*"
+						class="hidden"
+						aria-label={$_('settings.pictureChoose')}
+						on:change={choosePicture}
+					/>
+					<div class="flex flex-wrap gap-2.5">
+						<Button variant="secondary" disabled={busy} on:click={() => pictureInput.click()}>
+							{$_('settings.pictureChoose')}
+						</Button>
+						{#if meetings.ownPicture}
+							<Button variant="ghost" disabled={busy} on:click={() => changePicture({ method: 'DELETE' })}>
+								{$_('settings.pictureReset')}
+							</Button>
+						{/if}
+					</div>
+					<p class="text-sm text-muted-foreground">
+						{$_(meetings.ownPicture ? 'settings.pictureOwnHint' : 'settings.pictureHint')}
+					</p>
 				</div>
 				<div class="space-y-1.5">
 					<p class="text-sm font-semibold">{$_('settings.announcement')}</p>

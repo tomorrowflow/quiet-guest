@@ -21,6 +21,7 @@ import (
 type calendarDb struct {
 	database.Db
 	general  models.MeetingSettings
+	picture  []byte
 	login    string
 	settings models.CalendarSettings
 	bookings map[string]models.CalendarBooking
@@ -29,6 +30,8 @@ type calendarDb struct {
 
 func (d *calendarDb) GetMeetingSettings() (models.MeetingSettings, error) { return d.general, nil }
 func (d *calendarDb) SaveMeetingSettings(s models.MeetingSettings) error  { d.general = s; return nil }
+func (d *calendarDb) GetBotPicture() ([]byte, error)                      { return d.picture, nil }
+func (d *calendarDb) SaveBotPicture(data []byte) error                    { d.picture = data; return nil }
 func (d *calendarDb) UpdateMeetingPhase(m *models.Meeting) error          { d.meetings[m.ID] = *m; return nil }
 func (d *calendarDb) GetCalendarLogin() (string, error)                   { return d.login, nil }
 func (d *calendarDb) SaveCalendarLogin(token string) error                { d.login = token; return nil }

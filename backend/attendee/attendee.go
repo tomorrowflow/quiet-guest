@@ -27,11 +27,21 @@ const (
 	downloadTimeout = 30 * time.Minute
 )
 
-// avatar is what the bot shows instead of a camera picture. Attendee draws it on 1280x640
-// pixels; other formats get black bars.
+// Attendee draws the picture of the bot on this many pixels; other formats get black bars.
+const (
+	PictureWidth  = 1280
+	PictureHeight = 640
+)
+
+// StandardPicture is what the bot shows instead of a camera picture, unless the user chose
+// another one.
 //
 //go:embed avatar.png
-var avatar []byte
+var StandardPicture []byte
+
+func botImage(picture []byte) map[string]any {
+	return map[string]any{"type": http.DetectContentType(picture), "data": base64.StdEncoding.EncodeToString(picture)}
+}
 
 // ErrNotFound is returned when the bot, or its recording, does not exist.
 var ErrNotFound = errors.New("not found")
@@ -127,11 +137,11 @@ func call(method, path string, body, out any) error {
 //
 // With a key there is never more than one active bot of that key: if there is one
 // already, for example because an earlier answer got lost, that one is returned.
-func CreateBot(meetingURL, name string, joinAt *time.Time, key string) (*Bot, error) {
+func CreateBot(meetingURL, name string, picture []byte, joinAt *time.Time, key string) (*Bot, error) {
 	body := map[string]any{
 		"meeting_url":            meetingURL,
 		"bot_name":               name,
-		"bot_image":              map[string]any{"type": "image/png", "data": base64.StdEncoding.EncodeToString(avatar)},
+		"bot_image":              botImage(picture),
 		"transcription_settings": map[string]any{"enabled": false},
 		"recording_settings": map[string]any{
 			"format": "mp3",
@@ -179,6 +189,11 @@ func UpdateBot(id, meetingURL, name string, joinAt time.Time) error {
 func GetBot(id string) (*Bot, error) {
 	var bot Bot
 	return &bot, call(http.MethodGet, "/"+id, nil, &bot)
+}
+
+// SetPicture changes the picture of a bot that is still scheduled.
+func SetPicture(id string, picture []byte) error {
+	return call(http.MethodPatch, "/"+id, map[string]any{"bot_image": botImage(picture)}, nil)
 }
 
 // Say plays an MP3 in the meeting.

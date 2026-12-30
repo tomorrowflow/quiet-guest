@@ -22,6 +22,8 @@ type Db interface {
 	DeleteMeeting(primitive.ObjectID) error
 	GetMeetingSettings() (models.MeetingSettings, error)
 	SaveMeetingSettings(models.MeetingSettings) error
+	GetBotPicture() ([]byte, error)
+	SaveBotPicture([]byte) error
 	GetCalendarLogin() (string, error)
 	SaveCalendarLogin(string) error
 	ReplaceCalendarLogin(string, string) error
