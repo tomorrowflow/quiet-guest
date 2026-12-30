@@ -1,0 +1,77 @@
+# Added by install.sh if online meetings are recorded: Attendee
+# (https://github.com/attendee-labs/attendee, Elastic License 2.0), which joins them.
+x-attendee: &attendee
+  image: quiet-guest-attendee:latest
+  pull_policy: never
+  restart: unless-stopped
+  environment: &attendee-env
+    CREDENTIALS_ENCRYPTION_KEY: ${CREDENTIALS_ENCRYPTION_KEY}
+    DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY}
+    POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID}
+    AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY}
+    DJANGO_SETTINGS_MODULE: attendee.settings.production
+    DJANGO_SSL_REQUIRE: "false" # only reachable from the other parts
+    POSTGRES_SSL_REQUIRE: "false"
+    DISABLE_EMAIL: "true"
+    SITE_DOMAIN: localhost:8002
+    POSTGRES_HOST: attendee-postgres
+    POSTGRES_DB: attendee
+    POSTGRES_USER: attendee
+    REDIS_URL: redis://attendee-redis:6379/5
+    AWS_ENDPOINT_URL: http://attendee-storage:8333
+    AWS_DEFAULT_REGION: us-east-1
+    AWS_RECORDING_STORAGE_BUCKET_NAME: attendee-recordings
+    ENABLE_CHROME_SANDBOX: "false"
+    # Show when the guest waits in the lobby, and let several run at once.
+    ENABLE_WAITING_ROOM_STATE_FOR_WEB_BOTS: "true"
+    ENABLE_BOT_WEBSOCKET_PORT_SELECTION_BY_OS: "true"
+  depends_on: [attendee-postgres, attendee-redis, attendee-storage]
+
+services:
+  backend:
+    environment:
+      ATTENDEE_URL: http://attendee:8000
+      ATTENDEE_API_KEY: ${ATTENDEE_API_KEY:-}
+      OUTLOOK_CLIENT_ID: ${OUTLOOK_CLIENT_ID:-}
+      OUTLOOK_TENANT_ID: ${OUTLOOK_TENANT_ID:-}
+      CALENDAR_KEY: ${CALENDAR_KEY:-}
+  attendee:
+    <<: *attendee
+    build:
+      context: ${ATTENDEE_SOURCE}
+      dockerfile: ${ATTENDEE_DOCKERFILE}
+    entrypoint: []
+    command: sh -c "python manage.py migrate --noinput && python manage.py collectstatic --noinput && exec gunicorn attendee.wsgi --bind 0.0.0.0:8000 --workers 2"
+  # Every meeting is a Chrome in this container. Restarting it ends the recordings.
+  attendee-worker:
+    <<: *attendee
+    command: celery -A attendee worker -l INFO --concurrency 2
+    shm_size: 2gb
+    stop_grace_period: 1m
+  attendee-scheduler:
+    <<: *attendee
+    entrypoint: []
+    command: python manage.py run_scheduler
+  attendee-postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: attendee
+      POSTGRES_USER: attendee
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes: ["attendee-postgres:/var/lib/postgresql/data"]
+  attendee-redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    volumes: ["attendee-redis:/data"]
+  attendee-storage:
+    image: chrislusf/seaweedfs:4.59
+    restart: unless-stopped
+    environment:
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID}
+      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY}
+    command: server -dir=/data -s3 -s3.port=8333 -ip=attendee-storage -ip.bind=0.0.0.0 -master.volumeSizeLimitMB=1024
+    volumes: ["attendee-storage:/data"]
+
+volumes: { attendee-postgres: {}, attendee-redis: {}, attendee-storage: {} }

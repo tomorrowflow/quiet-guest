@@ -47,7 +47,7 @@ private struct MenuPage: View {
         case .lost:
             Note(text: "Quiet Guest is not running", color: .warn, strong: true)
             if model.canStartDocker { Row(title: "Start Docker") { model.startDocker() } }
-            Row(title: "Change the address…", detail: model.address) { model.page = .address }
+            Row(title: "Connect to a server…") { model.page = .address }
         }
         if let failure = model.failure { Note(text: failure, color: .warn, strong: true) }
         Line()
@@ -87,6 +87,7 @@ private struct MenuPage: View {
         Row(title: "Open at login", detail: model.opensAtLogin ? "On" : "Off") { model.toggleLogin() }
         Row(title: "Settings…") { model.open("/settings") }
             .disabled(model.connection != .connected)
+        Row(title: "Server…", detail: AppModel.isLocal(model.address) ? "This Mac" : URL(string: model.address)?.host ?? "") { model.page = .address }
         Row(title: "Quit Quiet Guest") { NSApp.terminate(nil) }
     }
 }
@@ -261,28 +262,87 @@ private struct Question: View {
 
 private struct AddressPage: View {
     let model: AppModel
+    @State private var here = true
     @State private var text = ""
-    @State private var wrong = false
+    @State private var searching: Task<Void, Never>?
+    @State private var problem: String?
+    @State private var missing = false // on this Mac
+    @State private var exposed: URL?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text("Address of Quiet Guest").font(.system(size: 18, weight: .bold))
-            TextField(AppModel.defaultAddress, text: $text)
-                .textFieldStyle(.roundedBorder)
-                .controlSize(.large)
-                .onSubmit(save)
-            Text(wrong ? "This is not an address. It starts with http:// or https://" : "The address you open in the browser.")
-                .foregroundStyle(wrong ? Color.warn : .secondary)
+            Text("Where does the server run?").font(.system(size: 18, weight: .bold))
+            Picker("Where does the server run?", selection: $here) {
+                Text("On this Mac").tag(true)
+                Text("On another computer").tag(false)
+            }
+            .pickerStyle(.radioGroup)
+            .labelsHidden()
+            if !here {
+                VStack(alignment: .leading, spacing: 5) {
+                    Text("Address").font(.system(size: 13, weight: .semibold))
+                    TextField("Address", text: $text, prompt: Text("http://server:3000"))
+                        .textFieldStyle(.roundedBorder)
+                        .controlSize(.large)
+                    Text("The address you open in the browser.").foregroundStyle(.secondary)
+                }
+            }
+            if let problem { Text(problem).foregroundStyle(Color.warn).fixedSize(horizontal: false, vertical: true) }
+            if missing {
+                HStack {
+                    Button("Install the server…") { model.installServer() }
+                    if model.canStartDocker { Button("Start Docker") { model.startDocker(); model.page = .menu } }
+                }
+            }
             HStack {
+                if searching != nil { ProgressView().controlSize(.small) }
                 Spacer()
                 Button("Cancel") { model.page = .menu }.keyboardShortcut(.cancelAction)
-                Button("Save", action: save).keyboardShortcut(.defaultAction)
+                Button(exposed == nil ? "Connect" : "Connect anyway", action: connect)
+                    .keyboardShortcut(.defaultAction)
+                    .disabled(searching != nil)
             }
             .controlSize(.large)
         }
         .padding(10)
-        .onAppear { text = model.address }
+        .onAppear {
+            here = AppModel.isLocal(model.address)
+            if !here { text = model.address }
+        }
+        .onChange(of: here) { reset() }
+        .onChange(of: text) { reset() }
+        .onDisappear { searching?.cancel() }
     }
 
-    private func save() { wrong = !model.setAddress(text) }
+    private func reset() {
+        searching?.cancel()
+        searching = nil
+        (problem, missing, exposed) = (nil, false, nil)
+    }
+
+    private func connect() {
+        if let exposed { return model.use(exposed) }
+        let wanted = !here ? text : AppModel.isLocal(model.address) ? model.address : AppModel.localAddress
+        reset()
+        guard !Server.addresses(for: wanted).isEmpty else {
+            problem = "This is not an address. It looks like http://server:3000"
+            return
+        }
+        searching = Task {
+            let found = await Server.locate(wanted)
+            guard !Task.isCancelled else { return }
+            searching = nil
+            if let found, Server.isExposed(found) {
+                exposed = found
+                problem = "This connection is not encrypted. Outside your own network, others could listen to the recordings."
+            } else if let found {
+                model.use(found)
+            } else if here {
+                missing = true
+                problem = "The server does not answer on this Mac. Install it, or start it if it is installed already."
+            } else {
+                problem = "No Quiet Guest answers there. Check the address, and that the server can be reached from this network."
+            }
+        }
+    }
 }

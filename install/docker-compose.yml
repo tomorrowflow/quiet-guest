@@ -1,0 +1,76 @@
+# Quiet Guest on one computer, set up by install.sh. That also adds nvidia.yml and
+# meetings.yml if they are needed, and writes the settings used here.
+name: quiet-guest
+
+services:
+  # The only part that can be reached from outside.
+  web:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports: ["${BIND:-127.0.0.1}:${PORT:-3000}:80"]
+    volumes: ["./Caddyfile:/etc/caddy/Caddyfile:ro"]
+    depends_on: [app, backend, translate]
+  app:
+    build: ../frontend
+    restart: unless-stopped
+    environment:
+      # Empty: everything is at the address the page was opened with.
+      PUBLIC_API_HOST: ""
+      PUBLIC_TRANSLATION_API_HOST: ""
+      PUBLIC_WHISHPER_PROFILE: cpu
+      PUBLIC_DEFAULT_MODEL: ${DEFAULT_MODEL:-parakeet-tdt-0.6b-v3}
+  backend:
+    build: ../backend
+    restart: unless-stopped
+    environment:
+      UPLOAD_DIR: /uploads
+      ASR_ENDPOINT: api:8000
+      TRANSLATION_ENDPOINT: translate:5000
+      DB_ENDPOINT: mongo:27017
+      DB_USER: quietguest
+      DB_PASS: ${DB_PASS:?Run install.sh first}
+      DEFAULT_DEVICE: cpu
+      DEFAULT_MODEL: ${DEFAULT_MODEL:-parakeet-tdt-0.6b-v3}
+      OLLAMA_ENDPOINT: ${OLLAMA_ENDPOINT:-}
+      SUMMARY_MODEL: ${SUMMARY_MODEL:-}
+      SUMMARY_LANGUAGE: ${SUMMARY_LANGUAGE:-}
+      SUMMARY_MAX_CONTEXT: ${SUMMARY_MAX_CONTEXT:-}
+      SUMMARY_TASK_SECTION: ${SUMMARY_TASK_SECTION:-}
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    volumes: ["uploads:/uploads"]
+    depends_on: [mongo, api]
+  api:
+    build:
+      context: ../transcription-api
+      dockerfile: Dockerfile.cpu
+      args: { PYANNOTE: "4" }
+    restart: unless-stopped
+    environment:
+      UPLOAD_DIR: /uploads
+      WHISPER_MODELS_DIR: /app/models
+      WHISPER_MODELS: tiny
+      CPU_THREADS: ${CPU_THREADS:-4}
+      HF_TOKEN: ${HF_TOKEN:-}
+      HF_HOME: /app/models/huggingface
+    volumes: ["uploads:/uploads", "models:/app/models"]
+  translate:
+    image: libretranslate/libretranslate:latest
+    restart: unless-stopped
+    user: root
+    environment:
+      LT_DISABLE_WEB_UI: "true"
+      LT_UPDATE_MODELS: "true"
+      LT_LOAD_ONLY: ${LT_LOAD_ONLY:-de,en,fr}
+    volumes: ["translate:/home/libretranslate/.local"]
+  mongo:
+    image: mongo:8.2
+    restart: unless-stopped
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: quietguest
+      MONGO_INITDB_ROOT_PASSWORD: ${DB_PASS}
+      # Without this, MongoDB 8 refuses to start on some Linux kernels, see
+      # https://jira.mongodb.org/browse/SERVER-121912
+      GLIBC_TUNABLES: glibc.pthread.rseq=1
+    volumes: ["db:/data/db"]
+
+volumes: { db: {}, uploads: {}, models: {}, translate: {} }

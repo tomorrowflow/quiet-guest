@@ -5,7 +5,8 @@ import { browser } from '$app/environment';
 import { env } from '$env/dynamic/public';
 import { findCorrections } from './corrections';
 
-export let CLIENT_API_HOST = `${env.PUBLIC_API_HOST}`;
+// Empty if the backend is behind the address of the page, see install/Caddyfile.
+export let CLIENT_API_HOST = env.PUBLIC_API_HOST ?? '';
 
 // The state of a transcription's summary: {enabled, running, error, summary}.
 export const getSummary = async function (id) {
@@ -81,7 +82,7 @@ export const getFullTranscription = async function (id) {
     return res.json();
 };
 
-const apiHost = env.PUBLIC_API_HOST || "default_api_host_here"; 
+const apiHost = env.PUBLIC_API_HOST || "";
 export let CLIENT_WS_HOST = `${apiHost.replace("http://", "").replace("https://", "")}`;// URL Validator
 export const validateURL = function (url) {
     try {

@@ -168,6 +168,7 @@
                 ("busy", { model.show(busy, .connected) }),
                 ("lost", { model.show(nil, .lost, pending: pending, uploads: [pending[0].id: .init(error: "x"), pending[1].id: .init(progress: 0.4)]) }),
                 ("address", { model.show(nil, .lost, page: .address) }),
+                ("remote", { model.preview(address: "http://server:3000"); model.show(nil, .lost, page: .address) }),
                 ("stop", { model.show(busy, .connected, page: .stop(busy.live[0])) }),
                 ("room", { model.show(idle, .connected, page: .room); await model.room.test() }),
                 ("recording", { model.room.start(); model.show(idle, .connected); try? await Task.sleep(for: .seconds(2)) }),

@@ -21,7 +21,18 @@ final class AppModel {
     private(set) var uploads: [String: Upload] = [:]
     private(set) var failure: String? // of the last thing the user asked for
     private(set) var opensAtLogin = SMAppService.mainApp.status == .enabled
-    private(set) var address = UserDefaults.standard.string(forKey: "address") ?? AppModel.defaultAddress
+    private(set) var address = UserDefaults.standard.string(forKey: "address") ?? AppModel.localAddress
+    /// Nobody has said yet where the server is.
+    private var isNew: Bool { UserDefaults.standard.string(forKey: "address") == nil }
+
+    /// The installer writes down which port it used.
+    static var localAddress: String {
+        let settings = try? String(contentsOf: .homeDirectory.appendingPathComponent("quiet-guest/.env"), encoding: .utf8)
+        let port = settings?.split(separator: "\n").last { $0.hasPrefix("PORT=") }.flatMap { Int($0.dropFirst(5)) }
+        return port.map { "http://localhost:\($0)" } ?? defaultAddress
+    }
+
+    static func isLocal(_ address: String) -> Bool { ["localhost", "127.0.0.1"].contains(URL(string: address)?.host) }
 
     let room: Room
     private let store: RecordingStore
@@ -77,6 +88,8 @@ final class AppModel {
         guard !refreshing else { return }
         refreshing = true
         defer { refreshing = false }
+        // The server may have been installed in the meantime.
+        if isNew, server == nil { address = Self.localAddress }
         let asked = address
         do {
             if server == nil, let web = URL(string: asked) { server = await Server.find(for: web) }
@@ -124,19 +137,14 @@ final class AppModel {
         ask { try await $0.setPaused(!paused) }
     }
 
-    /// Returns false if this is not an address.
-    func setAddress(_ text: String) -> Bool {
-        var text = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        while text.hasSuffix("/") { text.removeLast() }
-        guard let url = URL(string: text), ["http", "https"].contains(url.scheme), url.host?.isEmpty == false else { return false }
-        UserDefaults.standard.set(text, forKey: "address")
-        address = text
+    func use(_ url: URL) {
+        address = url.absoluteString
+        UserDefaults.standard.set(address, forKey: "address")
         server = nil
         snapshot = nil
         connection = .connecting
         lastRefresh = .distantPast
         page = .menu
-        return true
     }
 
     // MARK: Room
@@ -215,6 +223,7 @@ final class AppModel {
             tick()
             if room.isRecording { page = .menu }
             if page == .room { Task { await room.test() } }
+            if page == .menu, isNew, connection == .lost, !room.isRecording { page = .address }
         } else {
             failure = nil
             // Do not listen while nobody can see it.
@@ -247,7 +256,7 @@ final class AppModel {
 
     /// The server may run in Docker on this Mac, which does not start by itself.
     var canStartDocker: Bool {
-        ["localhost", "127.0.0.1"].contains(URL(string: address)?.host)
+        Self.isLocal(address)
             && FileManager.default.fileExists(atPath: Self.docker.path)
             && NSRunningApplication.runningApplications(withBundleIdentifier: "com.docker.docker").isEmpty
     }
@@ -259,6 +268,23 @@ final class AppModel {
         NSWorkspace.shared.openApplication(at: Self.docker, configuration: options)
         startingUntil = Date().addingTimeInterval(Self.dockerTime)
         connection = .connecting
+    }
+
+    /// The installer asks its questions in the Terminal. It is opened from a copy, because
+    /// macOS blocks scripts inside an app that was downloaded.
+    func installServer() {
+        do {
+            guard let script = Bundle.main.url(forResource: "install", withExtension: "sh") else { throw CocoaError(.fileNoSuchFile) }
+            let copy = URL.applicationSupportDirectory.appendingPathComponent("Quiet Guest/Install Quiet Guest.command")
+            try Data(contentsOf: script).write(to: copy)
+            try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: copy.path)
+            NSWorkspace.shared.open([copy], withApplicationAt: URL(fileURLWithPath: "/System/Applications/Utilities/Terminal.app"), configuration: NSWorkspace.OpenConfiguration())
+            page = .menu
+            closePanel()
+        } catch {
+            page = .menu
+            failure = error.localizedDescription
+        }
     }
 
     /// Docker was started and the server needs a moment.
@@ -274,6 +300,8 @@ final class AppModel {
     }
 
     #if DEBUG
+        func preview(address: String) { self.address = address }
+
         func show(_ snapshot: Snapshot?, _ connection: Connection, page: Page = .menu, pending: [Recording] = [], uploads: [String: Upload] = [:]) {
             self.snapshot = snapshot
             self.connection = connection

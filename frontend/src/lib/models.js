@@ -1,3 +1,5 @@
+import { env } from '$env/dynamic/public';
+
 // The speech models offered in the forms. Keep in step with transcription-api/models.py
 // and, for the Parakeet languages, transcription-api/backends/parakeet.py.
 const WHISPER_LANGUAGES = [
@@ -14,7 +16,7 @@ const PARAKEET_LANGUAGES = {
 	'parakeet-tdt-0.6b-v2': ['en']
 };
 
-export const DEFAULT_MODEL = 'large-v3';
+export const DEFAULT_MODEL = env.PUBLIC_DEFAULT_MODEL || 'large-v3';
 
 export const MODEL_GROUPS = [
 	{

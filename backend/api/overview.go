@@ -51,6 +51,8 @@ func (s *Server) handleGetSystem(c *fiber.Ctx) error {
 		// Apps may send a recording again, see handlePostTranscription.
 		"recordings": true,
 		"meetings":   attendee.Enabled(), "summaries": summarize.Enabled(), "bytes": folderSize(os.Getenv("UPLOAD_DIR")),
+		// For apps that record before anything was chosen in the settings.
+		"device": os.Getenv("DEFAULT_DEVICE"), "model": os.Getenv("DEFAULT_MODEL"),
 	})
 }
 

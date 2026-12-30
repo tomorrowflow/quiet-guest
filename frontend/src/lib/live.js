@@ -35,7 +35,7 @@ export async function checkService() {
 
 async function loadLanguages() {
 	try {
-		const found = await (await fetch(`${env.PUBLIC_TRANSLATION_API_HOST}/languages`)).json();
+		const found = await (await fetch(`${env.PUBLIC_TRANSLATION_API_HOST ?? ''}/languages`)).json();
 		languages.set(Array.isArray(found) ? found : []);
 	} catch (err) {
 		languages.set([]);

@@ -1,0 +1,27 @@
+# Added by install.sh on computers with an NVIDIA graphics card.
+x-gpu: &gpu
+  resources:
+    reservations:
+      devices: [{ driver: nvidia, count: all, capabilities: [gpu] }]
+
+services:
+  app:
+    environment: { PUBLIC_WHISHPER_PROFILE: gpu }
+  backend:
+    environment: { DEFAULT_DEVICE: cuda }
+  api:
+    build: { dockerfile: Dockerfile.gpu }
+    deploy: *gpu
+  translate:
+    image: libretranslate/libretranslate:latest-cuda
+    tty: true
+    deploy: *gpu
+  # For summaries. Only runs if they were chosen.
+  ollama:
+    image: ollama/ollama:latest
+    restart: unless-stopped
+    profiles: [summaries]
+    deploy: *gpu
+    volumes: ["ollama:/root/.ollama"]
+
+volumes: { ollama: {} }

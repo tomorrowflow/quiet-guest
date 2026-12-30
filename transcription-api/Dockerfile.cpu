@@ -8,9 +8,17 @@ RUN export DEBIAN_FRONTEND=noninteractive \
     ffmpeg curl\
     && rm -rf /var/lib/apt/lists/*
 
+# 4 adds speaker detection, see Dockerfile.gpu. The torch from this index has no CUDA,
+# which would take several GB.
+ARG PYANNOTE=
+
 COPY requirements.txt requirements.txt
-RUN pip3 install -r requirements.txt
-RUN pip3 install python-multipart
+RUN pip3 install --no-cache-dir -r requirements.txt \
+    && pip3 install --no-cache-dir python-multipart \
+    && if [ "$PYANNOTE" = "4" ]; then \
+        pip3 install --no-cache-dir "torch==2.11.0" "torchaudio==2.11.0" --index-url https://download.pytorch.org/whl/cpu \
+        && pip3 install --no-cache-dir "pyannote.audio>=4,<5"; \
+    fi
 
 COPY . .
 

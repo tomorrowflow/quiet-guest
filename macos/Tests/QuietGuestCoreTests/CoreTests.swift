@@ -87,6 +87,24 @@ final class CoreTests: XCTestCase {
     func testCandidates() {
         XCTAssertEqual(Server.candidates(for: URL(string: "http://localhost:3000")!).map(\.absoluteString), ["http://localhost:3000", "http://localhost:8080"])
         XCTAssertEqual(Server.candidates(for: URL(string: "https://guest.example.com")!).map(\.absoluteString), ["https://guest.example.com", "https://guest.example.com:8080"])
+        XCTAssertEqual(Server.candidates(for: URL(string: "http://server:3001")!).map(\.absoluteString), ["http://server:3001", "http://server:8081", "http://server:8080"])
+    }
+
+    func testAddresses() {
+        let addresses = { Server.addresses(for: $0).map(\.absoluteString) }
+        XCTAssertEqual(addresses(" server "), ["https://server", "http://server", "http://server:3000", "http://server:3001"])
+        XCTAssertEqual(addresses("server:3100/"), ["https://server:3100", "http://server:3100"])
+        XCTAssertEqual(addresses("http://192.168.1.5"), ["http://192.168.1.5", "http://192.168.1.5:3000", "http://192.168.1.5:3001"])
+        XCTAssertEqual(addresses("https://guest.example.com/"), ["https://guest.example.com"])
+        for wrong in ["", "  ", "ftp://server", "http://", "two words"] { XCTAssertEqual(addresses(wrong), [], wrong) }
+    }
+
+    func testExposed() {
+        let exposed = { Server.isExposed(URL(string: $0)!) }
+        for safe in ["http://localhost:3000", "http://server:3000", "http://mac.local", "http://10.1.2.3", "http://172.20.0.1", "http://192.168.1.5:3000", "http://100.100.1.1", "http://a.b.ts.net", "https://guest.example.com", "http://[fe80::1]:3000"] {
+            XCTAssertFalse(exposed(safe), safe)
+        }
+        for open in ["http://guest.example.com:3000", "http://8.8.8.8", "http://172.32.0.1", "http://10.example.com"] { XCTAssertTrue(exposed(open), open) }
     }
 
     // MARK: News

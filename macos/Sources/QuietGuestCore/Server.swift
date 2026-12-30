@@ -130,32 +130,87 @@ public struct Server: Sendable {
     public let api: URL
     /// An older server would store a recording again each time it is sent.
     public let takesRecordings: Bool
+    /// What suits this server, until something else was chosen in the settings.
+    let device: String
+    let model: String
     let session: URLSession
 
-    init(api: URL, takesRecordings: Bool = false, session: URLSession = .shared) {
+    init(api: URL, takesRecordings: Bool = false, device: String? = nil, model: String? = nil, session: URLSession = .shared) {
         self.api = api
         self.takesRecordings = takesRecordings
+        self.device = device == "cuda" ? "cuda" : "cpu"
+        self.model = model.flatMap { $0.isEmpty ? nil : $0 } ?? "large-v3"
         self.session = session
     }
 
-    /// The backend is behind the address of the web app, or on port 8080 beside it.
+    /// The backend is behind the address of the web app, or beside it: on port 8080, or on
+    /// 8081 if the web app is on 3001 (docker-compose.local.yml).
     public static func candidates(for web: URL) -> [URL] {
         var parts = URLComponents(url: web, resolvingAgainstBaseURL: false)
-        parts?.port = 8080
         parts?.path = ""
-        return [web] + [parts?.url].compactMap { $0 }.filter { $0 != web }
+        let beside = (web.port == 3001 ? [8081, 8080] : [8080]).compactMap { port in
+            parts?.port = port
+            return parts?.url
+        }
+        return [web] + beside.filter { $0 != web }
     }
 
-    public static func find(for web: URL, session: URLSession = .shared) async -> Server? {
+    /// What somebody can mean who types an address, the best first. Empty if it is none.
+    public static func addresses(for text: String) -> [URL] {
+        var text = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        if text.hasSuffix("://") { return [] }
+        while text.hasSuffix("/") { text.removeLast() }
+        let typed = text.contains("://")
+        guard let first = URLComponents(string: typed ? text : "http://" + text), ["http", "https"].contains(first.scheme),
+              let host = first.host, !host.isEmpty else { return [] }
+        func with(_ scheme: String, _ port: Int?) -> URL? {
+            var parts = first
+            parts.scheme = scheme
+            parts.port = port
+            return parts.url
+        }
+        if first.port != nil { return (typed ? [first.url] : [with("https", first.port), first.url]).compactMap { $0 } }
+        if first.scheme == "https" { return [first.url].compactMap { $0 } }
+        return ((typed ? [] : [with("https", nil)]) + [first.url, with("http", 3000), with("http", 3001)]).compactMap { $0 }
+    }
+
+    /// Finds the server somebody means.
+    public static func locate(_ text: String, session: URLSession = .shared) async -> URL? {
+        let addresses = addresses(for: text)
+        return await withTaskGroup(of: (Int, Bool).self) { group in
+            for (number, address) in addresses.enumerated() {
+                group.addTask { (number, await find(for: address, timeout: 5, session: session) != nil) }
+            }
+            var found: [Int] = []
+            for await (number, works) in group where works { found.append(number) }
+            return found.min().map { addresses[$0] }
+        }
+    }
+
+    /// Whether the way to this address leaves the computer and the local network without
+    /// encryption, as far as the name tells.
+    public static func isExposed(_ address: URL) -> Bool {
+        guard address.scheme != "https", let host = address.host else { return false }
+        if !host.contains(".") || host.contains(":") { return false } // a name without a domain, or IPv6
+        if [".local", ".lan", ".home.arpa", ".internal", ".ts.net"].contains(where: host.lowercased().hasSuffix) { return false }
+        let numbers = host.split(separator: ".").map { Int($0) }
+        guard numbers.count == 4, let a = numbers[0], let b = numbers[1], numbers[2] != nil, numbers[3] != nil else { return true }
+        return !(a == 10 || a == 127 || a == 192 && b == 168 || a == 172 && (16 ... 31).contains(b)
+            || a == 169 && b == 254 || a == 100 && (64 ... 127).contains(b))
+    }
+
+    public static func find(for web: URL, timeout: TimeInterval = 10, session: URLSession = .shared) async -> Server? {
         struct System: Decodable {
             let bytes: Int
             let recordings: Bool?
+            let device: String?
+            let model: String?
         }
-        // If nothing answers at the address, whatever runs on port 8080 is something else.
-        guard (try? await session.data(for: URLRequest(url: web, timeoutInterval: 10))) != nil else { return nil }
+        // If there is no web page at the address, what runs on port 8080 does not belong to it.
+        guard let (_, page) = try? await session.data(for: URLRequest(url: web, timeoutInterval: timeout)), page.mimeType == "text/html" else { return nil }
         for url in candidates(for: web) {
             if let system = try? await Server(api: url, session: session).get("api/system", as: System.self) {
-                return Server(api: url, takesRecordings: system.recordings == true, session: session)
+                return Server(api: url, takesRecordings: system.recordings == true, device: system.device, model: system.model, session: session)
             }
         }
         return nil
@@ -234,8 +289,8 @@ public struct Server: Sendable {
             ("id", recording.id), ("title", recording.title),
             ("recordedAt", ISO8601DateFormatter().string(from: recording.startedAt)),
             ("language", settings.flatMap { $0.language.isEmpty ? nil : $0.language } ?? "auto"),
-            ("modelSize", settings.flatMap { $0.modelSize.isEmpty ? nil : $0.modelSize } ?? "large-v3"),
-            ("device", settings?.device == "cuda" ? "cuda" : "cpu"),
+            ("modelSize", settings.flatMap { $0.modelSize.isEmpty ? nil : $0.modelSize } ?? model),
+            ("device", settings.flatMap { $0.modelSize.isEmpty ? nil : $0.device } ?? device),
             ("beam_size", "5"), ("vad_filter", "true"), ("vad_threshold", "0.2"), ("diarize", "true"),
         ], file: sound, to: body)
 

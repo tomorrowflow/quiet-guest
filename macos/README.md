@@ -16,11 +16,24 @@ This writes `build/release/Quiet Guest.app`; move it to your Applications folder
 signed with your Apple Development certificate if you have one, or with `SIGN_IDENTITY`.
 Without a certificate, macOS asks for the microphone again after every build.
 
-The app expects the web pages at `http://localhost:3000` and the backend at the same address or
-beside it on port 8080. If nothing answers there, the menu offers to change the address.
+## The server
+
+The app looks for a server on the same Mac first. "Server…" in the menu changes that: enter the
+address you open in the browser, for example `http://server:3000`. The name alone is enough if
+the server uses one of the usual ports. If there is no server on this Mac yet, the app offers to
+[install it](../install/README.md) in the Terminal.
+
+The connection to a server in your own network is usually not encrypted. The app asks before it
+uses such an address anywhere else.
 
 The app opens at login until you switch that off in its menu. If the server runs in Docker on
 the same Mac, the app also starts Docker when it is opened.
+
+## For other people
+
+`./package.sh` makes `build/Quiet Guest.dmg` for Macs with Apple silicon and with Intel. It needs a
+"Developer ID Application" certificate. If the login for it is saved (see the top of the file), Apple
+checks the app, and it opens on other Macs without a warning.
 
 ## Recording in the room
 

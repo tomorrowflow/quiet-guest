@@ -53,42 +53,28 @@ The web pages are available in English, French, Italian, Portuguese and Spanish,
 
 ## Installation
 
-You need Docker with Compose and an NVIDIA graphics card with the [Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html).
+**1. The server.** It runs on Linux, best with an NVIDIA graphics card, or on a Mac. You need [Docker](https://docs.docker.com/get-started/get-docker/). This asks a few questions and then installs everything:
 
-1. Get the code and create the two settings files:
+```bash
+curl -fsSL https://raw.githubusercontent.com/tomorrowflow/whishper-reloaded/main/install/install.sh | bash
+```
 
-   ```bash
-   git clone https://github.com/tomorrowflow/whishper-reloaded.git
-   cd whishper-reloaded
-   cp example.backend.env .backend.env
-   cp example.frontend.env .frontend.env
-   ```
+Quiet Guest is then at `http://localhost:3000`. [More about the installation](install/README.md): what you need, updating, and removing it.
 
-2. Set these addresses in `.frontend.env`. If you open Quiet Guest from other computers, use the name of the server instead of `localhost`.
+**2. The Mac app**, if you like. It connects to a server on the same Mac or on another computer, and can start the installation above. [Build it](macos/README.md) with `macos/build.sh`.
 
-   ```env
-   PUBLIC_API_HOST=http://localhost:8081
-   PUBLIC_TRANSLATION_API_HOST=http://localhost:5001
-   PUBLIC_WHISHPER_PROFILE=gpu
-   ```
-
-3. For telling speakers apart, accept the terms of [speaker-diarization-community-1](https://huggingface.co/pyannote/speaker-diarization-community-1) on Hugging Face, and add an access token to `.backend.env`:
-
-   ```env
-   HF_TOKEN=<your token>
-   ```
-
-4. Build and start everything:
-
-   ```bash
-   docker compose -f docker-compose.local.yml up -d --build
-   ```
-
-Quiet Guest is then at `http://localhost:3001`. The first transcription with a model takes longer, because the model is downloaded first. Your recordings and the database are in `whishper_data`.
-
-- **`docker-compose.yml` and `docker-compose.gpu.yml` start Whishper Reloaded, not Quiet Guest.** They use the published images of that project, which have neither this design nor the features for meetings.
-- **Without an NVIDIA card**, there is no ready-made setup yet. `transcription-api/Dockerfile.cpu` transcribes on the processor, but cannot tell speakers apart.
 - **There are no user accounts.** Everybody who can open the page sees all recordings and can change the settings, so do not make it reachable from the internet.
+- **On a Mac**, Docker cannot use the graphics chip, so the server transcribes on the processor.
+- **`docker-compose.yml` and `docker-compose.gpu.yml` start Whishper Reloaded, not Quiet Guest.** They use the published images of that project.
+
+<details>
+<summary>Setting it up by hand</summary>
+
+`docker-compose.local.yml` builds everything for an NVIDIA graphics card, with the web pages on port 3001 and the backend on port 8081. Copy `example.backend.env` to `.backend.env` and `example.frontend.env` to `.frontend.env` first, and set `PUBLIC_API_HOST=http://<server>:8081`, `PUBLIC_TRANSLATION_API_HOST=http://<server>:5001` and `PUBLIC_WHISHPER_PROFILE=gpu` there.
+
+The parts can run on different computers: `ASR_ENDPOINT`, `TRANSLATION_ENDPOINT` and `DB_ENDPOINT` in `.backend.env` say where the others are.
+
+</details>
 
 ### The parts
 
@@ -98,10 +84,13 @@ Quiet Guest is then at `http://localhost:3001`. The first transcription with a m
 | `backend` | Recordings, meetings, calendar and summaries (Go) |
 | `transcription-api` | Speech recognition and speaker detection (Python) |
 | `macos` | The menu bar app (Swift) |
+| `install` | The installer for the server |
 
-MongoDB stores the data, and LibreTranslate translates. The parts can run on different computers: `ASR_ENDPOINT`, `TRANSLATION_ENDPOINT` and `DB_ENDPOINT` in `.backend.env` say where the others are.
+MongoDB stores the data, and LibreTranslate translates.
 
 ## Setting up the features
+
+The [installer](install/README.md) sets up online meetings and summaries. What it does not ask about, such as Outlook, goes into `~/quiet-guest/.env` instead of the files named below; then run `~/quiet-guest/quiet-guest start`.
 
 ### Recording online meetings
 
