@@ -172,4 +172,38 @@ final class CoreTests: XCTestCase {
     func testClock() {
         XCTAssertEqual([7, 754, 3723].map { clock($0) }, ["0:07", "12:34", "1:02:03"])
     }
+
+    func testAnnouncement() async throws {
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.protocolClasses = [Answers.self]
+        let server = Server(api: URL(string: "http://test")!, session: URLSession(configuration: configuration))
+        for (chosen, text, sound) in [("de", "Hallo", "sound of de"), ("", Announcement.silent.text, nil), ("xx", Announcement.silent.text, nil)] as [(String, String, String?)] {
+            Answers.paths = [
+                "/api/meetings/settings": #"{"settings":{"announcement":"\#(chosen)"},"announcements":[{"language":"en","text":"Hello"},{"language":"de","text":"Hallo"}]}"#,
+                "/api/announcements/de": "sound of de",
+            ]
+            let got = try await server.announcement()
+            XCTAssertEqual(got, Announcement(text: text, sound: sound.map { Data($0.utf8) }))
+            XCTAssertEqual(try JSONDecoder().decode(Announcement.self, from: JSONEncoder().encode(got)), got)
+        }
+        Answers.paths = [:] // an older server
+        do {
+            _ = try await server.announcement()
+            XCTFail("This must fail, so that the previous one is kept")
+        } catch {}
+    }
+}
+
+private final class Answers: URLProtocol {
+    nonisolated(unsafe) static var paths: [String: String] = [:]
+
+    override class func canInit(with _: URLRequest) -> Bool { true }
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+    override func stopLoading() {}
+    override func startLoading() {
+        let text = Self.paths[request.url!.path]
+        client?.urlProtocol(self, didReceive: HTTPURLResponse(url: request.url!, statusCode: text == nil ? 404 : 200, httpVersion: nil, headerFields: nil)!, cacheStoragePolicy: .notAllowed)
+        client?.urlProtocol(self, didLoad: Data((text ?? "Not Found").utf8))
+        client?.urlProtocolDidFinishLoading(self)
+    }
 }

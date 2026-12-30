@@ -127,7 +127,7 @@
 					headers: { 'Content-Type': 'application/json' },
 					body: JSON.stringify(settings)
 				});
-				toast.success($_('calendar.saved'), { id: 'settings' });
+				toast.success($_('calendar.saved'));
 			} catch (err) {
 				toast.error(`${$_('calendar.failed')}: ${err.message}`);
 			}
@@ -142,7 +142,7 @@
 					headers: { 'Content-Type': 'application/json' },
 					body: JSON.stringify({ announcement })
 				});
-				toast.success($_('calendar.saved'), { id: 'settings' });
+				toast.success($_('calendar.saved'));
 			} catch (err) {
 				announcement = meetings.settings.announcement;
 				throw err;
@@ -155,7 +155,7 @@
 			if (!res.ok) throw new Error(await res.text());
 			meetings.ownPicture = options.method === 'PUT';
 			pictureVersion++;
-			toast.success($_('calendar.saved'), { id: 'settings' });
+			toast.success($_('calendar.saved'));
 		});
 
 	async function choosePicture() {
@@ -193,7 +193,7 @@
 				} else {
 					voices = await switchVoices(true);
 				}
-				toast.success($_('calendar.saved'), { id: 'settings' });
+				toast.success($_('calendar.saved'));
 			} catch (err) {
 				recognize = voices.enabled;
 				throw err;
@@ -312,8 +312,8 @@
 			{/if}
 		</SettingsSection>
 
-		{#if meetings.enabled}
-			<SettingsSection title={$_('settings.inMeeting')} text={$_('settings.inMeetingIntro')}>
+		<SettingsSection title={$_('settings.inMeeting')} text={$_('settings.inMeetingIntro')}>
+			{#if meetings.enabled}
 				<div class="space-y-1.5">
 					<label class="text-sm font-semibold" for="bot-name">{$_('meetings.botName')}</label>
 					<Input id="bot-name" maxlength="60" bind:value={form.botName} on:change={save} />
@@ -349,38 +349,38 @@
 						{$_(meetings.ownPicture ? 'settings.pictureOwnHint' : 'settings.pictureHint')}
 					</p>
 				</div>
-				<div class="space-y-1.5">
-					<p class="text-sm font-semibold">{$_('settings.announcement')}</p>
-					<Chips
-						label={$_('settings.announcement')}
-						bind:value={announcement}
-						disabled={busy}
-						on:change={saveAnnouncement}
-						options={[
-							...meetings.announcements.map((a) => ({
-								value: a.language,
-								label: $_(`settings.languages.${a.language}`)
-							})),
-							{ value: '', label: $_('settings.announcementOff') }
-						]}
+			{/if}
+			<div class="space-y-1.5">
+				<p class="text-sm font-semibold">{$_('settings.announcement')}</p>
+				<Chips
+					label={$_('settings.announcement')}
+					bind:value={announcement}
+					disabled={busy}
+					on:change={saveAnnouncement}
+					options={[
+						...meetings.announcements.map((a) => ({
+							value: a.language,
+							label: $_(`settings.languages.${a.language}`)
+						})),
+						{ value: '', label: $_('settings.announcementOff') }
+					]}
+				/>
+			</div>
+			{#if chosen}
+				<blockquote lang={chosen.language} class="rounded-lg border border-border px-4 py-3">{chosen.text}</blockquote>
+				{#key chosen.language}
+					<!-- svelte-ignore a11y-media-has-caption -->
+					<audio
+						controls
+						preload="none"
+						class="w-full"
+						aria-label={$_('settings.listen')}
+						src="{CLIENT_API_HOST}/api/announcements/{chosen.language}"
 					/>
-				</div>
-				{#if chosen}
-					<blockquote lang={chosen.language} class="rounded-lg border border-border px-4 py-3">{chosen.text}</blockquote>
-					{#key chosen.language}
-						<!-- svelte-ignore a11y-media-has-caption -->
-						<audio
-							controls
-							preload="none"
-							class="w-full"
-							aria-label={$_('settings.listen')}
-							src="{CLIENT_API_HOST}/api/announcements/{chosen.language}"
-						/>
-					{/key}
-				{/if}
-				<p class="text-sm text-muted-foreground">{$_('settings.announcementHint')}</p>
-			</SettingsSection>
-		{/if}
+				{/key}
+			{/if}
+			<p class="text-sm text-muted-foreground">{$_('settings.announcementHint')}</p>
+		</SettingsSection>
 
 		<SettingsSection title={$_('settings.transcripts')} text={$_('settings.transcriptsIntro')}>
 			<div class="space-y-1.5">

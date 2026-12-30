@@ -41,6 +41,11 @@ private struct MenuPage: View {
         if room.isRecording {
             RoomStatus(model: model, room: room)
             Line()
+        } else if room.phase == .announcing {
+            Note(text: "Recording starts after the announcement", color: .live, strong: true)
+            Row(title: "Start now") { model.skipAnnouncement() }
+            Row(title: "Do not record") { model.discardRoom() }
+            Line()
         }
         switch model.connection {
         case .connected: if let snapshot = model.snapshot { Status(model: model, snapshot: snapshot) }
@@ -53,7 +58,7 @@ private struct MenuPage: View {
         if let failure = model.failure { Note(text: failure, color: .warn, strong: true) }
         Line()
 
-        if !room.isRecording { Row(title: "Record in the room…") { model.openRoom() } }
+        if !room.isPresent { Row(title: "Record in the room…") { model.openRoom() } }
         Group {
             if model.snapshot?.meetings.enabled != false {
                 Row(title: "Record a meeting link…") { model.open("/?new=meeting") }
@@ -113,7 +118,7 @@ private struct Status: View {
         ForEach(snapshot.failed) { meeting in
             Row(title: meeting.title, detail: "Not recorded", detailColor: .warn) { model.open("/") }
         }
-        if snapshot.live.isEmpty, !model.room.isRecording { Note(text: "Nothing is being recorded", color: .secondary) }
+        if snapshot.live.isEmpty, !model.room.isPresent { Note(text: "Nothing is being recorded", color: .secondary) }
         if let next = snapshot.next(after: now), let time = next.joinAt {
             Note(text: "Next: \(next.title), \(time.formatted(date: .omitted, time: .shortened))", color: .secondary)
         }
@@ -168,7 +173,7 @@ private struct RoomStatus: View {
 
     var body: some View {
         HStack {
-            Text(room.phase == .paused ? "Paused" : "Recording in the room")
+            Text(room.announcement != nil ? "Announcing" : room.phase == .paused ? "Paused" : "Recording in the room")
                 .fontWeight(.semibold)
                 .foregroundStyle(room.phase == .paused ? Color.warn : .live)
             Spacer()
@@ -182,6 +187,7 @@ private struct RoomStatus: View {
         if let problem = room.problem { Note(text: problem, color: .warn, strong: true) }
         Row(title: "Stop and transcribe") { model.finishRoom() }
         Row(title: room.phase == .paused ? "Continue" : "Pause") { room.togglePause() }
+        Row(title: "Announce again") { model.announce() }.disabled(room.announcement != nil)
         Row(title: "Delete this recording…") { model.page = .discard }
     }
 }
@@ -240,17 +246,18 @@ private struct RoomPage: View {
                         Text(problem).foregroundStyle(Color.warn).fixedSize(horizontal: false, vertical: true)
                     }
                 }
-                Text("Nobody else can see that you are recording. Tell everyone in the room and make sure they agree.")
+                if let problem = model.speakerProblem {
+                    Text(problem).foregroundStyle(Color.warn).fixedSize(horizontal: false, vertical: true)
+                }
+                Text((model.announcement.sound == nil ? "The announcement is shown on your screen, not spoken." : "The recording is announced first.")
+                    + " A sign on the screen then shows that you are recording. Make sure everyone in the room agrees.")
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
             HStack {
                 Spacer()
                 Button("Cancel", action: model.leaveRoom).keyboardShortcut(.cancelAction)
-                Button("Start recording") {
-                    room.start()
-                    if room.isRecording { model.page = .menu }
-                }
+                Button("Start recording", action: model.announce)
                 .keyboardShortcut(.defaultAction)
                 .disabled(room.phase != .testing)
             }

@@ -1,7 +1,6 @@
 <script>
 	import '../app.css';
 	import { onMount } from 'svelte';
-	import { Toaster } from 'svelte-french-toast';
 	import { _ } from 'svelte-i18n';
 	import { AudioLines, BookA, CalendarDays, ListTodo, SlidersHorizontal } from 'lucide-svelte';
 	import { page } from '$app/stores';
@@ -14,6 +13,7 @@
 	import ModalTranscriptionForm from '$lib/components/ModalTranscriptionForm.svelte';
 	import ModalTranslationForm from '$lib/components/ModalTranslationForm.svelte';
 	import ModalUploadJSON from '$lib/components/ModalUploadJSON.svelte';
+	import Notices from '$lib/components/Notices.svelte';
 	import Banner from '$lib/components/ui/Banner.svelte';
 	import Logo from '$lib/components/ui/Logo.svelte';
 
@@ -44,12 +44,7 @@
 	}
 </script>
 
-<Toaster
-	toastOptions={{
-		style:
-			'background: var(--foreground); color: var(--background); border-radius: var(--radius); font-weight: 600;'
-	}}
-/>
+<Notices />
 <ModalDownloadOptions bind:open={open.export} tr={subject} preferredFormat={format} />
 <ModalRenameFile bind:open={open.rename} tr={subject} />
 <ModalUploadJSON bind:open={open.json} tr={subject} />

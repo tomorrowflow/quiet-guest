@@ -7,6 +7,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var model: AppModel!
     private var notifier: Notifier?
     private var flyout: Flyout!
+    private var guest: GuestWindow!
     private let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
     private var shown = ""
 
@@ -32,6 +33,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         model.closePanel = { [weak self] in self?.flyout.close() }
 
+        guest = GuestWindow(model)
         flyout = Flyout(Panel(model: model))
         flyout.onClose = { [weak self] in
             self?.item.button?.highlight(false)
@@ -104,8 +106,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 model.openRoom()
                 try? await Task.sleep(for: .seconds(1))
                 say("room")
-                model.room.start()
-                model.page = .menu
+                model.announce()
+                model.skipAnnouncement()
+                open(at: place)
                 try? await Task.sleep(for: .seconds(2))
                 say("recording")
                 model.panel(open: false)
@@ -128,10 +131,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func update() {
         let room = model.room
+        guest.follow()
         let text: String, spoken: String, color: NSColor
         if room.isRecording {
             (text, color) = (" ● " + clock(room.seconds), room.phase == .paused || room.problem != nil ? .hex(0xD98A1C) : .hex(0xE0452A))
             spoken = room.phase == .paused ? "recording paused" : "recording in the room"
+        } else if room.phase == .announcing {
+            (text, color, spoken) = (" ●", .hex(0xD98A1C), "announcing the recording")
         } else if model.needsAttention {
             (text, color, spoken) = (" ●", .hex(0xD98A1C), "needs attention")
         } else if model.snapshot?.live.contains(where: { $0.phase == "recording" }) == true {
@@ -161,7 +167,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         return alert.runModal() == .alertSecondButtonReturn ? .terminateNow : .terminateCancel
     }
 
-    func applicationWillTerminate(_: Notification) { model?.room.stop() }
+    func applicationWillTerminate(_: Notification) { _ = model?.room.stop() }
 }
 
 let app = NSApplication.shared

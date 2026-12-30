@@ -35,6 +35,7 @@
 
         /// True if it only draws pictures.
         static func run(_ model: AppModel) -> Bool {
+            setvbuf(stdout, nil, _IONBF, 0)
             if let path = value("QG_SOUND") {
                 // Test sounds must never reach the real server.
                 precondition(model.address != AppModel.defaultAddress, "Give a test server with -address")
@@ -47,11 +48,18 @@
             }
             if let seconds = value("QG_RECORD").flatMap(Double.init) {
                 Task {
-                    // Records once, sends it and quits.
+                    // Records once, sends it and quits. Never to the server that is really used.
                     model.begin()
+                    for _ in 0 ..< 50 where model.server == nil { try? await Task.sleep(for: .milliseconds(100)) }
+                    guard let port = model.server?.api.port, port != 8080 else {
+                        print("no test server:", model.server?.api.absoluteString ?? "none")
+                        exit(1)
+                    }
                     await model.room.test()
                     model.room.title = "Test: in the room"
-                    model.room.start()
+                    model.announce()
+                    print("announced for", model.room.announcement ?? 0, "|", Speaker.description)
+                    while model.room.phase == .announcing { try? await Task.sleep(for: .milliseconds(50)) }
                     try? await Task.sleep(for: .seconds(seconds))
                     if value("QG_CRASH") != nil { kill(getpid(), SIGKILL) }
                     print("recorded", model.room.seconds, model.room.problem ?? "no problem")
@@ -70,7 +78,7 @@
 
         private static func finish(_ model: AppModel) async {
             for _ in 0 ..< 100 where !model.pending.isEmpty { try? await Task.sleep(for: .milliseconds(200)) }
-            print("not sent:", model.pending.map(\.title), model.uploads.values.compactMap(\.error))
+            print("not sent:", model.pending.map(\.title), model.uploads.values.compactMap(\.error), "|", model.failure ?? "no failure", "| on the server:", model.snapshot?.transcripts.map(\.title) ?? [])
             NSApp.terminate(nil)
         }
 
@@ -82,7 +90,7 @@
                 ("1-lost", { model.show(nil, .lost) }),
                 ("2-idle", { model.show(idle, .connected) }),
                 ("3-room", { model.page = .room; await model.room.test() }),
-                ("4-recording", { model.room.start(); model.page = .menu }),
+                ("4-recording", { _ = model.room.start(); model.page = .menu }),
                 ("5-reopened", { flyout.close(); try? await Task.sleep(for: .seconds(1)); flyout.open(at: NSPoint(x: screen.midX, y: screen.maxY - 10)) }),
                 ("6-discard", { model.page = .discard }),
                 ("7-back", { model.page = .menu }),
@@ -115,6 +123,8 @@
                     try? image.representation(using: .png, properties: [:])?.write(to: folder.appendingPathComponent("click-\(step).png"))
                 }
             }
+            model.closePanel = { flyout.close() }
+            flyout.onClose = { model.panel(open: false) }
             for (number, screen) in NSScreen.screens.map(\.frame).enumerated() {
                 model.discardRoom()
                 flyout.close()
@@ -124,6 +134,10 @@
                 try? await Task.sleep(for: .milliseconds(500))
                 look("\(number)-room", model.page == .room)
                 await click(265, 33) // Start recording
+                print(model.room.phase == .announcing && !flyout.isVisible ? "ok" : "WRONG", "\(number)-announcing")
+                model.skipAnnouncement()
+                flyout.open(at: NSPoint(x: screen.midX, y: screen.maxY - 10))
+                try? await Task.sleep(for: .milliseconds(500))
                 look("\(number)-recording", model.room.isRecording && model.page == .menu)
                 if number == 0 {
                     // Another microphone in the middle: the recording goes on.
@@ -133,14 +147,97 @@
                     look("other-microphone", model.room.recording?.id == id && model.room.seconds - before > 0.7 && model.room.problem == nil)
                     model.room.microphoneID = nil
                 }
-                await click(100, flyout.frame.height - 177) // Delete this recording…
+                await click(100, flyout.frame.height - 205) // Delete this recording…
                 look("\(number)-discard", model.page == .discard)
                 await click(265, 33) // Delete
                 look("\(number)-deleted", !model.room.isRecording && model.page == .menu)
             }
             flyout.close()
             model.discardRoom()
+            await guest(model, to: folder)
             NSApp.terminate(nil)
+        }
+
+        /// Clicks through the guest on the screen.
+        private static func guest(_ model: AppModel, to folder: URL) async {
+            for key in ["guestPlace", "smallGuest"] { UserDefaults.standard.removeObject(forKey: key) }
+            model.isSmall = false
+            let room = model.room, window = GuestWindow(model)
+            let following = Task { while !Task.isCancelled { window.follow(); try? await Task.sleep(for: .milliseconds(30)) } }
+            defer { following.cancel() }
+            func look(_ step: String, _ done: Bool, _ size: Guest.Size?) {
+                let screen = NSScreen.screens.first { $0.visibleFrame.contains(window.frame) }
+                let right = done && window.shown == size && window.isVisible == (size != nil) && (size == nil || screen != nil)
+                print(right ? "ok" : "WRONG", "guest", step, "|", room.phase, window.frame, "key:", window.isKeyWindow)
+                guard size != nil, let view = window.contentView, let image = view.bitmapImageRepForCachingDisplay(in: view.bounds) else { return }
+                view.cacheDisplay(in: view.bounds, to: image)
+                try? image.representation(using: .png, properties: [:])?.write(to: folder.appendingPathComponent("guest-\(step).png"))
+            }
+            func click(_ x: CGFloat, _ y: CGFloat) async {
+                for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
+                    let event = NSEvent.mouseEvent(with: type, location: NSPoint(x: x, y: y), modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1)!
+                    NSApp.postEvent(event, atStart: false)
+                    try? await Task.sleep(for: .milliseconds(80))
+                }
+                try? await Task.sleep(for: .milliseconds(400))
+            }
+            func begin() async {
+                await room.test()
+                model.announce()
+                try? await Task.sleep(for: .milliseconds(500))
+            }
+            model.preview(.silent)
+            await begin()
+            look("card", room.phase == .announcing, .card)
+            model.preview(.silent, problem: "“MacBook Pro Speakers” is muted or very quiet, so the room may not hear the announcement.")
+            try? await Task.sleep(for: .milliseconds(300))
+            look("card-problem", window.frame.height > 470, .card)
+            await click(280, 92) // Do not record
+            look("declined", room.phase == .off && model.pending.isEmpty, nil)
+            await begin()
+            await click(410, 92) // Start now
+            look("tile", room.phase == .recording && !window.isKeyWindow, .tile)
+            let corner = NSPoint(x: window.frame.maxX, y: window.frame.minY)
+            await click(60, 67) // Pause
+            look("paused", room.phase == .paused, .tile)
+            let still = room.seconds
+            await click(140, 26) // Announce again, while it is paused
+            look("again", room.phase == .paused && room.announcement != nil, .card)
+            await click(350, 92) // Close
+            look("closed", room.phase == .paused && room.seconds == still, .tile)
+            await click(60, 67) // Continue
+            look("continued", room.phase == .recording && room.seconds > still, .tile)
+            await click(252, 67) // smaller
+            look("small", room.phase == .recording && window.frame.maxX == corner.x && window.frame.minY == corner.y, .label)
+            await click(60, 20)
+            look("large", window.frame.maxX == corner.x && window.frame.minY == corner.y, .tile)
+            // Somewhere else, it stays there and grows into the screen.
+            let area = NSScreen.screens[0].visibleFrame, start = window.frame.origin
+            window.drag(true, to: NSPoint(x: start.x + 100, y: start.y + 200))
+            window.drag(true, to: NSPoint(x: area.minX + 140, y: area.maxY - window.frame.height + 170))
+            window.drag(false, to: .zero)
+            let top = NSPoint(x: window.frame.minX, y: window.frame.maxY)
+            model.isSmall = true
+            try? await Task.sleep(for: .milliseconds(300))
+            look("moved", window.frame.minX == top.x && window.frame.maxY == top.y, .label)
+            model.isSmall = false
+            // Spoken: the sound of the file, without volume.
+            if let path = value("QG_VOICE"), let sound = try? Data(contentsOf: URL(fileURLWithPath: path)) {
+                model.preview(Announcement(text: "Spoken", sound: sound))
+                model.announce()
+                try? await Task.sleep(for: .milliseconds(600))
+                let before = room.seconds, length = room.announcement ?? 0
+                look("spoken", length > 7 && length < 12, .tile)
+                model.preview(model.announcement, problem: "“MacBook Pro Speakers” is muted or very quiet, so the room may not hear the announcement.")
+                try? await Task.sleep(for: .milliseconds(300))
+                look("problem", window.frame.height > 270, .tile)
+                try? await Task.sleep(for: .seconds(length - 0.8))
+                let held = room.seconds == before
+                try? await Task.sleep(for: .seconds(1.5))
+                look("afterwards", held && room.announcement == nil && room.seconds > before, .tile)
+            }
+            await click(170, 67) // Stop
+            look("stopped", room.phase == .off && model.pending.count == 1, nil)
         }
 
         private static func draw(_ model: AppModel, to folder: URL) async {
@@ -179,7 +276,7 @@
                 ("remote", { model.preview(address: "http://server:3000"); model.show(nil, .lost, page: .address) }),
                 ("stop", { model.show(busy, .connected, page: .stop(busy.live[0])) }),
                 ("room", { model.show(idle, .connected, page: .room); await model.room.test() }),
-                ("recording", { model.room.start(); model.show(idle, .connected); try? await Task.sleep(for: .seconds(2)) }),
+                ("recording", { _ = model.room.start(); model.show(idle, .connected); try? await Task.sleep(for: .seconds(2)) }),
                 ("discard", { model.page = .discard }),
             ]
             for (name, prepare) in shots {

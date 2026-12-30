@@ -52,7 +52,12 @@ GitHub as `Quiet-Guest.dmg`, which is the name the download link uses. Its tag m
 - The Mac does not fall asleep by itself while it records. Closing the lid still interrupts it.
 - The microphone can be chosen before and during the recording. Until then, it is the one the system uses.
 - Language and speech model are those in the settings of Quiet Guest.
-- Nobody else can see that you are recording, so tell everyone in the room.
+- The recording is announced first, in the language chosen under "Settings" on the web pages. If the
+  announcement is switched off there, it is only shown on the screen. Recording starts afterwards.
+- If the sound goes to headphones, the announcement is played on the loudspeakers of the Mac.
+- While it records, the guest stays visible on top of all windows. Drag it where you like, or make
+  it smaller. "Announce again" is for people who come later; nothing is recorded meanwhile.
+- Still make sure that everyone in the room agrees.
 
 ## Test
 

@@ -6,7 +6,7 @@ import QuietGuestCore
 /// Records what is said in the room.
 @MainActor @Observable
 final class Room {
-    enum Phase { case off, testing, recording, paused }
+    enum Phase { case off, testing, announcing, recording, paused }
 
     private(set) var phase = Phase.off
     private(set) var level = 0.0
@@ -16,6 +16,10 @@ final class Room {
     private(set) var denied = false
     private(set) var recording: Recording?
     var title = ""
+    /// Seconds until the recording starts or goes on after the announcement.
+    private(set) var announcement: Double?
+    private var announcedAt = Date()
+    var onAnnounced: () -> Void = {}
 
     /// nil for the microphone of the system.
     var microphoneID: String? = UserDefaults.standard.string(forKey: "microphone") {
@@ -26,6 +30,8 @@ final class Room {
     }
 
     var isRecording: Bool { phase == .recording || phase == .paused }
+    /// Whether the guest is to be seen on the screen.
+    var isPresent: Bool { isRecording || phase == .announcing }
     static let defaultTitle = "Meeting in the room"
     private static let noSound: TimeInterval = 3 // until the microphone is started again
     private static let quiet: TimeInterval = 20
@@ -64,23 +70,38 @@ final class Room {
         self.timer = timer
     }
 
-    func start() {
-        guard phase == .testing else { return }
+    /// Nothing is recorded meanwhile. Before the first time, `onAnnounced` has to start it.
+    func announce(for seconds: TimeInterval) {
+        guard phase == .testing || isRecording else { return }
+        if phase == .testing { phase = .announcing }
+        announcedAt = Date().addingTimeInterval(seconds)
+        announcement = seconds
+        writer.setPaused(true)
+    }
+
+    func endAnnouncement() {
+        guard announcement != nil else { return }
+        announcement = nil
+        writer.setPaused(phase == .paused)
+        if phase == .announcing { onAnnounced() }
+    }
+
+    /// Returns why it cannot start.
+    func start() -> String? {
+        guard phase == .testing || phase == .announcing else { return nil }
         let name = title.trimmingCharacters(in: .whitespacesAndNewlines)
         let new = Recording(title: name.isEmpty ? Self.defaultTitle : name)
         do {
             let free = try store.folder.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey])
                 .volumeAvailableCapacityForImportantUsage ?? .max
             guard free > Self.neededBytes else {
-                problem = "Less than 1 GB is free on this Mac."
-                return
+                return "Less than 1 GB is free on this Mac."
             }
             try store.save(new)
             try writer.open(store.samples(of: new.id))
         } catch {
             store.delete(new.id)
-            problem = error.localizedDescription
-            return
+            return error.localizedDescription
         }
         recording = new
         seconds = 0
@@ -90,12 +111,13 @@ final class Room {
         activity = ProcessInfo.processInfo.beginActivity(
             options: [.userInitiated, .idleSystemSleepDisabled], reason: "Recording in the room"
         )
+        return nil
     }
 
     func togglePause() {
         guard isRecording else { return }
         phase = phase == .paused ? .recording : .paused
-        writer.setPaused(phase == .paused)
+        writer.setPaused(phase == .paused || announcement != nil)
     }
 
     /// Stops the microphone. Returns the recording, if there was one.
@@ -113,6 +135,7 @@ final class Room {
             recording = nil
             problem = nil
             title = ""
+            announcement = nil
             level = 0
         }
         return recording
@@ -132,6 +155,10 @@ final class Room {
         let now = Date()
         seconds = state.seconds
         level = phase == .paused ? 0 : state.level
+        if announcement != nil {
+            announcement = max(announcedAt.timeIntervalSince(now), 0)
+            if now >= announcedAt { endAnnouncement() }
+        }
         let lastBlock = max(state.lastBlock ?? .distantPast, sourceStarted)
         let lastSound = max(state.lastSound ?? .distantPast, sourceStarted)
         if let error = state.error {

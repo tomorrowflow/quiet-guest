@@ -171,7 +171,7 @@ Nordwind AG,Nord Wint|Nordwint,Customer
 
 ## Mac app
 
-The [menu bar app](macos/README.md) shows what is being recorded and what comes next, and records in the room with the microphone. It also tells you when somebody has to let the guest in, or when a transcript is ready.
+The [menu bar app](macos/README.md) shows what is being recorded and what comes next, and records in the room with the microphone. It announces such a recording, too, and stays visible on the screen meanwhile. It also tells you when somebody has to let the guest in, or when a transcript is ready.
 
 ![The menu, the window for recording in the room, and the menu during a recording](docs/screenshots/menu-bar.png)
 

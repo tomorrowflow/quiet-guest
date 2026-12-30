@@ -35,8 +35,15 @@ final class AppModel {
     static func isLocal(_ address: String) -> Bool { ["localhost", "127.0.0.1"].contains(URL(string: address)?.host) }
 
     let room: Room
+    private(set) var announcement: Announcement
+    /// Shown while recording, with a click.
+    var isSmall = UserDefaults.standard.bool(forKey: "smallGuest") {
+        didSet { UserDefaults.standard.set(isSmall, forKey: "smallGuest") }
+    }
+    private(set) var speakerProblem: String?
+    private let speaker = Speaker()
     private let store: RecordingStore
-    private var server: Server?
+    private(set) var server: Server?
     private var sending = false
     private var refreshing = false
     private var panelOpen = false
@@ -52,9 +59,23 @@ final class AppModel {
     init(store: RecordingStore) {
         self.store = store
         room = Room(store: store)
+        let saved = try? Data(contentsOf: Self.announcementFile(store))
+        announcement = saved.flatMap { try? JSONDecoder().decode(Announcement.self, from: $0) } ?? .silent
         room.onReminder = { [weak self] time in
             self?.notify(News(id: "room" + time, title: "Still recording in the room", body: "For \(time) so far.", path: "/"))
         }
+        room.onAnnounced = { [weak self] in self?.startRoom() }
+    }
+
+    private static func announcementFile(_ store: RecordingStore) -> URL {
+        store.folder.deletingLastPathComponent().appendingPathComponent("announcement.json")
+    }
+
+    /// Kept, because recording also works without a server.
+    private func loadAnnouncement() async {
+        guard let server, let new = try? await server.announcement(), new != announcement else { return }
+        announcement = new
+        try? JSONEncoder().encode(new).write(to: Self.announcementFile(store), options: .atomic)
     }
 
     func begin() {
@@ -105,6 +126,7 @@ final class AppModel {
                 startingUntil = .distantPast
                 triedDocker = true
                 send()
+                Task { await loadAnnouncement() }
             }
         } catch {
             guard asked == address else { return }
@@ -151,16 +173,46 @@ final class AppModel {
 
     func openRoom() {
         page = .room
+        speakerProblem = announcement.sound == nil ? nil : Speaker.problem
         Task { await room.test() }
+        Task {
+            await loadAnnouncement()
+            speakerProblem = announcement.sound == nil ? nil : Speaker.problem
+        }
+    }
+
+    /// Before a recording, and again for those who come later.
+    func announce() {
+        guard room.phase == .testing || room.isRecording, room.announcement == nil else { return }
+        speakerProblem = announcement.sound == nil ? nil : Speaker.problem
+        let spoken = announcement.sound.flatMap { speaker.say($0) }
+        // Long enough to read it if nobody says it.
+        room.announce(for: spoken.map { $0 + 0.5 } ?? 6)
+        page = .menu
+        closePanel()
+    }
+
+    /// Nobody waits for the end of the announcement.
+    func skipAnnouncement() {
+        speaker.stop()
+        room.endAnnouncement()
+    }
+
+    private func startRoom() {
+        guard let problem = room.start() else { return }
+        room.stop()
+        failure = problem
+        notify(News(id: "room" + UUID().uuidString, title: "Not recording", body: problem, path: "/"))
     }
 
     func leaveRoom() {
-        if !room.isRecording { room.stop() }
+        if !room.isPresent { room.stop() }
         page = .menu
     }
 
     func finishRoom() {
         page = .menu
+        speaker.stop()
         guard let recording = room.stop() else { return }
         pending = store.all()
         uploads[recording.id] = nil
@@ -169,6 +221,7 @@ final class AppModel {
 
     func discardRoom() {
         page = .menu
+        speaker.stop()
         guard let recording = room.stop() else { return }
         store.delete(recording.id)
     }
@@ -221,13 +274,13 @@ final class AppModel {
             opensAtLogin = SMAppService.mainApp.status == .enabled
             lastRefresh = .distantPast
             tick()
-            if room.isRecording { page = .menu }
+            if room.isPresent { page = .menu }
             if page == .room { Task { await room.test() } }
-            if page == .menu, isNew, connection == .lost, !room.isRecording { page = .address }
+            if page == .menu, isNew, connection == .lost, !room.isPresent { page = .address }
         } else {
             failure = nil
             // Do not listen while nobody can see it.
-            if !room.isRecording { room.stop() }
+            if !room.isPresent { room.stop() }
             if page != .room { page = .menu }
         }
     }
@@ -301,6 +354,7 @@ final class AppModel {
 
     #if DEBUG
         func preview(address: String) { self.address = address }
+        func preview(_ announcement: Announcement, problem: String? = nil) { (self.announcement, speakerProblem) = (announcement, problem) }
 
         func show(_ snapshot: Snapshot?, _ connection: Connection, page: Page = .menu, pending: [Recording] = [], uploads: [String: Upload] = [:]) {
             self.snapshot = snapshot
