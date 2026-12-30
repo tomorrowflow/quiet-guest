@@ -1,3 +1,4 @@
+import CoreAudio
 import AVFoundation
 @testable import QuietGuestCore
 import XCTest
@@ -171,6 +172,17 @@ final class CoreTests: XCTestCase {
 
     func testClock() {
         XCTAssertEqual([7, 754, 3723].map { clock($0) }, ["0:07", "12:34", "1:02:03"])
+    }
+
+    func testMicrophoneForRoom() {
+        let mac = AudioInput(id: "mac", transport: kAudioDeviceTransportTypeBuiltIn)
+        let pods = AudioInput(id: "pods", transport: kAudioDeviceTransportTypeBluetooth)
+        let usb = AudioInput(id: "usb", transport: kAudioDeviceTransportTypeUSB)
+        XCTAssertEqual(AudioInput.forRoom(system: pods, all: [usb, pods, mac], lidClosed: false), mac)
+        XCTAssertEqual(AudioInput.forRoom(system: pods, all: [usb, pods, mac], lidClosed: true), pods)
+        XCTAssertEqual(AudioInput.forRoom(system: pods, all: [usb, pods], lidClosed: false), pods) // Mac mini
+        XCTAssertEqual(AudioInput.forRoom(system: usb, all: [usb, pods, mac], lidClosed: false), usb)
+        XCTAssertNil(AudioInput.forRoom(system: nil, all: [], lidClosed: false))
     }
 
     func testAnnouncement() async throws {

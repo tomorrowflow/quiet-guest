@@ -51,6 +51,8 @@ GitHub as `Quiet-Guest.dmg`, which is the name the download link uses. Its tag m
 - A recording survives a crash. It is sent when the app is opened the next time.
 - The Mac does not fall asleep by itself while it records. Closing the lid still interrupts it.
 - The microphone can be chosen before and during the recording. Until then, it is the one the system uses.
+  If that belongs to Bluetooth headphones, the Mac uses its own instead: theirs hears mostly whoever wears
+  them, and opening it interrupts their sound. They can still be chosen.
 - Language and speech model are those in the settings of Quiet Guest.
 - The recording is announced first, in the language chosen under "Settings" on the web pages. If the
   announcement is switched off there, it is only shown on the screen. Recording starts afterwards.

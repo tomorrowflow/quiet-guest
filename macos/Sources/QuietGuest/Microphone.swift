@@ -1,4 +1,5 @@
 import AVFoundation
+import IOKit
 import QuietGuestCore
 
 /// Something that sends samples in `SoundFormat` to a writer.
@@ -17,13 +18,28 @@ final class Microphone: NSObject, SoundSource, AVCaptureAudioDataOutputSampleBuf
         AVCaptureDevice.DiscoverySession(deviceTypes: [.microphone], mediaType: .audio, position: .unspecified).devices
     }
 
-    /// What can be chosen, and the name of the one the system uses.
+    /// Used if nobody chose one.
+    private static var standard: AVCaptureDevice? {
+        let input = { (device: AVCaptureDevice) in AudioInput(id: device.uniqueID, transport: UInt32(bitPattern: device.transportType)) }
+        let system = AVCaptureDevice.default(for: .audio), all = all
+        let chosen = AudioInput.forRoom(system: system.map(input), all: all.map(input), lidClosed: lidClosed)
+        return all.first { $0.uniqueID == chosen?.id } ?? system
+    }
+
+    private static var lidClosed: Bool {
+        let power = IOServiceGetMatchingService(kIOMainPortDefault, IOServiceMatching("IOPMrootDomain"))
+        guard power != 0 else { return false }
+        defer { IOObjectRelease(power) }
+        return IORegistryEntryCreateCFProperty(power, "AppleClamshellState" as CFString, nil, 0)?.takeRetainedValue() as? Bool ?? false
+    }
+
+    /// What can be chosen, and the name of the one that is used otherwise.
     static var choices: ([(id: String, name: String)], String) {
         #if DEBUG
             // Pictures for the README do not show the devices of whoever makes them.
             if ProcessInfo.processInfo.environment["QG_PICTURES"] != nil { return ([("a", "MacBook Pro Microphone"), ("b", "Conference Speaker")], "MacBook Pro Microphone") }
         #endif
-        return (all.map { ($0.uniqueID, $0.localizedName) }, AVCaptureDevice.default(for: .audio)?.localizedName ?? "")
+        return (all.map { ($0.uniqueID, $0.localizedName) }, standard?.localizedName ?? "")
     }
 
     private let device: AVCaptureDevice?
@@ -31,9 +47,9 @@ final class Microphone: NSObject, SoundSource, AVCaptureAudioDataOutputSampleBuf
     private let queue = DispatchQueue(label: "microphone", qos: .userInitiated)
     private var writer: SoundWriter?
 
-    /// Uses the microphone of the system if there is none with this ID, or not any more.
+    /// Uses the standard one if there is none with this ID, or not any more.
     init(id: String?) {
-        device = id.flatMap { id in Self.all.first { $0.uniqueID == id } } ?? .default(for: .audio)
+        device = id.flatMap { id in Self.all.first { $0.uniqueID == id } } ?? Self.standard
     }
 
     var name: String { device?.localizedName ?? "No microphone" }

@@ -200,10 +200,10 @@ private struct MicrophonePicker: View {
 
     var body: some View {
         Picker("Microphone", selection: $room.microphoneID) {
-            Text(standard.isEmpty ? "Same as the system" : "System: \(standard)").tag(String?.none)
+            Text(standard.isEmpty ? "Automatic" : "Automatic: \(standard)").tag(String?.none)
             Divider()
             ForEach(microphones, id: \.id) { Text($0.name).tag(Optional($0.id)) }
-            // Until it is back, the one of the system is used.
+            // Until it is back, the standard one is used.
             if let id = room.microphoneID, !microphones.contains(where: { $0.id == id }) {
                 Text("Not connected, using \(standard)").tag(Optional(id))
             }

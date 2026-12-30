@@ -21,7 +21,7 @@ final class Room {
     private var announcedAt = Date()
     var onAnnounced: () -> Void = {}
 
-    /// nil for the microphone of the system.
+    /// nil if nobody chose one.
     var microphoneID: String? = UserDefaults.standard.string(forKey: "microphone") {
         didSet {
             UserDefaults.standard.set(microphoneID, forKey: "microphone")
@@ -34,6 +34,7 @@ final class Room {
     var isPresent: Bool { isRecording || phase == .announcing }
     static let defaultTitle = "Meeting in the room"
     private static let noSound: TimeInterval = 3 // until the microphone is started again
+    private static let starting: TimeInterval = 10 // Bluetooth takes some seconds
     private static let quiet: TimeInterval = 20
     private static let neededBytes = 1_000_000_000 // several hours
     private static let reminder: TimeInterval = 2 * 3600
@@ -163,7 +164,7 @@ final class Room {
         let lastSound = max(state.lastSound ?? .distantPast, sourceStarted)
         if let error = state.error {
             problem = "The recording cannot be saved: \(error)"
-        } else if now.timeIntervalSince(lastBlock) > Self.noSound {
+        } else if now.timeIntervalSince(lastBlock) > (lastBlock == sourceStarted ? Self.starting : Self.noSound) {
             // It was unplugged, or the Mac was asleep.
             listen()
             problem = "The microphone does not answer. Trying again…"
