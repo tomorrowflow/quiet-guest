@@ -54,7 +54,7 @@ from accounts.models import Organization
 from bots.models import ApiKey, Project
 organization, _ = Organization.objects.get_or_create(name="Whishper")
 project, _ = Project.objects.get_or_create(name="Whishper", organization=organization)
-print("KEY:" + ApiKey.create(project=project, name="whishper")[1])' | sed -n 's/^KEY://p')
+print("KEY:" + ApiKey.create(project=project, name="whishper", created_by=None)[1])' | sed -n 's/^KEY://p')
 	[ -n "$key" ] || { echo "Could not create the API key" >&2; exit 1; }
 	echo "ATTENDEE_API_KEY=$key" >> .attendee.env
 fi

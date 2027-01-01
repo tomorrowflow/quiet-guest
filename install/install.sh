@@ -334,7 +334,7 @@ from accounts.models import Organization
 from bots.models import ApiKey, Project
 organization, _ = Organization.objects.get_or_create(name="Quiet Guest")
 project, _ = Project.objects.get_or_create(name="Quiet Guest", organization=organization)
-print("KEY:" + ApiKey.create(project=project, name="quiet-guest")[1])' < /dev/null | sed -n 's/^KEY://p' | tr -d '\r')
+print("KEY:" + ApiKey.create(project=project, name="quiet-guest", created_by=None)[1])' < /dev/null | sed -n 's/^KEY://p' | tr -d '\r')
 	[ -n "$key" ] || fail "The part for online meetings gave no key, see: $HOME_DIR/quiet-guest logs attendee"
 	put ATTENDEE_API_KEY "$key"
 }
