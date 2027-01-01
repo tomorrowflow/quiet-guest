@@ -1,6 +1,6 @@
 ---
 name: "✨ Feature request"
-about: Suggest an idea for Whishper Reloaded
+about: Suggest an idea for Quiet Guest
 title: "[Feature] "
 labels: "enhancement"
 assignees: ""

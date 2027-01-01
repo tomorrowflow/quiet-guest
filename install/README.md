@@ -3,7 +3,7 @@
 One script installs Quiet Guest on Linux and on a Mac. It checks the computer, asks a few questions, then builds and starts everything in Docker.
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/tomorrowflow/whishper-reloaded/main/install/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/tomorrowflow/quiet-guest/main/install/install.sh | bash
 ```
 
 If you already have the code, start `install/install.sh` in it instead.

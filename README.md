@@ -15,6 +15,7 @@ It is based on [Whishper Reloaded](https://github.com/DevDema/whishper-reloaded)
 - [Questions](#questions)
 - [Contributing](#contributing)
 - [Credits](#credits)
+- [License](#license)
 
 ## What it does
 
@@ -56,12 +57,12 @@ The web pages are available in English, French, Italian, Portuguese and Spanish,
 **1. The server.** It runs on Linux, best with an NVIDIA graphics card, or on a Mac. You need [Docker](https://docs.docker.com/get-started/get-docker/). This asks a few questions and then installs everything:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/tomorrowflow/whishper-reloaded/main/install/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/tomorrowflow/quiet-guest/main/install/install.sh | bash
 ```
 
 Quiet Guest is then at `http://localhost:3000`. [More about the installation](install/README.md): what you need, updating, and removing it.
 
-**2. The Mac app**, if you like: [download Quiet Guest for the Mac](https://github.com/tomorrowflow/whishper-reloaded/releases/latest/download/Quiet-Guest.dmg), open the file and drag the app to Applications. It needs macOS 14 or newer. It connects to a server on the same Mac or on another computer, and can start the installation above. [More about the app](macos/README.md)
+**2. The Mac app**, if you like: [download Quiet Guest for the Mac](https://github.com/tomorrowflow/quiet-guest/releases/latest/download/Quiet-Guest.dmg), open the file and drag the app to Applications. It needs macOS 14 or newer. It connects to a server on the same Mac or on another computer, and can start the installation above. [More about the app](macos/README.md)
 
 - **There are no user accounts.** Everybody who can open the page sees all recordings and can change the settings, so do not make it reachable from the internet.
 - **On a Mac**, Docker cannot use the graphics chip, so the server transcribes on the processor.
@@ -197,11 +198,20 @@ Contributions are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) for the setup 
 
 ## Credits
 
+Quiet Guest builds on three projects:
+
 - [Whishper](https://github.com/pluja/whishper) by [Pluja](https://github.com/pluja), the original project
-- [Whishper Reloaded](https://github.com/DevDema/whishper-reloaded) by [DevDema](https://github.com/DevDema), on which Quiet Guest is based
-- [Attendee](https://github.com/attendee-labs/attendee), which joins the online meetings
+- [Whishper Reloaded](https://github.com/DevDema/whishper-reloaded) by [DevDema](https://github.com/DevDema), on which Quiet Guest is based. The history of this repository contains the commits of both projects
+- [Attendee](https://github.com/attendee-labs/attendee) by Attendee Labs, which joins the online meetings. It runs as a separate program
+
+It also uses:
+
 - [Faster Whisper](https://github.com/SYSTRAN/faster-whisper), [NVIDIA Parakeet](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3) and [pyannote.audio](https://github.com/pyannote/pyannote-audio) for speech and speakers
 - [meeting-transcriber](https://github.com/pasrom/meeting-transcriber), whose rules for matching voices we follow
 - [LibreTranslate](https://github.com/LibreTranslate/LibreTranslate) and [Ollama](https://ollama.com) for translations and summaries
 
-Quiet Guest is open source under the [AGPL](LICENSE).
+## License
+
+Quiet Guest is open source under the [GNU Affero General Public License, version 3](LICENSE), like Whishper and Whishper Reloaded. If you change it and let others use it over a network, you have to offer them your source code; the link under "Settings" is the place for that.
+
+Attendee is not part of this repository and has its own license, the [Elastic License 2.0](https://github.com/attendee-labs/attendee/blob/main/LICENSE). Among other things, it does not allow offering Attendee to others as a hosted service. See [NOTICE](NOTICE.md) for the details.

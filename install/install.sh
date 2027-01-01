@@ -16,7 +16,7 @@
 set -euo pipefail
 
 HOME_DIR=${QUIET_GUEST_HOME:-$HOME/quiet-guest}
-REPOSITORY=${QUIET_GUEST_REPOSITORY:-tomorrowflow/whishper-reloaded}
+REPOSITORY=${QUIET_GUEST_REPOSITORY:-tomorrowflow/quiet-guest}
 VERSION=${QUIET_GUEST_VERSION:-main}
 ENV_FILE=$HOME_DIR/.env
 

@@ -21,4 +21,4 @@ assignees: ''
 
 ---
 
-**Full Changelog**: https://github.com/DevDema/whishper/compare/v[PREVIOUS_VERSION]...v[VERSION]
+**Full Changelog**: https://github.com/tomorrowflow/quiet-guest/compare/v[PREVIOUS_VERSION]...v[VERSION]

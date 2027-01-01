@@ -470,8 +470,8 @@
 			<div class="flex gap-4 border-t border-border py-2.5">
 				<dt class="w-36 shrink-0 text-muted-foreground">{$_('settings.facts.about')}</dt>
 				<dd>
-					Quiet Guest {version}, {$_('settings.basedOn')}
-					<a class="underline" href="https://github.com/DevDema/whishper">Whishper Reloaded</a> &
+					<a class="underline" href="https://github.com/tomorrowflow/quiet-guest">Quiet Guest</a> {version}, {$_('settings.basedOn')}
+					<a class="underline" href="https://github.com/DevDema/whishper-reloaded">Whishper Reloaded</a> &
 					<a class="underline" href="https://github.com/pluja/whishper">Whishper</a>. {$_('settings.licence')}
 				</dd>
 			</div>

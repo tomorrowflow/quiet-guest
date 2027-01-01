@@ -1,6 +1,6 @@
 ---
 name: "🪲 Bug report"
-about: Create a report to help improve Whishper Reloaded
+about: Create a report to help improve Quiet Guest
 title: "[BUG] "
 labels: "bug"
 assignees: ""
@@ -28,7 +28,7 @@ A clear and concise description of what you expected to happen.
 
 - OS: [e.g., Linux]
 - Browser: [e.g., Chrome, Safari]
-- Whishper Reloaded version / image tags: [e.g., latest]
+- Quiet Guest version: [see "Settings"]
 - Hardware: [CPU / NVIDIA GPU]
 - Hosting: [Local / Web server / Reverse proxy ...]
 
@@ -36,7 +36,7 @@ A clear and concise description of what you expected to happen.
 
 ### Docker Compose logs
 
-> Run the following command in the project folder, reproduce the error, and paste the logs below: `docker compose logs -f --tail 50`
+> Reproduce the error, run the following command, and paste the logs below: `~/quiet-guest/quiet-guest logs`
 
 ```
 PASTE LOGS HERE
