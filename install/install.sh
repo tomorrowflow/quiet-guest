@@ -235,10 +235,11 @@ choose_meetings() {
 	once CALENDAR_KEY "$(openssl rand -base64 32)"
 	put OUTLOOK_CLIENT_ID "${OUTLOOK_CLIENT_ID:-$(get OUTLOOK_CLIENT_ID)}"
 	put OUTLOOK_TENANT_ID "${OUTLOOK_TENANT_ID:-$(get OUTLOOK_TENANT_ID)}"
-	# The image for ARM, like in a Mac, is on a branch of its own.
+	put ATTENDEE_SOURCE "${ATTENDEE_SOURCE:-https://github.com/tomorrowflow/attendee.git}"
+	# The image for ARM, like in a Mac, is built with a file of its own.
 	case $(docker info --format '{{.Architecture}}') in
-		aarch64 | arm64) put ATTENDEE_DOCKERFILE Dockerfile.multiarch; put ATTENDEE_SOURCE "${ATTENDEE_SOURCE:-https://github.com/tomorrowflow/attendee.git#arm64}" ;;
-		*) put ATTENDEE_DOCKERFILE Dockerfile; put ATTENDEE_SOURCE "${ATTENDEE_SOURCE:-https://github.com/tomorrowflow/attendee.git}" ;;
+		aarch64 | arm64) put ATTENDEE_DOCKERFILE Dockerfile.multiarch ;;
+		*) put ATTENDEE_DOCKERFILE Dockerfile ;;
 	esac
 }
 

@@ -31,7 +31,7 @@ Online meetings are joined by **Attendee**, copyright (c) 2025 Attendee Labs, LL
   [Elastic License 2.0](https://github.com/attendee-labs/attendee/blob/main/LICENSE).
 - It runs as a separate program, and Quiet Guest talks to it over its web interface (API).
 - The installer builds it from a **modified** copy, <https://github.com/tomorrowflow/attendee>. The
-  changes are a sharper picture of the guest and, on the branch `arm64`, an image for ARM.
+  changes are a sharper picture of the guest and an image for ARM, like in a Mac.
 - The Elastic License does not allow offering Attendee to others as a hosted or managed service.
 - Attendee is optional. Without it, everything except joining online meetings works.
 
