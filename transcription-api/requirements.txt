@@ -1,5 +1,8 @@
 fastapi==0.143.0
 faster-whisper @ https://github.com/SYSTRAN/faster-whisper/archive/refs/tags/v1.2.1.tar.gz
+# Reads the audio for faster-whisper 1.2.1, which cannot work with 19.2: that version no longer
+# knows the option metadata_errors.
+av>=11,<19
 ctranslate2==4.8.2
 pydantic==2.14.0
 python-dotenv==1.0.0
