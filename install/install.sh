@@ -130,7 +130,10 @@ check_docker() {
 	local memory
 	memory=$(($(docker info --format '{{.MemTotal}}') / 1000000000))
 	say "Docker works and may use $memory GB of memory."
-	[ $memory -ge 8 ] || say "That is little. 8 GB or more are better, on a Mac under Settings > Resources in Docker Desktop."
+	if [ $memory -lt 16 ]; then
+		if [ $memory -lt 8 ]; then say "That is too little for most recordings: 8 GB are needed, 16 GB are better."; else say "That is enough for short recordings. 16 GB are better."; fi
+		[ "$(uname)" != Darwin ] || say "To change it, open Docker Desktop, then Settings > Resources > Memory limit, and click Apply."
+	fi
 	local free
 	free=$(($(df -Pk "$HOME" | awk 'NR == 2 {print $4}') / 1000000))
 	[ $free -ge 40 ] || say "Only $free GB of disk space are free. Quiet Guest and its models need about 40 GB."

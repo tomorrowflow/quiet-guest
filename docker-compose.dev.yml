@@ -1,7 +1,7 @@
 services:
   whishper-mongo:
     image: mongo:latest
-    container_name: whishper-mongo
+    container_name: quiet-guest-mongo
     restart: unless-stopped
     env_file:
       - .backend.env
@@ -22,7 +22,7 @@ services:
 
   translate:
     image: libretranslate/libretranslate:latest
-    container_name: whishper-libretranslate
+    container_name: quiet-guest-libretranslate
     restart: unless-stopped
     env_file:
       - .backend.env
@@ -43,7 +43,7 @@ services:
     build:
       context: ./transcription-api
       dockerfile: Dockerfile.cpu
-    container_name: whishper-api
+    container_name: quiet-guest-api
     restart: unless-stopped
     env_file:
       - frontend/.env
@@ -76,7 +76,7 @@ services:
     build:
       context: ./frontend
       dockerfile: Dockerfile
-    container_name: whishper-frontend
+    container_name: quiet-guest-frontend
     restart: unless-stopped
     ports:
       - "3000:3000"

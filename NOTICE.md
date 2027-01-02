@@ -19,8 +19,8 @@ Quiet Guest has been changed from Whishper Reloaded since October 2026. Among th
 speaker detection and names, known voices, online meetings, the Outlook calendar, summaries and
 tasks, the dictionary, the installer and the Mac app. The git history lists every change.
 
-Some names inside the program still say `whishper`, for example the Go module, the database and
-the containers.
+Some names inside the program still say `whishper`, for example the Go module and the
+database.
 
 ## Used together with Attendee
 

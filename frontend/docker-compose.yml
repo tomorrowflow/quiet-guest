@@ -2,7 +2,7 @@ version: "3"
 
 services:
   whisper-frontend:
-    container_name: whishper-frontend
+    container_name: quiet-guest-frontend
     build: 
       context: .
       dockerfile: Dockerfile

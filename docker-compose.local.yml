@@ -1,4 +1,4 @@
-# Whishper - local GPU deployment
+# Quiet Guest - local GPU deployment, set up by hand
 # Named network; only user-facing ports are bound to the host.
 # Usage: docker compose -f docker-compose.local.yml up -d
 
@@ -10,7 +10,7 @@ networks:
 services:
   whishper-mongo:
     image: mongo:8.2
-    container_name: whishper-mongo
+    container_name: quiet-guest-mongo
     restart: unless-stopped
     env_file: .backend.env
     environment:
@@ -28,7 +28,7 @@ services:
 
   translate:
     image: libretranslate/libretranslate:latest-cuda
-    container_name: whishper-libretranslate
+    container_name: quiet-guest-libretranslate
     restart: unless-stopped
     env_file: .backend.env
     user: root
@@ -59,8 +59,8 @@ services:
       args:
         # 4: pyannote.audio 4 with speaker-diarization-community-1 (see Dockerfile.gpu)
         PYANNOTE: "4"
-    image: whishper-api-local:latest
-    container_name: whishper-api
+    image: quiet-guest-api-local:latest
+    container_name: quiet-guest-api
     restart: unless-stopped
     env_file: .backend.env
     environment:
@@ -84,8 +84,8 @@ services:
     build:
       context: ./backend
       dockerfile: Dockerfile
-    image: whishper-backend-local:latest
-    container_name: whishper-backend
+    image: quiet-guest-backend-local:latest
+    container_name: quiet-guest-backend
     restart: unless-stopped
     ports:
       - "8081:8080"
@@ -114,8 +114,8 @@ services:
     build:
       context: ./frontend
       dockerfile: Dockerfile
-    image: whishper-frontend-local:latest
-    container_name: whishper-frontend
+    image: quiet-guest-frontend-local:latest
+    container_name: quiet-guest-frontend
     restart: unless-stopped
     ports:
       - "3001:3000"

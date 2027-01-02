@@ -31,7 +31,7 @@ for _ in $(seq 60); do
 	compose exec -T attendee python manage.py migrate --check > /dev/null 2>&1 && ready=1 && break
 	sleep 2
 done
-[ "${ready:-}" ] || { echo "Attendee did not start, see: docker logs whishper-attendee" >&2; exit 1; }
+[ "${ready:-}" ] || { echo "Attendee did not start, see: docker logs quiet-guest-attendee" >&2; exit 1; }
 
 compose exec -T attendee python - <<-'EOF'
 	import os, time, boto3
@@ -60,5 +60,5 @@ print("KEY:" + ApiKey.create(project=project, name="whishper", created_by=None)[
 fi
 
 compose up -d --no-deps attendee-worker attendee-scheduler
-echo "Attendee is ready. Connect Whishper to it with:"
+echo "Attendee is ready. Connect Quiet Guest to it with:"
 echo "  docker compose -f docker-compose.local.yml -f docker-compose.attendee.yml up -d"

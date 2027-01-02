@@ -6,7 +6,7 @@
 
 Quiet Guest joins online meetings as a guest that everybody can see, or records in the room with the microphone of your Mac. It transcribes with Whisper or NVIDIA Parakeet, tells the speakers apart, and summarizes the conversation with a language model of your choice. Audio and video files work, too.
 
-It is based on [Whishper Reloaded](https://github.com/DevDema/whishper-reloaded) by DevDema and [Whishper](https://github.com/pluja/whishper) by Pluja, see [Credits](#credits). File, container and image names still say `whishper`.
+It is based on [Whishper Reloaded](https://github.com/DevDema/whishper-reloaded) by DevDema and [Whishper](https://github.com/pluja/whishper) by Pluja, see [Credits](#credits). Some names inside the program still say `whishper`.
 
 - [What it does](#what-it-does)
 - [Installation](#installation)
@@ -54,7 +54,12 @@ The web pages are available in English, French, Italian, Portuguese and Spanish,
 
 ## Installation
 
-**1. The server.** It runs on Linux, best with an NVIDIA graphics card, or on a Mac. You need [Docker](https://docs.docker.com/get-started/get-docker/). This asks a few questions and then installs everything:
+**1. Before you start.** The server runs on Linux, best with an NVIDIA graphics card, or on a Mac. It needs about 40 GB of free disk space and Docker:
+
+- **On a Mac**, install [Docker Desktop](https://www.docker.com/products/docker-desktop/) and open it once. Then click the gear at the top right, choose **Resources**, set **Memory limit** to **16 GB** and click **Apply**. If your Mac has less than 32 GB of memory, set it to half of what your Mac has. [Why, and how to find out](install/README.md#memory-for-docker-on-a-mac)
+- **On Linux**, install [Docker Engine](https://docs.docker.com/engine/install/), and for an NVIDIA card [what it needs](install/README.md#what-you-need). The computer should have 16 GB of memory.
+
+**2. The server.** Open the Terminal, paste this line and press Enter. It asks a few questions and then installs everything:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/tomorrowflow/quiet-guest/main/install/install.sh | bash
@@ -62,7 +67,7 @@ curl -fsSL https://raw.githubusercontent.com/tomorrowflow/quiet-guest/main/insta
 
 Quiet Guest is then at `http://localhost:3000`. [More about the installation](install/README.md): what you need, updating, and removing it.
 
-**2. The Mac app**, if you like: [download Quiet Guest for the Mac](https://github.com/tomorrowflow/quiet-guest/releases/latest/download/Quiet-Guest.dmg), open the file and drag the app to Applications. It needs macOS 14 or newer. It connects to a server on the same Mac or on another computer, and can start the installation above. [More about the app](macos/README.md)
+**3. The Mac app**, if you like: [download Quiet Guest for the Mac](https://github.com/tomorrowflow/quiet-guest/releases/latest/download/Quiet-Guest.dmg), open the file and drag the app to Applications. It needs macOS 14 or newer. It connects to a server on the same Mac or on another computer, and can start the installation above. [More about the app](macos/README.md)
 
 - **There are no user accounts.** Everybody who can open the page sees all recordings and can change the settings, so do not make it reachable from the internet.
 - **On a Mac**, Docker cannot use the graphics chip, so the server transcribes on the processor.

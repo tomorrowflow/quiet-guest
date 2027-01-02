@@ -13,12 +13,33 @@ If you already have the code, start `install/install.sh` in it instead.
 | | Linux with an NVIDIA card | Mac |
 |---|---|---|
 | Docker | [Docker Engine](https://docs.docker.com/engine/install/) and the [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html) | [Docker Desktop](https://www.docker.com/products/docker-desktop/) |
-| Memory for Docker | 8 GB, better 16 GB | 8 GB, better 16 GB (Settings > Resources) |
+| Memory for Docker | 8 GB, better 16 GB | 8 GB, better 16 GB, [see below](#memory-for-docker-on-a-mac) |
 | Free disk space | about 40 GB, more for large language models | about 40 GB |
 | Transcribes with | Whisper `large-v3` on the graphics card | Parakeet on the processor |
 | Summaries | Ollama is installed with it | [Ollama](https://ollama.com/download), which you install yourself |
 
 Linux without an NVIDIA card works like the Mac, but without summaries, unless you name another computer with Ollama: `OLLAMA_ENDPOINT=<host>:11434 SUMMARIES=yes`.
+
+### Memory for Docker on a Mac
+
+Docker Desktop may only use a part of the memory of your Mac, half of it unless you change that. Recognizing speech and telling speakers apart needs the most: about 7 GB for a meeting of 20 minutes, and more for longer ones. With too little, a transcription can stop with an error.
+
+| Memory of your Mac | Memory limit for Docker |
+|---|---|
+| 16 GB | 8 GB, for short recordings. Better without summaries on the same Mac |
+| 24 GB | 12 GB |
+| 32 GB or more | 16 GB |
+
+To see how much memory your Mac has, open the Apple menu and choose **About This Mac**. Then set the limit:
+
+1. Open **Docker Desktop** and click the gear at the top right.
+2. Choose **Resources** on the left.
+3. Move **Memory limit** to the value from the table.
+4. Click **Apply** and wait until Docker is running again.
+
+Do not give Docker everything: macOS needs the rest, and so does Ollama, which writes the summaries outside of Docker.
+
+Docker on Linux uses the memory of the computer as it needs it. Nothing has to be set there.
 
 ## The questions
 

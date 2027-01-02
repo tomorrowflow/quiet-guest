@@ -1,8 +1,8 @@
 # Attendee override: record online meetings (Teams, Zoom, Google Meet, Webex) with a bot.
 #
 # Runs Attendee (https://github.com/attendee-labs/attendee, Elastic License 2.0) next to
-# Whishper. Everything stays on this machine: the recordings go to a local S3 storage and
-# are deleted from there once Whishper has imported them.
+# Quiet Guest. Everything stays on this machine: the recordings go to a local S3 storage and
+# are deleted from there once Quiet Guest has imported them.
 #
 # First time: ./attendee-setup.sh  (creates .attendee.env and starts the services)
 # The image is built from a clone of https://github.com/tomorrowflow/attendee next to this
@@ -45,7 +45,7 @@ services:
     <<: *attendee
     build:
       context: ${ATTENDEE_SOURCE:-../attendee}
-    container_name: whishper-attendee
+    container_name: quiet-guest-attendee
     entrypoint: []
     command: sh -c "python manage.py migrate --noinput && python manage.py collectstatic --noinput && exec gunicorn attendee.wsgi --bind 0.0.0.0:8000 --workers 2"
     ports:
@@ -55,20 +55,20 @@ services:
   # recordings in progress.
   attendee-worker:
     <<: *attendee
-    container_name: whishper-attendee-worker
+    container_name: quiet-guest-attendee-worker
     command: celery -A attendee worker -l INFO --concurrency 4
     shm_size: 2gb
     stop_grace_period: 1m
 
   attendee-scheduler:
     <<: *attendee
-    container_name: whishper-attendee-scheduler
+    container_name: quiet-guest-attendee-scheduler
     entrypoint: []
     command: python manage.py run_scheduler
 
   attendee-postgres:
     image: postgres:16-alpine
-    container_name: whishper-attendee-postgres
+    container_name: quiet-guest-attendee-postgres
     restart: unless-stopped
     env_file: .attendee.env
     environment:
@@ -81,7 +81,7 @@ services:
 
   attendee-redis:
     image: redis:7-alpine
-    container_name: whishper-attendee-redis
+    container_name: quiet-guest-attendee-redis
     restart: unless-stopped
     volumes:
       - attendee-redis:/data
@@ -90,7 +90,7 @@ services:
 
   attendee-storage:
     image: chrislusf/seaweedfs:4.59
-    container_name: whishper-attendee-storage
+    container_name: quiet-guest-attendee-storage
     restart: unless-stopped
     env_file: .attendee.env
     command: server -dir=/data -s3 -s3.port=8333 -ip=attendee-storage -ip.bind=0.0.0.0 -master.volumeSizeLimitMB=1024
